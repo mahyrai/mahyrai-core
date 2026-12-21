@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 23:28 WIB*
+*Last updated: 2026-12-21 23:40 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -33,3 +33,4 @@
 | 23:21 | `[UI]` | Added inline Test Run & HTML Report card in Mahyra chat (`_collect_turn_runs()` in `ai_harness.py`, card UI in `index.html`, `test_collect_turn_runs`). |
 | 23:22 | `[UI]` | Unified `admin.html` theme/tone (`#0f7a6b` / `#10b095` teal, `Inter` + `JetBrains Mono`, synced `mahyrai_theme` light/dark toggle) with `index.html`. |
 | 23:28 | `[AI]` | Implemented `CORE-03` Workspace Access Key auth & `MAHYRAI_ADMIN_KEY` guard (`dashboard/auth.py`, `db.py` ContextVar, `app.py`, `admin.html`, `index.html`, `unit_tests/test_auth.py` 2/2). |
+| 23:40 | `[UI]` | Added smart 4s live auto-refresh in `admin.html` (skips refresh while focused in any input/select/textarea). |

@@ -89,6 +89,7 @@
     <div class="card-head">
       <h2>Workspaces &amp; Subscription Quotas</h2>
       <div class="spacer"></div>
+      <span id="liveDot" style="font-size:11px;color:var(--brand);font-weight:600">● Live (4s)</span>
       <button class="btn ghost" id="refreshBtn">Refresh</button>
     </div>
     <div class="card-body">
@@ -331,6 +332,12 @@ $('#resetPromptBtn').onclick = async () => {
 
 $('#refreshBtn').onclick = loadOverview;
 loadOverview();
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  const ae = document.activeElement;
+  if (ae && ae.closest('.wrap') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
+  loadOverview();
+}, 4000);
 </script>
 </body>
 </html>
