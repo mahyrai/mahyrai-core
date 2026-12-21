@@ -94,6 +94,7 @@ def test_tc_donor_01_valid_login(page):
     assert "login" not in current_url.lower() or page.locator("text=/dashboard|logout|keluar|admin/i").count() > 0, (
         f"Expected redirect or authenticated view, got URL={current_url}"
     )
+    print(f"[TC] {tc.replace('_', '-')} | Expected: User authenticated & redirected | Result: PASSED ({current_url})", flush=True)
 
 
 def test_tc_donor_02_wrong_password(page):
