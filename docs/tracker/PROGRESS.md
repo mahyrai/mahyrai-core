@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-22 00:20 WIB*
+*Last updated: 2026-12-22 00:32 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -50,3 +50,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 00:02 | `[AI]` | `feat/real-login` | Updated default tier token quotas to realistic budgets (`Free: 250k`, `Bronze: 2M`, `Pro: 10M`, `Enterprise: 50M`) across `db.py`, `subscription.py`, `cms.py`, `admin.html`, and `test_subscription.py`. |
 | 00:18 | `[AI]` | `feat/orchestrator-router` | Added Tier-Aware Task Orchestrator & Role-based Model Router (`dashboard/orchestrator.py`, `POST /api/ai/route-preview`, `model="auto"` in `app.py` & `index.html`, `Model Router Rules` CMS in `admin.html`, and `unit_tests/test_orchestrator.py`). |
 | 00:20 | `[UI]` | `feat/orchestrator-router` | Added live Tier × Role effective mapping matrix (`get_effective_matrix()` + `#routesMatrixBody`) inside `/admin` CMS. |
+| 00:32 | `[UI]` | `feat/orchestrator-router` | Added left-sidebar `Sessions` | `Suites` switcher (`#aiSuitesList`) in `index.html` so registered test suites appear on the left without restoring a top nav bar. |
+| 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |

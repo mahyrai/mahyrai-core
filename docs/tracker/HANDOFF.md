@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-22 00:18 WIB*
+*Last updated: 2026-12-22 00:32 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -41,3 +41,5 @@
 | 23:56 | `[FIX]` | Fixed dark-mode `.aimodel-item` text color (`--ink` → `--text`) and added scrollable `max-height: 52vh` on `#aiModelList`. |
 | 00:02 | `[AI]` | Updated default tier token quotas (`Free: 250k`, `Bronze: 2M`, `Pro: 10M`, `Enterprise: 50M`). |
 | 00:18 | `[AI]` | Added Tier-Aware Orchestrator & Model Router (`dashboard/orchestrator.py`, `Auto (Smart Router)` in `index.html`, `Model Router Rules` in `/admin`, `unit_tests/test_orchestrator.py` 3/3). |
+| 00:32 | `[UI]` | Added left-sidebar `Sessions` \| `Suites` switcher (`#aiSuitesList`) in `index.html` so registered test suites appear cleanly on the left side. |
+| 2026-12-22 00:27 | `[TEST]` | Added `tests/test_donor_rscm_admin_login.py` (`6/6` passed) for `https://donor.rscm.co.id/admin` login with encrypted password logging. |

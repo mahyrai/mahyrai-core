@@ -707,10 +707,15 @@
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px">
             <button type="button" class="side-toggle" id="aiSideToggle" title="Hide session history">☰</button>
-            <h2>AI Sessions</h2>
+            <h2 id="sideTitle">AI Sessions</h2>
           </div>
           <button class="btn ghost" id="aiNew" title="New session" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
+        <div style="display:flex;gap:4px;padding:6px 10px;border-bottom:1px solid var(--border);background:var(--surface-2)">
+          <button type="button" id="sideTabSess" class="btn" style="flex:1;height:26px;padding:0 8px;font-size:11.5px;justify-content:center">Sessions</button>
+          <button type="button" id="sideTabSuites" class="btn ghost" style="flex:1;height:26px;padding:0 8px;font-size:11.5px;justify-content:center">Suites</button>
+        </div>
         <div class="list" id="aiList"><div class="empty">No sessions yet.</div></div>
+        <div class="list" id="aiSuitesList" style="display:none"><div class="empty">No test suites yet.</div></div>
       </div>
       <div class="card">
         <div class="card-head">
@@ -2168,7 +2173,62 @@ $('#aiPrompt').addEventListener('keydown', e => {
   document.getElementById('aiSideToggleChat').onclick = toggleSide;
 })();
 
+async function loadSidebarSuites() {
+  try {
+    const r = await fetch('/api/scenarios');
+    if (!r.ok) return;
+    const { scenarios } = await r.json();
+    const list = $('#aiSuitesList');
+    if (!list) return;
+    if (!scenarios || !scenarios.length) {
+      list.innerHTML = '<div class="empty">No test suites yet.</div>';
+      return;
+    }
+    const groups = {};
+    for (const s of scenarios) {
+      const mod = s.module || 'general';
+      (groups[mod] = groups[mod] || []).push(s);
+    }
+    list.innerHTML = Object.entries(groups).map(([mod, items]) => {
+      const firstPath = (items.find(x => x.pytest_path) || {}).pytest_path || '';
+      return `
+        <div class="item clickable" data-mod="${esc(mod)}" data-path="${esc(firstPath)}" style="flex-direction:column;align-items:stretch;gap:3px;padding:9px 10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+            <span class="name" style="font-size:12.5px;font-weight:700">${esc(mod)}</span>
+            <span class="hint" style="font-size:10.5px;flex:none">${items.length} TC</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(items.map(i => i.code).join(', '))}</div>
+        </div>`;
+    }).join('');
+    list.querySelectorAll('.item.clickable').forEach(el => {
+      el.onclick = () => {
+        const p = el.dataset.path;
+        const mod = el.dataset.mod;
+        $('#aiPrompt').value = p
+          ? `Run ${p} using sh run_tc.sh and summarize the report.`
+          : `Run module ${mod} tests via sh run_tc.sh and summarize the report.`;
+        $('#aiPrompt').focus();
+        toast(`Ready to run ${mod}`);
+      };
+    });
+  } catch (_) {}
+}
+
+function setSideTab(tab) {
+  const isSess = tab !== 'suites';
+  $('#aiList').style.display = isSess ? '' : 'none';
+  $('#aiSuitesList').style.display = isSess ? 'none' : '';
+  $('#aiNew').style.display = isSess ? '' : 'none';
+  $('#sideTitle').textContent = isSess ? 'AI Sessions' : 'Test Suites';
+  $('#sideTabSess').className = isSess ? 'btn' : 'btn ghost';
+  $('#sideTabSuites').className = isSess ? 'btn ghost' : 'btn';
+  if (!isSess) loadSidebarSuites();
+}
+$('#sideTabSess').onclick = () => setSideTab('sessions');
+$('#sideTabSuites').onclick = () => setSideTab('suites');
+
 async function loadAiSessions() {
+  loadSidebarSuites();
   const { sessions } = await (await fetch('/api/ai/sessions')).json();
   $('#aiList').innerHTML = sessions.length ? sessions.map(s => `
     <div class="item clickable" data-id="${s.id}">
