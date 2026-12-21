@@ -120,10 +120,27 @@
   @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
   /* tab AI: sidebar sesi + chat luas (modRail berada di .layout ala Finder) */
   #tab-ai .grid { grid-template-columns: 250px minmax(0, 1fr); }
-  @media (max-width: 880px) { #tab-ai .grid { grid-template-columns: 1fr; } #modRail { display: none !important; } }
-  /* sidebar riwayat sesi bisa di-hide (chat jadi selayar) */
-  #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
-  #tab-ai .grid.side-hidden > .card:first-child { display: none; }
+  @media (max-width: 880px) {
+    #tab-ai .grid, body:not(.split-mod-open) #tab-ai .grid.side-hidden { grid-template-columns: 1fr !important; }
+    #tab-ai .grid.side-hidden > .card:first-child { display: none !important; }
+    #tab-ai .grid.side-hidden .side-toggle-chat { display: inline-flex !important; }
+    #modRail { display: none !important; }
+  }
+  /* sidebar riwayat sesi bisa di-minimize jadi rail 48px ala Finder (kecuali split 30% & mobile) */
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden { grid-template-columns: 48px minmax(0, 1fr) !important; }
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child .card-head { min-height: 46px; padding: 8px 0; justify-content: center; }
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child h2,
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child #aiNew,
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child #aiList { display: none; }
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden .side-toggle-chat { display: none; }
+  .sess-closed-only { display: none; }
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child .sess-closed-only {
+    flex: 1; display: flex; align-items: center; justify-content: flex-end; padding-bottom: 16px;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--faint); user-select: none; cursor: pointer;
+  }
+  body.split-mod-open #tab-ai .grid.side-hidden > .card:first-child { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
   #modRail { flex: none; width: 48px; height: 100%; transition: width .16s ease; }
   #modRail.open { width: 225px; }
@@ -763,6 +780,7 @@
             <h2>AI Sessions</h2>
           </div>
           <button class="btn ghost" id="aiNew" title="New session" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
+        <div class="sess-closed-only" onclick="document.getElementById('aiSideToggle').click()" title="Expand AI Sessions">AI Sessions</div>
         <div class="list" id="aiList"><div class="empty">No sessions yet.</div></div>
       </div>
       <div class="card">
