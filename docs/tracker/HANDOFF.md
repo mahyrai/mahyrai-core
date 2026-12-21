@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 22:30 WIB*
+*Last updated: 2026-12-21 22:36 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -20,3 +20,4 @@
 | 2026-12-21 20:43 | `[PROCESS]` | Added `AGENTS.md` pre-flight checklist (branch-first, tracker read/write, Stage 0 Draft Review gate). |
 | 20:44 | `[PROCESS]` | Merged `docs/init-tracker` into `master` (`096ba98`). |
 | 22:30 | `[PROCESS]` | Added `FEATURES.md` and `PROGRESS.md` backfilled with full history; updated `AGENTS.md` & `HANDOFF.md`. |
+| 22:36 | `[UI]` | Removed all non-AI tabs (`Scenarios`, `Config`, dynamic product tabs) in `index.html`; `AI` is now the only active tab. |

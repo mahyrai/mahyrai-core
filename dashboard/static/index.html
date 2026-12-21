@@ -531,9 +531,7 @@
 
 <nav>
   <div class="nav-tabs">
-    <button data-tab="scenarios" class="active">Scenarios</button>
-    <button data-tab="ai">AI</button>
-    <button data-tab="config">Config</button>
+    <button data-tab="ai" class="active">AI</button>
   </div>
 </nav>
 
@@ -679,7 +677,7 @@
     </div>
   </section>
 
-  <section id="tab-scenarios" class="tab active">
+  <section id="tab-scenarios" class="tab">
     <div class="grid">
       <div class="card">
         <div class="card-head">
@@ -704,7 +702,7 @@
     </div>
   </section>
 
-  <section id="tab-ai" class="tab">
+  <section id="tab-ai" class="tab active">
     <div class="grid" id="aiGrid">
       <div class="card">
         <div class="card-head">
@@ -953,14 +951,7 @@ function ensureDynamicProductTab(mod) {
   const key = 'prod_' + mod.replace(/[^a-z0-9]/gi, '_').toLowerCase();
   if (SUITES[key]) return key;
   const label = mod.replace(/_web$/i, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  const navTabs = document.querySelector('nav .nav-tabs');
-  const scnNav = navTabs?.querySelector('button[data-tab="scenarios"]');
-  if (navTabs && scnNav) {
-    const btn = document.createElement('button');
-    btn.dataset.tab = key;
-    btn.textContent = label;
-    navTabs.insertBefore(btn, scnNav);
-  }
+  // Dynamic product tabs disabled (AI-only mode)
   const layout = document.querySelector('.layout');
   const scnSec = $('#tab-scenarios');
   if (layout && scnSec) {
@@ -987,10 +978,7 @@ async function loadAxisTests() {
       ensureDynamicProductTab(s.module);
     }
   }
-  if (!new URLSearchParams(location.search).get('tab')) {
-    const firstDyn = document.querySelector('nav .nav-tabs button[data-tab^="prod_"]');
-    if (firstDyn) firstDyn.click();
-  }
+  // AI-only mode: keep AI tab active on initial load
   for (const key of Object.keys(SUITES)) {
     SUITES[key].rows = scenarios.filter(SUITES[key].filter);
   }
@@ -2248,6 +2236,8 @@ document.getElementById('scnModuleFilter').onchange = () =>
 document.getElementById('scnStatusFilter').onchange = () =>
   loadScenarios(document.getElementById('scnModuleFilter').value, document.getElementById('scnStatusFilter').value);
 
+document.body.classList.add('tab-ai-active');
+loadAiSessions();
 loadAxisTests();
 </script>
 </body>
