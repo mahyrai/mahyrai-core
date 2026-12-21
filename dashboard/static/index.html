@@ -140,7 +140,7 @@
   .mod-grp.open > .mod-children { display: flex; }
   .mod-sub { font-size: 11.5px; font-weight: 500; padding: 5px 10px; }
   /* Split view saat module diklik: 70% Suite Table (Chrome/Mozilla) kiri, 30% AI Chat kanan + floating history drawer */
-  body.split-mod-open .layout { gap: 16px; align-items: stretch; }
+  body.split-mod-open .layout { display: flex !important; flex-direction: row !important; gap: 16px; align-items: stretch; }
   body.split-mod-open .tab.split-mod-pane { display: flex; flex: 0 0 70%; min-width: 0; height: 100%; align-self: stretch; }
   body.split-mod-open .tab.split-mod-pane .axis-col,
   body.split-mod-open .tab.split-mod-pane .axis-tablecard { height: 100%; }
