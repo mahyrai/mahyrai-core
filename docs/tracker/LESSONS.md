@@ -1,0 +1,8 @@
+# mahyrAI Core — Lessons Learned
+
+1. **Always branch before editing:** Create a dedicated `feat/...`, `fix/...`, or `docs/...` branch from `master` before making changes.
+2. **Stage 0 Draft Review is mandatory:** Present the draft test plan (Single TC / Multi-TC / Suite, codes, steps, test data, expected result) and wait for explicit tester approval before writing test scripts or running them.
+3. **Track every change here:** Log minor and major fixes, UI tweaks, and pitfalls in `docs/tracker/HANDOFF.md` and `docs/tracker/LESSONS.md`.
+4. **Module/code pattern matching:** `dummy_db_web` ends in `_web`, so DB/SQL row detection (`isDbRow`) must run *before* `isWebRow` to avoid showing browser icons on SQL tests.
+5. **Cross-OS icon rendering:** Prefer inline SVGs over pictographic Unicode emojis so icons never render as tofu boxes (`▯`) on Linux terminals or minimal font setups.
+6. **Clean root-cause titles:** Strip `[HH:MM:SS]` timestamp prefixes and `E ` pytest prefixes when extracting failure root causes for AI session titles.
