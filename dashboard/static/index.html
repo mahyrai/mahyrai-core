@@ -1396,6 +1396,15 @@ function aiClearStatus() {
   aiStatusEl = null;
 }
 
+const fmtAiTok = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n || 0);
+function setAiCostBadge(tot) {
+  const costEl = $('#aiCost');
+  if (!tot) { costEl.textContent = ''; costEl.title = 'Persentase pemakaian context model di sesi aktif'; return; }
+  const pct = Math.min(100, (tot / 1000000) * 100).toFixed(1);
+  costEl.textContent = `Context ${pct}% (${fmtAiTok(tot)}/1M)`;
+  costEl.title = `Context window: ${pct}% (${tot.toLocaleString()} / 1,000,000 tok)`;
+}
+
 function aiSetChain(on) {
   aiContinue = !!on;
   const hb = $('#aiHandoff');
@@ -1787,7 +1796,7 @@ function aiRenderEvent(ev) {
     const tot = u.total_tokens || 0;
     let usageTxt = '';
     if (tot) {
-      const fmt = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n || 0);
+      const fmt = fmtAiTok;
       const pct = Math.min(100, (tot / 1000000) * 100).toFixed(1);
       const inp = u.input_tokens || 0;
       const out = u.output_tokens || 0;
@@ -2066,6 +2075,7 @@ async function loadAiSessions() {
     <div class="item clickable" data-id="${s.id}">
       <span class="dot ${s.status === 'running' ? 'on' : ''}"></span>
       <span class="name" style="font-size:12.5px" title="${esc(s.prompt || '')}">${esc(s.title || s.prompt)}</span>
+      ${s.total_tokens ? `<span class="hint" style="font-size:10.5px;flex:none;white-space:nowrap" title="${s.total_tokens.toLocaleString()} tokens">${fmtAiTok(s.total_tokens)}</span>` : ''}
       <button class="aikebab" title="Menu sesi">⋯</button>
     </div>`).join('')
     : '<div class="empty">Belum ada sesi.</div>';
@@ -2141,7 +2151,7 @@ async function showAiSession(id, el) {
   const { meta, events } = await (await fetch(`/api/ai/sessions/${id}`)).json();
   aiSid = id;
   setAiRunCtx(null);
-  $('#aiCost').textContent = '';
+  setAiCostBadge(meta.total_tokens || 0);
   $('#aiChatTitle').textContent = meta.title || meta.prompt || '';
   const chat = $('#aiChat');
   chat.innerHTML = '';
