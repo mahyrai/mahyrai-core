@@ -574,10 +574,10 @@
 <div class="layout">
   <div class="card open" id="modRail">
     <div class="card-head">
-      <h2 class="mod-open-only" style="margin:0">Modules</h2>
-      <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize modules">«</button>
+      <h2 class="mod-open-only" style="margin:0">Application</h2>
+      <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize application">«</button>
     </div>
-    <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No modules yet.</div></div>
+    <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No applications yet.</div></div>
   </div>
 
   <section id="tab-axis" class="tab">
@@ -2289,7 +2289,7 @@ async function loadModRail() {
     const list = $('#modRailList');
     if (!list) return;
     if (!scenarios || !scenarios.length) {
-      list.innerHTML = '<div class="empty" style="padding:14px">No modules yet.</div>';
+      list.innerHTML = '<div class="empty" style="padding:14px">No applications yet.</div>';
       return;
     }
     const tree = {};
