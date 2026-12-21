@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
 
+from dashboard import subscription
+
 AGY_BIN = (
     os.getenv("AGY_BIN")
     or shutil.which("agy")
@@ -612,6 +614,9 @@ def run_session(
     old = load_meta(sdir) or {}
     stopped = bool(buf.get("stopped"))
     cut = turns >= AI_MAX_TURNS and not result
+    turn_tokens = (result.get("usage") or {}).get("total_tokens") or 0
+    if turn_tokens:
+        subscription.record_token_usage(workspace_id, turn_tokens)
     meta = {
         "id": sid,
         "workspace_id": old.get("workspace_id") or workspace_id,
@@ -626,7 +631,7 @@ def run_session(
         "status": "stopped" if stopped else ("cut" if cut else (
                   "done" if proc.returncode == 0 and result.get("subtype") == "success"
                   else "error")),
-        "total_tokens": (result.get("usage") or {}).get("total_tokens") or old.get("total_tokens") or 0,
+        "total_tokens": turn_tokens or old.get("total_tokens") or 0,
         "num_turns": (old.get("num_turns") or 0) + (result.get("num_turns") or 0),
         "ctx_hash": ctx_hash,
     }
