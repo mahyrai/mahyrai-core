@@ -17,16 +17,19 @@ import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from fastapi import Body, FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi import Body, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent  # mahyrAI/
 sys.path.insert(0, str(ROOT))
-from db import get_connection, resolve_workspace, vars_for_run  # noqa: E402
-from dashboard import ai_harness, cms, subscription  # noqa: E402
+from db import (  # noqa: E402
+    get_connection, reset_request_workspace, resolve_workspace,
+    set_request_workspace, vars_for_run,
+)
+from dashboard import ai_harness, auth, cms, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = DASH / "runs"
 RUNS.mkdir(exist_ok=True)
@@ -76,6 +79,76 @@ SIDELOAD.mkdir(exist_ok=True)
 
 app = FastAPI(title="mahyrAI")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.middleware("http")
+async def workspace_and_admin_middleware(request: Request, call_next):
+    path = request.url.path
+    if (
+        (path.startswith("/api/admin") and path != "/api/admin/auth")
+        or (path == "/api/subscription" and request.method == "PUT")
+    ):
+        if not auth.is_admin_authorized(request):
+            return JSONResponse({"detail": "Admin key required"}, status_code=401)
+
+    ws = auth.workspace_from_request(request)
+    if (
+        auth.auth_required()
+        and path.startswith("/api/")
+        and not path.startswith("/api/auth")
+        and not path.startswith("/api/admin")
+        and path != "/api/health"
+        and not ws
+    ):
+        return JSONResponse({"detail": "Workspace access key required"}, status_code=401)
+
+    tok = set_request_workspace(ws)
+    try:
+        return await call_next(request)
+    finally:
+        reset_request_workspace(tok)
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request):
+    ws = auth.workspace_from_request(request)
+    return {
+        "authenticated": bool(ws),
+        "workspace_id": ws or resolve_workspace(),
+        "auth_required": auth.auth_required(),
+        "admin_protected": bool(auth.admin_key_value()),
+        "admin_authorized": auth.is_admin_authorized(request),
+    }
+
+
+@app.post("/api/auth/login")
+def auth_login(body: dict):
+    key = (body.get("access_key") or "").strip()
+    ws = auth.lookup_workspace_by_key(key)
+    if not ws:
+        raise HTTPException(401, "Invalid workspace access key")
+    resp = JSONResponse({"ok": True, "workspace_id": ws})
+    resp.set_cookie(auth.WS_COOKIE, key, httponly=True, samesite="lax", path="/")
+    return resp
+
+
+@app.post("/api/auth/logout")
+def auth_logout():
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(auth.WS_COOKIE, path="/")
+    return resp
+
+
+@app.post("/api/admin/auth")
+def admin_auth_login(body: dict):
+    expected = auth.admin_key_value()
+    provided = (body.get("admin_key") or "").strip()
+    if expected and provided != expected:
+        raise HTTPException(401, "Invalid admin key")
+    resp = JSONResponse({"ok": True})
+    if provided:
+        resp.set_cookie(auth.ADMIN_COOKIE, provided, httponly=True, samesite="lax", path="/")
+    return resp
 
 live: dict[str, dict] = {}  # run_id -> {"lines": list[str], "done": bool}
 ai_live: dict[str, dict] = {}  # session_id -> {"lines": list[dict], "done": bool}
@@ -916,6 +989,14 @@ def admin_update_workspace(ws_id: str, body: dict):
             tokens_limit=body.get("tokens_limit"),
             reset_usage=bool(body.get("reset_usage", False)),
         )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/admin/workspaces/{ws_id}/rotate-key")
+def admin_rotate_workspace_key(ws_id: str):
+    try:
+        return cms.upsert_workspace(ws_id, rotate_key=True)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
 

@@ -1,13 +1,13 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-21 23:21 WIB*
+*Last updated: 2026-12-21 23:28 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
 |---|---|---|---|---|
 | `CORE-01` | SQLite Test Case & Run DB | `db.py`, `data/testcases.db` | Done | `workspaces`, `test_cases`, `test_data`, `test_steps`, `test_vars`, `test_case_runs` scoped by `workspace_id` (`resolve_workspace()`). |
 | `CORE-02` | Config & Global Variables | `config/capabilities.json`, `config/global_variables.json` | Done | Appium/device capabilities and shared runtime variables. |
-| `CORE-03` | Workspace Auth / Login | `db.py` (`resolve_workspace()`) | Planned | Currently defaults to `WORKSPACE_ID` env / `'default'`; auth session planned for later phase. |
+| `CORE-03` | Workspace Auth & Admin Key Guard | `db.py`, `dashboard/auth.py`, `app.py`, `admin.html` | Done | Request-scoped `resolve_workspace()` ContextVar, per-workspace `access_key` (`MAHYRAI_REQUIRE_AUTH=1`), and `MAHYRAI_ADMIN_KEY` guard for `/admin` & `/api/admin/*` (`unit_tests/test_auth.py` `2/2`). |
 | `CORE-04` | Subscription Tiers & Token Quota | `db.py`, `dashboard/subscription.py`, `app.py`, `index.html` | Done | `free` / `pro` / `enterprise` tier gating (models, effort, token quota) enforced server-side & shown in UI (`#aiTierBadge`); unit-tested (`3/3`). |
 | `UI-06` | Super-User CMS Master Dashboard | `dashboard/static/admin.html`, `dashboard/cms.py`, `app.py` | Done | `/admin` CMS controlling workspaces/quotas, model registry, Mahyra system prompt, and global AI sessions (`unit_tests/test_cms.py` `2/2`). |
 

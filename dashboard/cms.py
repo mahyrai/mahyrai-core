@@ -5,6 +5,7 @@ import time
 from typing import Optional
 
 import db as tc_db
+from dashboard import auth
 
 DEFAULT_CMS_MODELS = [
     ("gemini-4-hydrogen-low", "Gemini 4 Hydrogen (Low)", "Light, fast, token-saving", "free", 1, 10),
@@ -148,20 +149,28 @@ def list_workspaces_with_subs() -> list[dict]:
     conn = tc_db.get_connection()
     try:
         rows = conn.execute(
-            "SELECT w.id, w.name, w.created_at, "
+            "SELECT w.id, w.name, w.created_at, w.access_key, "
             "COALESCE(s.tier, 'free'), COALESCE(s.tokens_used, 0), COALESCE(s.tokens_limit, 100000) "
             "FROM workspaces w "
             "LEFT JOIN subscriptions s ON s.workspace_id = w.id "
             "ORDER BY CASE WHEN w.id = 'default' THEN 0 ELSE 1 END, w.id ASC"
         ).fetchall()
+        missing = [(auth.generate_access_key(), r[0]) for r in rows if not r[3]]
+        if missing:
+            conn.executemany("UPDATE workspaces SET access_key = ? WHERE id = ?", missing)
+            conn.commit()
+            key_map = {ws_id: k for k, ws_id in missing}
+        else:
+            key_map = {}
         return [
             {
                 "id": r[0],
                 "name": r[1],
                 "created_at": r[2],
-                "tier": r[3],
-                "tokens_used": int(r[4] or 0),
-                "tokens_limit": int(r[5] or 100_000),
+                "access_key": r[3] or key_map.get(r[0], ""),
+                "tier": r[4],
+                "tokens_used": int(r[5] or 0),
+                "tokens_limit": int(r[6] or 100_000),
             }
             for r in rows
         ]
@@ -176,6 +185,7 @@ def upsert_workspace(
     tier: Optional[str] = None,
     tokens_limit: Optional[int] = None,
     reset_usage: bool = False,
+    rotate_key: bool = False,
 ) -> dict:
     """Create or update a workspace and its subscription tier/quota."""
     clean_id = ws_id.strip()
@@ -189,11 +199,13 @@ def upsert_workspace(
     conn = tc_db.get_connection()
     try:
         conn.execute(
-            "INSERT OR IGNORE INTO workspaces (id, name, created_at) VALUES (?, ?, ?)",
-            (clean_id, name or clean_id, now),
+            "INSERT OR IGNORE INTO workspaces (id, name, access_key, created_at) VALUES (?, ?, ?, ?)",
+            (clean_id, name or clean_id, auth.generate_access_key(), now),
         )
         if name is not None:
             conn.execute("UPDATE workspaces SET name = ? WHERE id = ?", (name.strip() or clean_id, clean_id))
+        if rotate_key:
+            conn.execute("UPDATE workspaces SET access_key = ? WHERE id = ?", (auth.generate_access_key(), clean_id))
 
         sub = conn.execute(
             "SELECT tier, tokens_used, tokens_limit FROM subscriptions WHERE workspace_id = ?",

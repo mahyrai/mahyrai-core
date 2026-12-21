@@ -7,11 +7,24 @@ saat auth masuk (Fase 3) hanya resolver ini yang berubah (baca sesi), bukan
 puluhan query. Aturan: TIDAK BOLEH ada query tenant-owned tanpa filter
 workspace_id.
 """
+import contextvars
 import json
 import os
 import sqlite3
 import time
 from pathlib import Path
+
+_ACTIVE_WORKSPACE: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "_active_workspace", default=None
+)
+
+
+def set_request_workspace(ws_id: str | None):
+    return _ACTIVE_WORKSPACE.set(ws_id)
+
+
+def reset_request_workspace(token) -> None:
+    _ACTIVE_WORKSPACE.reset(token)
 
 ROOT = Path(__file__).resolve().parent          # mahyrAI/
 DB_PATH = ROOT / "data" / "testcases.db"
@@ -25,6 +38,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS workspaces (
     id         TEXT PRIMARY KEY,
     name       TEXT NOT NULL,
+    access_key TEXT,
     created_at TEXT
 );
 
@@ -107,10 +121,12 @@ CREATE TABLE IF NOT EXISTS cms_settings (
 def resolve_workspace():
     """Workspace aktif untuk request/proses ini — CHOKE POINT tenancy.
 
-    Fase 0 (belum ada login): env WORKSPACE_ID, fallback 'default'.
-    Fase 3 (auth): ganti implementasi ini agar membaca workspace dari sesi
-    login. Query lain tidak ikut berubah.
+    Reads request-scoped ContextVar first (set by auth middleware),
+    then env WORKSPACE_ID, falling back to 'default'.
     """
+    ws = _ACTIVE_WORKSPACE.get()
+    if ws:
+        return ws
     return os.environ.get("WORKSPACE_ID", "default")
 
 
@@ -123,6 +139,9 @@ def _migrate(db):
         if "workspace_id" not in cols:
             db.execute(f"ALTER TABLE {table} "
                        f"ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'default'")
+    ws_cols = {r[1] for r in db.execute("PRAGMA table_info(workspaces)")}
+    if "access_key" not in ws_cols:
+        db.execute("ALTER TABLE workspaces ADD COLUMN access_key TEXT")
     db.execute(
         "INSERT OR IGNORE INTO workspaces (id, name, created_at) "
         "VALUES ('default', 'Default', ?)",

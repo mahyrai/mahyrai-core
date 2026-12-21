@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-21 23:22 WIB*
+*Last updated: 2026-12-21 23:40 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -35,3 +35,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 23:16 | `[UI]` | `feat/superuser-cms` | Added Super-User CMS Master Dashboard (`/admin` + `/api/admin/*`, `dashboard/cms.py`, `cms_models` & `cms_settings` in `db.py`) for live management of workspaces/quotas, model registry, system prompt, and global sessions, plus `unit_tests/test_cms.py`. |
 | 23:21 | `[UI]` | `feat/chat-run-report-card` | Added inline Test Run & HTML Report cards in Mahyra chat (`_collect_turn_runs()` in `ai_harness.py`, report/runner card in `index.html`, live `#aiTierBadge` refresh, and `test_collect_turn_runs` unit test). |
 | 23:22 | `[UI]` | `feat/chat-run-report-card` | Matched `admin.html` visual tone (teal `--brand`, `Inter` + `JetBrains Mono`, glass header, and synced `mahyrai_theme` light/dark toggle) with the main Mahyra CLI. |
+| 23:28 | `[AI]` | `feat/workspace-auth` | Implemented `CORE-03` Workspace Access Key auth (`MAHYRAI_REQUIRE_AUTH=1`) & Super-User Admin Key guard (`MAHYRAI_ADMIN_KEY`) via `dashboard/auth.py`, request-scoped `resolve_workspace()` ContextVar in `db.py`, middleware + `/api/auth/*` + key rotation in `app.py` / `admin.html`, and `unit_tests/test_auth.py` (`2/2`). |
+| 23:40 | `[UI]` | `feat/workspace-auth` | Added smart 4s live auto-refresh in `dashboard/static/admin.html` (pauses when editing inputs/prompt). |

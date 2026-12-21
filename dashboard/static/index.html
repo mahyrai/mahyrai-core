@@ -1481,6 +1481,17 @@ let aiSub = { tier: 'free', label: 'Free', tokens_used: 0, tokens_limit: 100000,
 async function loadSubscription() {
   try {
     const r = await fetch('/api/subscription');
+    if (r.status === 401) {
+      const key = prompt('Workspace Access Key required (get it from /admin):');
+      if (!key) return;
+      const lr = await fetch('/api/auth/login', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ access_key: key }),
+      });
+      if (!lr.ok) return toast('Invalid workspace access key');
+      location.reload();
+      return;
+    }
     if (!r.ok) return;
     aiSub = await r.json();
     const b = $('#aiTierBadge');

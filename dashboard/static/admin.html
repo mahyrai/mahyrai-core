@@ -89,6 +89,7 @@
     <div class="card-head">
       <h2>Workspaces &amp; Subscription Quotas</h2>
       <div class="spacer"></div>
+      <span id="liveDot" style="font-size:11px;color:var(--brand);font-weight:600">● Live (4s)</span>
       <button class="btn ghost" id="refreshBtn">Refresh</button>
     </div>
     <div class="card-body">
@@ -103,7 +104,7 @@
         <button class="btn" id="addWsBtn">+ Add / Update Workspace</button>
       </div>
       <table>
-        <thead><tr><th>Workspace</th><th>Name</th><th>Tier</th><th>Tokens Used</th><th>Token Limit</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Workspace</th><th>Name</th><th>Access Key</th><th>Tier</th><th>Tokens Used</th><th>Token Limit</th><th>Actions</th></tr></thead>
         <tbody id="wsBody"></tbody>
       </table>
     </div>
@@ -168,7 +169,18 @@ const fmt = n => Number(n || 0).toLocaleString();
 const toast = m => { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 2200); };
 
 async function loadOverview() {
-  const data = await (await fetch('/api/admin/overview')).json();
+  const res = await fetch('/api/admin/overview');
+  if (res.status === 401) {
+    const key = prompt('Enter Super-User Admin Key (MAHYRAI_ADMIN_KEY):');
+    if (!key) return toast('Admin key required');
+    const authRes = await fetch('/api/admin/auth', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ admin_key: key }),
+    });
+    if (!authRes.ok) return toast('Invalid admin key');
+    return loadOverview();
+  }
+  const data = await res.json();
   const st = data.stats;
   $('#statsGrid').innerHTML = [
     ['Workspaces', st.workspaces],
@@ -180,7 +192,12 @@ async function loadOverview() {
   $('#wsBody').innerHTML = data.workspaces.map(w => `
     <tr data-ws="${esc(w.id)}">
       <td class="mono">${esc(w.id)}</td>
-      <td><input class="ws-name" value="${esc(w.name)}" style="width:150px"></td>
+      <td><input class="ws-name" value="${esc(w.name)}" style="width:140px"></td>
+      <td class="mono" style="white-space:nowrap">
+        <span>${esc((w.access_key || '').slice(0, 12))}…</span>
+        <button class="btn ghost ws-copy" title="Copy access key" style="height:24px;padding:0 7px;font-size:11px">Copy</button>
+        <button class="btn ghost ws-rot" title="Rotate access key" style="height:24px;padding:0 7px;font-size:11px">↻</button>
+      </td>
       <td>
         <select class="ws-tier">
           <option value="free" ${w.tier === 'free' ? 'selected' : ''}>free</option>
@@ -198,6 +215,17 @@ async function loadOverview() {
 
   document.querySelectorAll('#wsBody tr').forEach(tr => {
     const id = tr.dataset.ws;
+    const wObj = data.workspaces.find(x => x.id === id);
+    tr.querySelector('.ws-copy').onclick = () => {
+      navigator.clipboard?.writeText(wObj?.access_key || '');
+      toast(`Copied key for ${id}`);
+    };
+    tr.querySelector('.ws-rot').onclick = async () => {
+      if (!confirm(`Rotate access key for workspace "${id}"?`)) return;
+      const r = await fetch(`/api/admin/workspaces/${encodeURIComponent(id)}/rotate-key`, { method: 'POST' });
+      toast(r.ok ? `Rotated key for ${id}` : 'Failed to rotate key');
+      loadOverview();
+    };
     tr.querySelector('.ws-save').onclick = async () => {
       const r = await fetch(`/api/admin/workspaces/${encodeURIComponent(id)}`, {
         method: 'PUT', headers: {'Content-Type': 'application/json'},
@@ -304,6 +332,12 @@ $('#resetPromptBtn').onclick = async () => {
 
 $('#refreshBtn').onclick = loadOverview;
 loadOverview();
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  const ae = document.activeElement;
+  if (ae && ae.closest('.wrap') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
+  loadOverview();
+}, 4000);
 </script>
 </body>
 </html>
