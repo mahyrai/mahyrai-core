@@ -1,9 +1,10 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 20:43 WIB*
+*Last updated: 2026-12-21 22:30 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
+- **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
 - **Test Baseline:** `unit_tests/test_ai_harness.py` (5/5 passed) + `tests/test_dummy_db.py` (6/6 passed).
 
@@ -17,3 +18,5 @@
 | 2026-12-21 20:32 | `[AI]` | Extracted failed-run root cause for Troubleshoot header, context chip, and AI session titles (`fd14fd0`, `7484633`). |
 | 2026-12-21 20:34 | `[TEST]` | Defined `log_tc` locally in `tests/test_dummy_db.py` removing broken `mobile_helpers` import (`56cbfa3`). |
 | 2026-12-21 20:43 | `[PROCESS]` | Added `AGENTS.md` pre-flight checklist (branch-first, tracker read/write, Stage 0 Draft Review gate). |
+| 20:44 | `[PROCESS]` | Merged `docs/init-tracker` into `master` (`096ba98`). |
+| 22:30 | `[PROCESS]` | Added `FEATURES.md` and `PROGRESS.md` backfilled with full history; updated `AGENTS.md` & `HANDOFF.md`. |
