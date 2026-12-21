@@ -2247,11 +2247,35 @@ function closeModuleSplit() {
   history.replaceState(null, '', '/');
 }
 
+function moduleLabel(mod) {
+  if (!mod) return 'General';
+  if (/\s/.test(mod) && !/_/.test(mod)) return mod;
+  const ACRONYMS = new Set(['rscm', 'api', 'db', 'ui', 'qa', 'id', 'url', 'otp', 'sso', 'sdk']);
+  const parts = String(mod).trim().split('_').filter(Boolean);
+  let prefix = '';
+  const last = (parts[parts.length - 1] || '').toLowerCase();
+  if (['web', 'api', 'mobile'].includes(last) && parts.length > 1) {
+    parts.pop();
+    prefix = last === 'api' ? 'API' : last[0].toUpperCase() + last.slice(1);
+  }
+  const body = parts.map(p => {
+    const low = p.toLowerCase();
+    if (ACRONYMS.has(low)) return low.toUpperCase();
+    return low[0].toUpperCase() + low.slice(1);
+  }).join(' ');
+  return [prefix, body].filter(Boolean).join(' ') || 'General';
+}
+
 function journeyLabel(mod, filePath) {
   if (!filePath) return 'General';
   let stem = filePath.split('/').pop().replace(/\.py$/i, '').replace(/^test_/, '');
-  const prefix = mod.replace(/_(web|api|mobile)$/i, '').replace(/_+/g, '_');
-  if (stem.startsWith(prefix + '_')) stem = stem.slice(prefix.length + 1);
+  const prefix = String(mod)
+    .trim()
+    .replace(/^(web|api|mobile)\s+/i, '')
+    .replace(/_(web|api|mobile)$/i, '')
+    .toLowerCase()
+    .replace(/[\s_]+/g, '_');
+  if (prefix && stem.startsWith(prefix + '_')) stem = stem.slice(prefix.length + 1);
   return stem.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'General';
 }
 
@@ -2283,7 +2307,7 @@ async function loadModRail() {
       }).join('');
       return `
         <div class="mod-grp${isOpen}" data-mod="${esc(m)}">
-          <button type="button" class="mod-link mod-parent"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="m-arr">${isOpen ? '▾' : '▸'}</span> ${esc(m)}</span><span class="hint">${info.total}</span></button>
+          <button type="button" class="mod-link mod-parent"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="m-arr">${isOpen ? '▾' : '▸'}</span> ${esc(moduleLabel(m))}</span><span class="hint">${info.total}</span></button>
           <div class="mod-children">${children}</div>
         </div>`;
     }).join('');
