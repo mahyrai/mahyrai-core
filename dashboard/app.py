@@ -996,6 +996,7 @@ def admin_overview():
         "system_prompt": cms.get_setting("system_prompt", ""),
         "default_system_prompt": ai_harness.AI_HARNESS_CONTEXT,
         "role_routes": orchestrator.get_role_routes(),
+        "role_matrix": orchestrator.get_effective_matrix(),
     }
 
 

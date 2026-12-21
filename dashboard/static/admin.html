@@ -152,6 +152,10 @@
     <div class="card-body">
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Used by <b>Auto (Smart Router)</b>. Models are automatically clamped to each workspace's subscription tier.</div>
       <div class="row-form" id="routesForm" style="gap:12px"></div>
+      <table style="margin-top:8px">
+        <thead><tr><th>Tier</th><th>Explorer</th><th>Runner</th><th>Coder</th><th>Debugger</th></tr></thead>
+        <tbody id="routesMatrixBody"></tbody>
+      </table>
     </div>
   </div>
 
@@ -334,6 +338,15 @@ async function loadOverview() {
       </select>
     </label>`).join('');
 
+  $('#routesMatrixBody').innerHTML = (data.role_matrix || []).map(row => `
+    <tr>
+      <td><span class="pill">${esc(row.label)}</span></td>
+      ${['explorer', 'runner', 'coder', 'debugger'].map(r => {
+        const cell = row.roles[r] || {};
+        return `<td class="mono">${esc(cell.model || '-')}${cell.clamped ? ' <span style="color:var(--warn);font-size:10px">(clamped)</span>' : ''}</td>`;
+      }).join('')}
+    </tr>`).join('');
+
   $('#sessBody').innerHTML = data.sessions.map(s => `
     <tr>
       <td class="mono">${esc(s.id)}</td>
@@ -380,6 +393,7 @@ $('#saveRoutesBtn').onclick = async () => {
     body: JSON.stringify({ role_routes }),
   });
   toast('Router rules saved');
+  loadOverview();
 };
 
 $('#resetPromptBtn').onclick = async () => {

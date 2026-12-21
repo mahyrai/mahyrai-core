@@ -144,3 +144,36 @@ def build_route_plan(prompt: str, workspace_id: str) -> dict:
         "clamped": primary_clamped,
         "slices": resolved_slices,
     }
+
+
+def get_effective_matrix() -> list[dict]:
+    """Compute effective role -> model mapping for every subscription tier (for /admin CMS)."""
+    routes = get_role_routes()
+    cms_models = {m["id"]: m for m in cms.list_models(include_disabled=False)}
+    rows = []
+    for tier in subscription.TIER_ORDER:
+        tier_rank = subscription.TIER_RANK[tier]
+        allowed = {
+            mid for mid, m in cms_models.items()
+            if subscription.TIER_RANK.get(m["required_tier"], 3) <= tier_rank
+        }
+        resolved = {}
+        for role in ("explorer", "runner", "coder", "debugger"):
+            pref = routes.get(role, DEFAULT_ROLE_ROUTES["explorer"])
+            if pref in allowed:
+                resolved[role] = {"model": pref, "clamped": False}
+            else:
+                picked = "gemini-4-hydrogen-low"
+                start_idx = ROLE_FALLBACK_ORDER.index(pref) + 1 if pref in ROLE_FALLBACK_ORDER else 0
+                for cand in ROLE_FALLBACK_ORDER[start_idx:]:
+                    if cand in allowed:
+                        picked = cand
+                        break
+                else:
+                    for cand in reversed(ROLE_FALLBACK_ORDER):
+                        if cand in allowed:
+                            picked = cand
+                            break
+                resolved[role] = {"model": picked, "clamped": True}
+        rows.append({"tier": tier, "label": subscription.TIER_POLICIES[tier]["label"], "roles": resolved})
+    return rows
