@@ -443,8 +443,8 @@
         </div>
         <aside class="ai-side" id="runnerAiSide">
           <div class="ai-side-head">
-            <span style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L14 8V3"/></svg> Troubleshoot</span>
-            <span id="rAiUsage" style="font-family:var(--mono);font-size:10.5px;color:var(--sub);margin-left:auto"></span>
+            <span id="rAiTitle" style="display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L14 8V3"/></svg><span id="rAiTitleTxt" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Troubleshoot</span></span>
+            <span id="rAiUsage" style="font-family:var(--mono);font-size:10.5px;color:var(--sub);flex:none"></span>
             <a id="rAiFullLink" href="/?tab=ai" style="font-size:11px;color:var(--accent);text-decoration:none" title="Open in full AI Tab">↗</a>
             <button type="button" id="rAiClose" style="border:none;background:none;color:var(--sub);cursor:pointer;font-size:15px;line-height:1" title="Close AI panel">×</button>
           </div>
@@ -1483,6 +1483,17 @@ async function connectRunningAiIfAny(){
   }catch(e){return false;}
 }
 
+function extractRootCause(logText){
+  const lines=String(logText||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const eLine=lines.find(l=>/^E\s+/.test(l));
+  if(eLine)return eLine.replace(/^E\s+/,'').slice(0,110);
+  const errLine=lines.find(l=>/(AssertionError|TimeoutError|OperationalError|Exception|Error):/i.test(l));
+  if(errLine)return errLine.slice(0,110);
+  const tcFail=lines.find(l=>/\[TC\].*Result:\s*FAIL/i.test(l));
+  if(tcFail)return tcFail.slice(0,110);
+  return '';
+}
+
 async function openRunnerAi(runId){
   rAiRunId=runId;
   setReportMin(true);
@@ -1490,13 +1501,24 @@ async function openRunnerAi(runId){
   $('#rAiFullLink').href='/?tab=ai&run_id='+encodeURIComponent(runId);
   $('#rAiUsage').textContent='';
   rAiQueue.length=0;renderRunnerQueue();
+  let cause='';
+  try{
+    const d=await(await fetch('/api/runs/'+encodeURIComponent(runId))).json();
+    cause=extractRootCause(d.log||'');
+  }catch(_){}
+  const titleEl=$('#rAiTitleTxt');
+  const headEl=$('#rAiTitle');
+  if(titleEl){
+    titleEl.textContent=cause?cause:('Troubleshoot · '+runId);
+    if(headEl)headEl.title=cause||('Troubleshoot · '+runId);
+  }
   const inp=$('#rAiInput');
-  inp.value='Tolong troubleshoot kegagalan pada run '+runId;
+  inp.value=cause?('Tolong troubleshoot root cause: '+cause+' (run '+runId+')'):('Tolong troubleshoot kegagalan pada run '+runId);
   inp.focus();
   if(await connectRunningAiIfAny())return;
   rAiSid=null;
   setRunnerAiBusy(false);
-  $('#rAiChat').innerHTML='<div class="ai-msg s">Siap troubleshoot run '+escapeHtml(runId)+' — tekan Kirim atau edit prompt di bawah.</div>';
+  $('#rAiChat').innerHTML='<div class="ai-msg s">Siap troubleshoot: '+escapeHtml(cause||('run '+runId))+' — tekan Kirim atau edit prompt di bawah.</div>';
 }
 
 async function sendRunnerAi(promptText, runId){

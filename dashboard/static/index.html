@@ -1908,6 +1908,13 @@ function setAiRunCtx(runId) {
   if (aiRunCtx) {
     $('#aiRunCtxId').textContent = aiRunCtx;
     chip.style.display = 'flex';
+    fetch('/api/runs/' + encodeURIComponent(aiRunCtx)).then(r => r.json()).then(d => {
+      const lines = String(d.log || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const cause = (lines.find(l => /^E\s+/.test(l)) || '').replace(/^E\s+/, '')
+        || lines.find(l => /(AssertionError|TimeoutError|OperationalError|Exception|Error):/i.test(l))
+        || lines.find(l => /\[TC\].*Result:\s*FAIL/i.test(l)) || '';
+      if (cause && aiRunCtx === runId) $('#aiRunCtxId').textContent = `${runId} — ${cause.slice(0, 90)}`;
+    }).catch(() => {});
   } else {
     chip.style.display = 'none';
   }
