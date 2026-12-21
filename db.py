@@ -86,6 +86,21 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     tokens_limit INTEGER NOT NULL DEFAULT 100000,
     updated_at   TEXT
 );
+
+CREATE TABLE IF NOT EXISTS cms_models (
+    id            TEXT PRIMARY KEY,
+    label         TEXT NOT NULL,
+    description   TEXT DEFAULT '',
+    required_tier TEXT NOT NULL DEFAULT 'free',
+    enabled       INTEGER NOT NULL DEFAULT 1,
+    sort_order    INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS cms_settings (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    updated_at TEXT
+);
 """
 
 

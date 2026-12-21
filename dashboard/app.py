@@ -26,7 +26,7 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parent.parent  # mahyrAI/
 sys.path.insert(0, str(ROOT))
 from db import get_connection, resolve_workspace, vars_for_run  # noqa: E402
-from dashboard import ai_harness, subscription  # noqa: E402
+from dashboard import ai_harness, cms, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = DASH / "runs"
 RUNS.mkdir(exist_ok=True)
@@ -89,6 +89,11 @@ ai_harness.recover_orphaned_sessions(AI_DIR)
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/admin")
+def admin_cms():
+    return FileResponse(STATIC / "admin.html")
 
 
 @app.get("/axis")
@@ -855,6 +860,89 @@ def update_subscription_tier(body: dict):
         return subscription.set_workspace_tier(resolve_workspace(), tier, reset_usage=reset_usage)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+
+
+# ---------- Super-User CMS (/admin + /api/admin/*) ----------
+@app.get("/api/admin/overview")
+def admin_overview():
+    workspaces = cms.list_workspaces_with_subs()
+    models = cms.list_models(include_disabled=True)
+    sessions = []
+    for d in sorted(AI_DIR.iterdir(), reverse=True):
+        if d.is_dir():
+            m = _load_meta(d)
+            if m:
+                sessions.append(m)
+    total_tokens = sum(w["tokens_used"] for w in workspaces)
+    running_sessions = sum(1 for s in sessions if s.get("status") == "running")
+    return {
+        "stats": {
+            "workspaces": len(workspaces),
+            "total_tokens": total_tokens,
+            "models_enabled": sum(1 for m in models if m["enabled"]),
+            "models_total": len(models),
+            "sessions_total": len(sessions),
+            "sessions_running": running_sessions,
+        },
+        "workspaces": workspaces,
+        "models": models,
+        "sessions": sessions[:30],
+        "system_prompt": cms.get_setting("system_prompt", ""),
+        "default_system_prompt": ai_harness.AI_HARNESS_CONTEXT,
+    }
+
+
+@app.post("/api/admin/workspaces", status_code=201)
+def admin_create_workspace(body: dict):
+    try:
+        return cms.upsert_workspace(
+            body.get("id") or "",
+            name=body.get("name"),
+            tier=body.get("tier") or "free",
+            tokens_limit=body.get("tokens_limit"),
+            reset_usage=bool(body.get("reset_usage", False)),
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.put("/api/admin/workspaces/{ws_id}")
+def admin_update_workspace(ws_id: str, body: dict):
+    try:
+        return cms.upsert_workspace(
+            ws_id,
+            name=body.get("name"),
+            tier=body.get("tier"),
+            tokens_limit=body.get("tokens_limit"),
+            reset_usage=bool(body.get("reset_usage", False)),
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.put("/api/admin/models/{model_id}")
+def admin_update_model(model_id: str, body: dict):
+    try:
+        m = cms.update_model(
+            model_id,
+            label=body.get("label"),
+            description=body.get("description"),
+            required_tier=body.get("required_tier"),
+            enabled=body.get("enabled"),
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    if not m:
+        raise HTTPException(404, "Model not found")
+    return m
+
+
+@app.put("/api/admin/settings")
+def admin_update_settings(body: dict):
+    if "system_prompt" in body:
+        saved = cms.set_setting("system_prompt", body.get("system_prompt"))
+        return {"system_prompt": saved, "effective_prompt": cms.get_system_prompt(ai_harness.AI_HARNESS_CONTEXT)}
+    return {"system_prompt": cms.get_setting("system_prompt", "")}
 
 
 @app.post("/api/ai/sessions", status_code=201)

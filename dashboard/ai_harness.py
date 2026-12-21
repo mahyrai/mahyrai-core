@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
 
-from dashboard import subscription
+from dashboard import cms, subscription
 
 AGY_BIN = (
     os.getenv("AGY_BIN")
@@ -477,10 +477,11 @@ def run_session(
         )
         title_thr.start()
 
-    ctx_hash = hashlib.sha256(AI_HARNESS_CONTEXT.encode()).hexdigest()[:12]
+    sys_ctx = cms.get_system_prompt(AI_HARNESS_CONTEXT)
+    ctx_hash = hashlib.sha256(sys_ctx.encode()).hexdigest()[:12]
     full_prompt = with_media(prompt, media, media_dir)
     if full_prompt.strip() and (not resume or meta0.get("ctx_hash") != ctx_hash):
-        full_prompt = f"{full_prompt}\n\n{AI_HARNESS_CONTEXT}"
+        full_prompt = f"{full_prompt}\n\n{sys_ctx}"
     if run_id and runs_dir is not None:
         ctx = build_run_context(runs_dir, run_id)
         if ctx:

@@ -1,6 +1,6 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-21 23:10 WIB*
+*Last updated: 2026-12-21 23:16 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
@@ -9,6 +9,7 @@
 | `CORE-02` | Config & Global Variables | `config/capabilities.json`, `config/global_variables.json` | Done | Appium/device capabilities and shared runtime variables. |
 | `CORE-03` | Workspace Auth / Login | `db.py` (`resolve_workspace()`) | Planned | Currently defaults to `WORKSPACE_ID` env / `'default'`; auth session planned for later phase. |
 | `CORE-04` | Subscription Tiers & Token Quota | `db.py`, `dashboard/subscription.py`, `app.py`, `index.html` | Done | `free` / `pro` / `enterprise` tier gating (models, effort, token quota) enforced server-side & shown in UI (`#aiTierBadge`); unit-tested (`3/3`). |
+| `UI-06` | Super-User CMS Master Dashboard | `dashboard/static/admin.html`, `dashboard/cms.py`, `app.py` | Done | `/admin` CMS controlling workspaces/quotas, model registry, Mahyra system prompt, and global AI sessions (`unit_tests/test_cms.py` `2/2`). |
 
 ## 2. Dashboard, Runner & Reporting UI
 | ID | Feature | Location | Status | Notes |

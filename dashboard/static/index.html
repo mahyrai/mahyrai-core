@@ -527,7 +527,8 @@
       <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
     </div>
     <span class="copyright">© 2026 mahyrAI</span>
-    <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:10px"></button>
+    <a href="/admin" class="btn ghost" style="height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:10px" title="Super-User CMS">CMS</a>
+    <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
   </div>
 </header>
 
@@ -1509,8 +1510,22 @@ function isModelAllowed(o) {
   return aiSub.allowed_models.includes(o.v);
 }
 
+function getActiveModelOpts() {
+  const cmsList = Array.isArray(aiSub.models) && aiSub.models.length ? aiSub.models : null;
+  if (!cmsList) return AI_MODEL_OPTS;
+  const opts = cmsList.map(m => ({
+    v: m.id,
+    t: m.label,
+    d: `${m.description || m.id} (${String(m.required_tier || 'free').toUpperCase()}+)`,
+    req: m.required_tier || 'free',
+  }));
+  opts.push({ v: '', t: 'Default', d: 'Default Mahyra CLI model (Free+)', req: 'free' });
+  return opts;
+}
+
 function aiModelRender() {
-  $('#aiModelList').innerHTML = AI_MODEL_OPTS.map(o => {
+  const opts = getActiveModelOpts();
+  $('#aiModelList').innerHTML = opts.map(o => {
     const ok = isModelAllowed(o);
     const lockTag = ok ? '' : ` [${o.req.toUpperCase()}]`;
     return `
@@ -1521,7 +1536,7 @@ function aiModelRender() {
   }).join('');
   document.querySelectorAll('#aiModelList .aimodel-item').forEach(b =>
     b.onclick = () => {
-      const opt = AI_MODEL_OPTS.find(x => x.v === b.dataset.v);
+      const opt = opts.find(x => x.v === b.dataset.v);
       if (opt && !isModelAllowed(opt)) {
         return toast(`Model requires ${opt.req.toUpperCase()} tier (click tier badge to test)`);
       }
