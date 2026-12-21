@@ -125,11 +125,12 @@
   #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
   #tab-ai .grid.side-hidden > .card:first-child { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
-  .mod-sec { flex: 1 1 auto; min-height: 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
+  .mod-sec { flex: 1 1 0; min-height: 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
   .mod-sec.collapsed { flex: none; }
   .mod-sec.collapsed #modRailList { display: none; }
   .sess-collapsed #aiList { display: none; }
   .sess-collapsed #aiNew { display: none; }
+  #leftSideCard #aiList { flex: 1 1 0; min-height: 0; }
   .mod-head { padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: var(--surface-2); user-select: none; }
   .mod-head h3 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
@@ -139,9 +140,11 @@
   .mod-grp.open > .mod-children { display: flex; }
   .mod-sub { font-size: 11.5px; font-weight: 500; padding: 5px 10px; }
   /* Split view saat module diklik: 70% Suite Table (Chrome/Mozilla) kiri, 30% AI Chat kanan + floating history drawer */
-  body.split-mod-open .layout { gap: 16px; }
-  body.split-mod-open .tab.split-mod-pane { display: flex; flex: 0 0 70%; min-width: 0; }
-  body.split-mod-open #tab-ai { display: flex; flex: 1 1 30%; min-width: 0; position: relative; }
+  body.split-mod-open .layout { gap: 16px; align-items: stretch; }
+  body.split-mod-open .tab.split-mod-pane { display: flex; flex: 0 0 70%; min-width: 0; height: 100%; align-self: stretch; }
+  body.split-mod-open .tab.split-mod-pane .axis-col,
+  body.split-mod-open .tab.split-mod-pane .axis-tablecard { height: 100%; }
+  body.split-mod-open #tab-ai { display: flex; flex: 1 1 30%; min-width: 0; height: 100%; align-self: stretch; position: relative; }
   body.split-mod-open #tab-ai .grid { grid-template-columns: minmax(0, 1fr) !important; position: relative; }
   body.split-mod-open #tab-ai .grid:not(.side-hidden) > .card:first-child {
     display: flex; position: absolute; top: 0; left: 0; bottom: 0; width: 260px; z-index: 50;
