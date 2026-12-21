@@ -1,0 +1,25 @@
+# mahyrAI Core — Progress Log
+
+*Last updated: 2026-12-21 22:30 WIB*
+
+Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
+
+## 2026-12-21
+| Time (WIB) | Prefix | Commit / Ref | Summary |
+|---|---|---|---|
+| 19:51 | `[SETUP]` | `4ff74b8` | Initialized `mahyrai-core` repository from `mahyrai-app-clean.zip` (FastAPI dashboard, SQLite `db.py`, Playwright/Appium/pytest suites, `ai_harness.py`). |
+| 19:59 | `[UI]` | `10f68c7` | Updated `dashboard/static/index.html` from latest package. |
+| 20:12 | `[HYGIENE]` | `8f1519f` | Tightened `.gitignore` (`.env`, `.DS_Store`, `data/*.db-wal`, `data/*.db-shm`) and kept updated `tests/test_dummy_api.py`. |
+| 20:21 | `[UI]` | `c32d9ae` | Added dedicated SQL/DB cylinder icon (`dbBtn`) for `DUMMY-DB-*` / `dummy_db_web` rows in `index.html`. |
+| 20:25 | `[UI]` | `0823a43` | Replaced pictographic UI emojis with inline SVGs in `index.html` and `runner.html` for cross-OS rendering. |
+| 20:27 | `[UI]` | `7852901` | Displayed main root cause in Troubleshoot with AI header and context chip. |
+| 20:29 | `[AI]` | `fd14fd0` | Used failed run root cause for AI tab session title and prompt. |
+| 20:32 | `[AI]` | `7484633` | Imported `re` and stripped `[HH:MM:SS]` timestamp / `E ` prefixes from root-cause session titles. |
+| 20:33 | `[TEST]` | `56cbfa3` | Defined `log_tc` locally in `tests/test_dummy_db.py`, removing broken `mobile_helpers` import (`6/6` passed). |
+| 20:38 | `[PROCESS]` | `63bbf72` | Initialized `docs/tracker/HANDOFF.md` and `docs/tracker/LESSONS.md`. |
+| 20:39 | `[PROCESS]` | `6f9814e` | Added detailed WIB timestamps to `HANDOFF.md` and `LESSONS.md`. |
+| 20:41 | `[PROCESS]` | `5c0f5f1` | Standardized category prefixes (`[SETUP]`, `[UI]`, `[AI]`, `[TEST]`, `[FIX]`, `[HYGIENE]`, `[PROCESS]`). |
+| 20:43 | `[PROCESS]` | `b909554` | Added `AGENTS.md` pre-flight checklist (branch-first, tracker read/write, Stage 0 Draft Review Gate) and updated `HANDOFF.md`. |
+| 20:44 | `[PROCESS]` | `096ba98` | Merged `docs/init-tracker` into `master`. |
+| 22:22 | `[SETUP]` | host service | Configured `systemd --user` services (`mahyrai-core.service` on `:8000` + `mahyrai-tunnel.service` via `cloudflared`) with `Linger=yes` for remote access. |
+| 22:30 | `[PROCESS]` | `docs/feature-progress-trackers` | Added `docs/tracker/FEATURES.md` and `docs/tracker/PROGRESS.md` backfilled with full repo history; updated `AGENTS.md` and `HANDOFF.md`. |

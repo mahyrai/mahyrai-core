@@ -1,0 +1,41 @@
+# mahyrAI Core — Feature List
+
+*Last updated: 2026-12-21 22:30 WIB*
+
+## 1. Core Platform & Persistence
+| ID | Feature | Location | Status | Notes |
+|---|---|---|---|---|
+| `CORE-01` | SQLite Test Case & Run DB | `db.py`, `data/testcases.db` | Done | `workspaces`, `test_cases`, `test_data`, `test_steps`, `test_vars`, `test_case_runs` scoped by `workspace_id` (`resolve_workspace()`). |
+| `CORE-02` | Config & Global Variables | `config/capabilities.json`, `config/global_variables.json` | Done | Appium/device capabilities and shared runtime variables. |
+| `CORE-03` | Workspace Auth / Login | `db.py` (`resolve_workspace()`) | Planned | Currently defaults to `WORKSPACE_ID` env / `'default'`; auth session planned for later phase. |
+
+## 2. Dashboard, Runner & Reporting UI
+| ID | Feature | Location | Status | Notes |
+|---|---|---|---|---|
+| `UI-01` | FastAPI + Uvicorn Server | `dashboard/app.py` | Done | Serves web UI and REST endpoints on port `8000`. |
+| `UI-02` | Main Dashboard & Runner UI | `dashboard/static/index.html`, `runner.html`, `lightbox.html` | Done | Test case management, live runner, and evidence lightbox viewer. |
+| `UI-03` | DB/SQL Cylinder Icon Detection | `dashboard/static/index.html` | Done | Dedicated SVG cylinder icon (`dbBtn`) for `DUMMY-DB-*` / `dummy_db_web` rows (`c32d9ae`). |
+| `UI-04` | Cross-OS Inline SVG Icons | `dashboard/static/index.html`, `runner.html` | Done | Replaced pictographic Unicode emojis with inline SVGs (`0823a43`). |
+| `UI-05` | HTML Run Report Template | `dashboard/report_template.py` | Done | Generates run reports stored under `dashboard/runs/`. |
+
+## 3. AI Harness & Troubleshooting
+| ID | Feature | Location | Status | Notes |
+|---|---|---|---|---|
+| `AI-01` | AI Harness Core & Sessions | `dashboard/ai_harness.py`, `dashboard/ai/` | Done | AI troubleshooting sessions and media storage; unit-tested (`5/5` in `unit_tests/test_ai_harness.py`). |
+| `AI-02` | Root-Cause Extraction & Session Titles | `dashboard/ai_harness.py`, `dashboard/static/index.html` | Done | Extracts failed-run root cause (stripping `[HH:MM:SS]` & `E ` prefixes) for Troubleshoot header, context chip, and AI tab titles (`7852901`, `fd14fd0`, `7484633`). |
+
+## 4. Test Automation & CLI
+| ID | Feature | Location | Status | Notes |
+|---|---|---|---|---|
+| `TEST-01` | Web Automation (Playwright) | `tests/web_helpers.py`, `tests/test_saucedemo.py` | Done | Chromium / Google Chrome E2E helpers and sample suite. |
+| `TEST-02` | API Automation | `tests/api_helpers.py`, `tests/test_dummy_api.py` | Done | REST API test helpers and dummy API suite. |
+| `TEST-03` | DB / SQL Testing | `tests/test_dummy_db.py` | Done | SQLite test suite (`6/6` passed; local `log_tc` helper in `56cbfa3`). |
+| `TEST-04` | Evidence Capture | `tests/evidence.py` | Done | `snap` and `snap_val` evidence helpers. |
+| `TEST-05` | CLI Runner & Run Recorder | `run_tc.sh`, `record_cli_run.py`, `conftest.py` | Done | Executes tests via CLI and records results into `dashboard/runs/` & DB. |
+| `TEST-06` | Mobile Automation (Appium) | `requirements.txt`, `config/capabilities.json` | Partial | `Appium-Python-Client==5.3.1` installed; dedicated `tests/mobile_helpers.py` not yet created in `mahyrai-core`. |
+
+## 5. Process & Governance
+| ID | Feature | Location | Status | Notes |
+|---|---|---|---|---|
+| `PROC-01` | Agent Pre-Flight Checklist | `AGENTS.md` | Done | Enforces branch-first, tracker read/write, and Stage 0 Draft Review Gate (`b909554`). |
+| `PROC-02` | Engineering Trackers | `docs/tracker/HANDOFF.md`, `LESSONS.md`, `FEATURES.md`, `PROGRESS.md` | Done | Handoff baseline, lessons learned, feature inventory, and progress log. |
