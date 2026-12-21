@@ -708,7 +708,7 @@ def _last_run_by_file() -> dict:
     return out
 
 
-def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict):
+def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict, ws: str):
     buf = live[run_id]
     env = {**os.environ, "CAPS": req.caps, "PYTHONUNBUFFERED": "1",
            # conftest menaruh evidence (screenshot fail + screen recording)
@@ -729,7 +729,6 @@ def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict):
         *(req.tests or ["tests/"]),
     ]
     started = time.time()
-    ws = resolve_workspace()
     with open(rdir / "output.log", "w") as logf:
         proc = subprocess.Popen(
             cmd, cwd=ROOT,
@@ -772,15 +771,16 @@ def start_run(req: RunRequest):
     run_id = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     rdir = RUNS / run_id
     rdir.mkdir()
+    ws = resolve_workspace()
     data = _run_test_data(req)
     (rdir / "meta.json").write_text(json.dumps({
         "id": run_id, "caps": req.caps, "tests": req.tests,
         "code": req.code, "vars": data,
-        "workspace_id": resolve_workspace(),
+        "workspace_id": ws,
         "started": time.time(), "status": "running",
     }, indent=2))
     live[run_id] = {"lines": [], "done": False}
-    threading.Thread(target=_run_thread, args=(run_id, req, rdir, data), daemon=True).start()
+    threading.Thread(target=_run_thread, args=(run_id, req, rdir, data, ws), daemon=True).start()
     return {"run_id": run_id}
 
 

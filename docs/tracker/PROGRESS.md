@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-22 00:59 WIB*
+*Last updated: 2026-12-22 01:02 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -60,4 +60,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 00:55 | `[UI]` | `feat/orchestrator-router` | Generalized `*-SUITE-*` vs Single TC (`::test_func`) rendering in `renderSuiteTable()` and mapped `TC_DONOR_01..06` to individual pytest node IDs. |
 | 00:57 | `[FIX]` | `feat/orchestrator-router` | Ensured `#aiSideToggleChat` (`☰`) stays visible and auto-closes the floating history drawer on session select in 70/30 split view. |
 | 00:59 | `[FIX]` | `feat/orchestrator-router` | Matched whole-file runs in `GET /api/runs?tests=...::func` so single-TC Runner History displays runs executed at file level. |
+| 01:02 | `[FIX]` | `feat/orchestrator-router` | Passed active `ws = resolve_workspace()` into `_run_thread` in `dashboard/app.py` so background dashboard runs preserve the authenticated `workspace_id`. |
 | 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |
