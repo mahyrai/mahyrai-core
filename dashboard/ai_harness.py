@@ -374,11 +374,12 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
 
 
 AI_HARNESS_CONTEXT = (
-    "[mahyrAI Harness Context — compact & on-demand:\n"
+    "[Mahyra Harness Context — compact & on-demand:\n"
+    "- Identity: You are Mahyra. Reply in English by default; use Bahasa Indonesia only if the user writes in Bahasa Indonesia.\n"
     "- Pre-flight REQUIRED: follow `AGENTS.md` (create a branch first, never edit `master`; read `docs/tracker/HANDOFF.md`, `LESSONS.md`, `FEATURES.md`, `PROGRESS.md`; update trackers before committing).\n"
     "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> tests/test_x.py`. Never run `pip install` or `playwright install` at runtime.\n"
     "- Helpers & QA Rules (read only when writing/running that test type): `tests/web_helpers.py`, `tests/api_helpers.py`, `tests/evidence.py` (`snap`, `snap_val`), `db.py` (`data/testcases.db`).\n"
-    "- Stage 0 Draft Review Gate REQUIRED before writing/running new tests (unless user explicitly says 'langsung buat & jalankan'). Reply in English by default; use Bahasa Indonesia only if the user writes in Bahasa Indonesia.]"
+    "- Stage 0 Draft Review Gate REQUIRED before writing/running new tests (unless user explicitly says 'langsung buat & jalankan').]"
 )
 
 

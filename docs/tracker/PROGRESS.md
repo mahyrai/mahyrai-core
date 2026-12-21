@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-21 22:58 WIB*
+*Last updated: 2026-12-21 23:01 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -30,3 +30,4 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 22:53 | `[UI]` | `feat/english-ui` | Translated all website AI CLI UI text, buttons, placeholders, statuses, and toasts to English (keeping Bahasa Indonesia only in user session history/prompts) and set English default in `AI_HARNESS_CONTEXT`. |
 | 22:55 | `[UI]` | `feat/english-ui` | Styled `.list .empty` (`No sessions yet.`) centered and grey (`var(--faint)`) in `dashboard/static/index.html`. |
 | 22:58 | `[FIX]` | `feat/english-ui` | Fixed `AGY_BIN` lookup (`~/.gemini/bin/agy` fallback) + `OSError` guard in `run_session()` so missing binary never leaves sessions stuck in `running`; added `~/.gemini/bin` to `mahyrai-core.service` `PATH`. |
+| 23:01 | `[UI]` | `feat/english-ui` | Branded assistant identity as **Mahyra** in `dashboard/static/index.html` and `AI_HARNESS_CONTEXT`. |

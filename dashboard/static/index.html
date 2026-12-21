@@ -722,7 +722,7 @@
           </span>
         </div>
         <div class="chat" id="aiChat">
-          <span class="sys">Write a prompt below — e.g. “create a TC to check transaction history”. Antigravity will edit files directly in this repo.</span>
+          <span class="sys">Write a prompt below — e.g. “create a TC to check transaction history”. Mahyra will edit files directly in this repo.</span>
         </div>
         <div id="aiQueueChip" style="display:none;flex:none;padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);background:var(--warn-soft);align-items:center;gap:6px">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span id="aiQueueTxt" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
@@ -741,7 +741,7 @@
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
             </svg></button>
           <input type="file" id="aiFile" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf" multiple hidden>
-          <textarea id="aiPrompt" placeholder="Prompt for Antigravity (agy)… (Enter = send, Shift+Enter = new line)"></textarea>
+          <textarea id="aiPrompt" placeholder="Prompt for Mahyra… (Enter = send, Shift+Enter = new line)"></textarea>
           <div class="aimodel-wrap">
             <button type="button" id="aiModelBtn" class="aimodel-btn" title="Select model">
               <span id="aiModelChip">Gemini 4 Hydrogen (Low)</span> <span class="aimodel-caret">▾</span>
@@ -1467,7 +1467,7 @@ const AI_MODEL_OPTS = [
   { v: 'gemini-4-hydrogen-medium', t: 'Gemini 4 Hydrogen (Medium)', d: '⚖️ Balanced for coding & debugging (Gemini quota)' },
   { v: 'gemini-4-carbon-low', t: 'Gemini 4 Carbon (Low)', d: '⚡ Fast & light (Gemini quota)' },
   { v: 'gemini-4-neon-low', t: 'Gemini 4 Neon (Low)', d: '🧠 Deeper reasoning (Gemini quota)' },
-  { v: '', t: 'Default (agy)', d: 'Default Antigravity CLI model (user settings)' },
+  { v: '', t: 'Default', d: 'Default Mahyra CLI model (user settings)' },
   { v: 'claude-sonnet-5-5-low', t: 'Claude Sonnet 5.5 (Low)', d: 'Uses Claude/GPT quota · fast' },
   { v: 'claude-sonnet-5-5-medium', t: 'Claude Sonnet 5.5 (Medium)', d: 'Uses Claude/GPT quota · balanced' },
   { v: 'claude-opus-5-5-low', t: 'Claude Opus 5.5 (Low)', d: 'Uses Claude/GPT quota · complex tasks' },

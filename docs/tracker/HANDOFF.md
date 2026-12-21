@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 22:58 WIB*
+*Last updated: 2026-12-21 23:01 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -27,3 +27,4 @@
 | 22:53 | `[UI]` | Translated all website UI copy to English (Bahasa Indonesia kept only for user session history/prompts). |
 | 22:55 | `[UI]` | Styled `.list .empty` (`No sessions yet.`) centered and grey (`var(--faint)`) in `index.html`. |
 | 22:58 | `[FIX]` | Fixed `AGY_BIN` lookup (`~/.gemini/bin/agy`) + `OSError` guard in `run_session()` and added `~/.gemini/bin` to `mahyrai-core.service` `PATH`. |
+| 23:01 | `[UI]` | Branded assistant identity as **Mahyra** in `index.html` and `AI_HARNESS_CONTEXT`. |
