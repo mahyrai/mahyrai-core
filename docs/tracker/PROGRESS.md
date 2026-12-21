@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-22 00:55 WIB*
+*Last updated: 2026-12-22 00:57 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -58,4 +58,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 00:50 | `[UI]` | `feat/orchestrator-router` | Switched left 70% split pane to the dynamic `axis-table` suite view (`#tab-prod_*` with Chrome/Mozilla/DB/API run buttons). |
 | 00:52 | `[FIX]` | `feat/orchestrator-router` | Show all module TCs in `SUITES[key].filter` even without `pytest_path`, and backfilled `pytest_path` for `donor_rscm_web` in `free-ws`. |
 | 00:55 | `[UI]` | `feat/orchestrator-router` | Generalized `*-SUITE-*` vs Single TC (`::test_func`) rendering in `renderSuiteTable()` and mapped `TC_DONOR_01..06` to individual pytest node IDs. |
+| 00:57 | `[FIX]` | `feat/orchestrator-router` | Ensured `#aiSideToggleChat` (`☰`) stays visible and auto-closes the floating history drawer on session select in 70/30 split view. |
 | 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |

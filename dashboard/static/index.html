@@ -138,10 +138,10 @@
   body.split-mod-open #tab-ai { display: flex; flex: 1 1 30%; min-width: 0; position: relative; }
   body.split-mod-open #tab-ai .grid { grid-template-columns: minmax(0, 1fr) !important; position: relative; }
   body.split-mod-open #tab-ai .grid:not(.side-hidden) > .card:first-child {
-    display: flex; position: absolute; top: 0; left: 0; bottom: 0; width: 260px; z-index: 40;
-    box-shadow: 0 12px 32px rgba(0,0,0,.22);
+    display: flex; position: absolute; top: 0; left: 0; bottom: 0; width: 260px; z-index: 50;
+    box-shadow: 0 12px 32px rgba(0,0,0,.28);
   }
-  body.split-mod-open #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: inline-flex; }
+  body.split-mod-open #aiSideToggleChat { display: inline-flex !important; }
   #scnCloseSplit { display: none; }
   body.split-mod-open #scnCloseSplit { display: inline-flex; }
   .side-toggle { flex: none; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
@@ -2340,7 +2340,9 @@ async function deleteAiSession(id) {
 }
 
 async function showAiSession(id, el) {
-  if (window.innerWidth <= 880) document.getElementById('aiGrid').classList.add('side-hidden');
+  if (window.innerWidth <= 880 || document.body.classList.contains('split-mod-open')) {
+    document.getElementById('aiGrid').classList.add('side-hidden');
+  }
   if (aiRunning && aiSid !== id) return toast('Please wait for the active session to finish.');
   document.querySelectorAll('#aiList .item').forEach(x => x.classList.remove('selected'));
   el && el.classList.add('selected');
