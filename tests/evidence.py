@@ -79,7 +79,10 @@ def snap(driver, label, validate=False, tc_code="", element=None):
     try:
         EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
         path = EVIDENCE_DIR / f"{safe}.png"
-        driver.get_screenshot_as_file(str(path))
+        if hasattr(driver, "get_screenshot_as_file"):
+            driver.get_screenshot_as_file(str(path))
+        else:
+            driver.screenshot(path=str(path))
         if validate:
             _annotate_validation(path, tc_code or safe, label, driver=driver, element=element)
         tag = "VAL ✓" if validate else "snap"

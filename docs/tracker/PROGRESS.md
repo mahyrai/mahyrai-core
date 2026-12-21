@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-22 00:02 WIB*
+*Last updated: 2026-12-22 01:40 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -48,3 +48,39 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | Time (WIB) | Prefix | Commit / Ref | Summary |
 |---|---|---|---|
 | 00:02 | `[AI]` | `feat/real-login` | Updated default tier token quotas to realistic budgets (`Free: 250k`, `Bronze: 2M`, `Pro: 10M`, `Enterprise: 50M`) across `db.py`, `subscription.py`, `cms.py`, `admin.html`, and `test_subscription.py`. |
+| 00:18 | `[AI]` | `feat/orchestrator-router` | Added Tier-Aware Task Orchestrator & Role-based Model Router (`dashboard/orchestrator.py`, `POST /api/ai/route-preview`, `model="auto"` in `app.py` & `index.html`, `Model Router Rules` CMS in `admin.html`, and `unit_tests/test_orchestrator.py`). |
+| 00:20 | `[UI]` | `feat/orchestrator-router` | Added live Tier × Role effective mapping matrix (`get_effective_matrix()` + `#routesMatrixBody`) inside `/admin` CMS. |
+| 00:32 | `[UI]` | `feat/orchestrator-router` | Added left-sidebar `Sessions` | `Suites` switcher (`#aiSuitesList`) in `index.html` so registered test suites appear on the left without restoring a top nav bar. |
+| 00:36 | `[UI]` | `feat/orchestrator-router` | Replaced `Sessions | Suites` with a minimizable/maximizable Left Module Rail (`#modRail`) on `/` + standalone 1-URL-per-module page (`/m/{module_name}`, `dashboard/static/module.html`). |
+| 00:43 | `[FIX]` | `feat/orchestrator-router` | Updated `AI_HARNESS_CONTEXT` to require `db.resolve_workspace()` + `save_playwright_video()`, moved `donor_rscm_web` TCs to `free-ws`, and fixed `Gagal` → `Failed` in `index.html`. |
+| 00:46 | `[UI]` | `feat/orchestrator-router` | Consolidated `AI Sessions` and collapsible `Modules` into 1 unified left sidebar (`260px`) and added active `#wsBadge` in header (`index.html`). |
+| 00:48 | `[UI]` | `feat/orchestrator-router` | Added 70/30 split view on module click (`body.split-mod-open`): 70% Scenarios UI on the left, 30% AI Chat on the right, with `☰` floating history drawer. |
+| 00:50 | `[UI]` | `feat/orchestrator-router` | Switched left 70% split pane to the dynamic `axis-table` suite view (`#tab-prod_*` with Chrome/Mozilla/DB/API run buttons). |
+| 00:52 | `[FIX]` | `feat/orchestrator-router` | Show all module TCs in `SUITES[key].filter` even without `pytest_path`, and backfilled `pytest_path` for `donor_rscm_web` in `free-ws`. |
+| 00:55 | `[UI]` | `feat/orchestrator-router` | Generalized `*-SUITE-*` vs Single TC (`::test_func`) rendering in `renderSuiteTable()` and mapped `TC_DONOR_01..06` to individual pytest node IDs. |
+| 00:57 | `[FIX]` | `feat/orchestrator-router` | Ensured `#aiSideToggleChat` (`☰`) stays visible and auto-closes the floating history drawer on session select in 70/30 split view. |
+| 00:59 | `[FIX]` | `feat/orchestrator-router` | Matched whole-file runs in `GET /api/runs?tests=...::func` so single-TC Runner History displays runs executed at file level. |
+| 01:02 | `[FIX]` | `feat/orchestrator-router` | Passed active `ws = resolve_workspace()` into `_run_thread` in `dashboard/app.py` so background dashboard runs preserve the authenticated `workspace_id`. |
+| 01:05 | `[FIX]` | `feat/orchestrator-router` | Added Playwright `Page.screenshot()` support to `tests/evidence.py` (`snap`/`snap_val`), enabled MP4 video capture in `tests/test_donor_rscm_admin_login.py`, and populated `test_steps` for `TC_DONOR_01..06`. |
+| 01:08 | `[FIX]` | `feat/orchestrator-router` | Captured `output.log` in `run_tc.sh` via `tee` (preserving pytest exit code) and added Expected/Result log line in `test_tc_donor_01_valid_login`. |
+| 01:16 | `[TEST]` | `feat/orchestrator-router` | Tightened all 6 `test_donor_rscm_admin_login.py` assertions to match real app DOM/URL/errors (`TOTAL KEGIATAN` + `Logout`, `Email atau password salah.`, `#email`/`#password` HTML5 validation). |
+| 01:18 | `[UI]` | `feat/orchestrator-router` | Aligned `#aiSideToggleChat` (`☰`) and wrapped `#tab-ai .card-head` cleanly in 30% split view (`index.html`). |
+| 01:20 | `[UI]` | `feat/orchestrator-router` | Stacked `.composer` into 2 clean rows in 30% split view (full-width `#aiPrompt` on top, controls below) in `index.html`. |
+| 01:22 | `[UI]` | `feat/orchestrator-router` | Added 2-level Module → Journey tree in left sidebar (`#modRailList`): clicking a module expands journeys downward; clicking a journey opens its 70/30 split view. |
+| 01:24 | `[UI]` | `feat/orchestrator-router` | Made both `AI Sessions` and `Modules` full flexible panels in the left sidebar (`#sessHeadToggle` + `#modSecToggle`). |
+| 01:26 | `[UI]` | `feat/orchestrator-router` | Matched full 100% height between the 70% module split pane and 30% AI pane, and balanced `AI Sessions` / `Modules` 50/50 height (`index.html`). |
+| 01:28 | `[FIX]` | `feat/orchestrator-router` | Forced `flex-direction: row !important` on `body.split-mod-open .layout` so 70/30 split panes always stay side-by-side. |
+| 01:30 | `[UI]` | `feat/orchestrator-router` | Restored `#modRail` as a separate full-height side-by-side column (`«`/`»` minimizable) next to `AI Sessions` and `Chat`, keeping the 2-level Module → Journey tree. |
+| 01:32 | `[UI]` | `feat/orchestrator-router` | Kept `#modRail` visible in `.layout` during split view (Finder-style 3-column layout: `Modules` | `Suite Table` | `30% AI Chat`). |
+| 01:35 | `[UI]` | `feat/orchestrator-router` | Increased `#modRail` module & journey font sizes (`13.5px` / `13px`) to match Scenario typography in `index.html`. |
+| 01:38 | `[UI]` | `feat/orchestrator-router` | Fine-tuned `#modRail` font sizes to `12.5px` / `12px` to match `table.axis-table` (`12.5px`) exactly. |
+| 01:40 | `[UI]` | `feat/orchestrator-router` | Aligned all 3 column headers (`MODULES`, `SCENARIO`, `CHAT`) to identical `11px` `.card-head h2` typography and `46px` header height in `index.html`. |
+| 01:36 | `[AI]` | `feat/orchestrator-router` | Added `moduleLabel()` human-readable formatting (`Web Donor RSCM`), `docs/NAMING_CONVENTION.md`, `.gemini/skills/mahyra-qa-conventions/SKILL.md`, and `AI_HARNESS_CONTEXT` reference. |
+| 01:37 | `[FIX]` | `feat/orchestrator-router` | Centered `#modRailToggle` (`»`) and widened collapsed `#modRail` to `44px` so the expand button is no longer clipped when minimized. |
+| 01:39 | `[FIX]` | `feat/orchestrator-router` | Updated `isWebRow`/`isApiRow`/`isDbRow` detection in `renderSuiteTable()` to recognize `Web ...` / `API ...` module prefixes so `Web Donor RSCM` renders Chrome & Firefox action buttons instead of Android. |
+| 01:41 | `[UI]` | `feat/orchestrator-router` | Styled `#modRail` module & journey items in uppercase `12.5px` matching Scenario table typography (`225px` expanded rail). |
+| 01:43 | `[UI]` | `feat/orchestrator-router` | Renamed `#modRail` header from `MODULES` to `APPLICATION` (and empty state to `No applications yet.`) in `index.html`. |
+| 01:44 | `[UI]` | `feat/orchestrator-router` | Added vertical/sideways `APPLICATION` label (`.mod-closed-only`) inside collapsed `#modRail` that also expands the rail on click. |
+| 01:46 | `[UI]` | `feat/orchestrator-router` | Collapsed `AI SESSIONS` into a matching `48px` vertical rail with sideways `AI SESSIONS` label when burger button is tapped (preserving floating drawer in 30% split & mobile). |
+| 01:48 | `[UI]` | `feat/orchestrator-router` | Unified `.side-toggle` buttons (`#modRailToggle`, `#aiSideToggle`, `#aiSideToggleChat`) to identical `28×28` size with `14×14` SVG icons and removed persistent click focus glow. |
+| 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |

@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-22 00:02 WIB*
+*Last updated: 2026-12-22 01:52 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/test_ai_harness.py` (7/7 passed) + `unit_tests/test_subscription.py` (4/4 passed) + `unit_tests/test_cms.py` (2/2 passed) + `unit_tests/test_auth.py` (3/3 passed) + `tests/test_dummy_db.py` (6/6 passed).
+- **Test Baseline:** `unit_tests/test_ai_harness.py` (7/7 passed) + `unit_tests/test_subscription.py` (4/4 passed) + `unit_tests/test_cms.py` (2/2 passed) + `unit_tests/test_auth.py` (3/3 passed) + `unit_tests/test_orchestrator.py` (3/3 passed) + `tests/test_dummy_db.py` (6/6 passed).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -38,5 +38,14 @@
 | 23:47 | `[UI]` | Added standalone Database Viewer page (`/db`, `dashboard/static/db.html`, `GET /api/admin/db`) linked from `/admin`. |
 | 23:49 | `[AI]` | Added `bronze` tier (`500k` tokens, `hydrogen-high`, `carbon-*`, `high` effort) in `subscription.py`, `cms.py`, `admin.html`, `index.html` (`test_subscription.py` 4/4). |
 | 23:54 | `[UI]` | Hid `CMS` button & tier-switch click on `/` for non-superadmin users (`index.html`). |
+| 2026-12-22 01:52 | `[FEAT]` | Added Tier-aware Orchestrator & Smart Model Router (`Auto`), Finder-style 3-column `APPLICATION` | `SCENARIO` | `CHAT` split UI, `48px` collapsible rails, `docs/NAMING_CONVENTION.md`, `.gemini/skills/mahyra-qa-conventions/SKILL.md`, and Playwright evidence/MP4/log fixes (`tests/test_donor_rscm_admin_login.py` 6/6). |
 | 23:56 | `[FIX]` | Fixed dark-mode `.aimodel-item` text color (`--ink` → `--text`) and added scrollable `max-height: 52vh` on `#aiModelList`. |
 | 00:02 | `[AI]` | Updated default tier token quotas (`Free: 250k`, `Bronze: 2M`, `Pro: 10M`, `Enterprise: 50M`). |
+| 00:18 | `[AI]` | Added Tier-Aware Orchestrator & Model Router (`dashboard/orchestrator.py`, `Auto (Smart Router)` in `index.html`, `Model Router Rules` in `/admin`, `unit_tests/test_orchestrator.py` 3/3). |
+| 00:32 | `[UI]` | Added left-sidebar `Sessions` \| `Suites` switcher (`#aiSuitesList`) in `index.html` so registered test suites appear cleanly on the left side. |
+| 00:36 | `[UI]` | Replaced `Sessions \| Suites` with minimizable/maximizable Left Module Rail (`#modRail`) + standalone `/m/{module_name}` page (`module.html`) so 1 URL = 1 module. |
+| 00:43 | `[FIX]` | Added `db.resolve_workspace()` & `save_playwright_video()` rules to `AI_HARNESS_CONTEXT`, migrated `donor_rscm_web` to `free-ws`, and fixed `Gagal` → `Failed`. |
+| 00:46 | `[UI]` | Unified `AI Sessions` + collapsible `Modules` into 1 left sidebar (`260px`) and added `#wsBadge` in header (`index.html`). |
+| 00:48 | `[UI]` | Added 70/30 split view (`body.split-mod-open`) on module click: 70% Scenarios UI left, 30% AI Chat right, floating `☰` history drawer. |
+| 00:50 | `[UI]` | Switched left 70% split pane to the dynamic `axis-table` suite view (`#tab-prod_*` with Chrome/Mozilla run buttons). |
+| 2026-12-22 00:27 | `[TEST]` | Added `tests/test_donor_rscm_admin_login.py` (`6/6` passed) for `https://donor.rscm.co.id/admin` login with encrypted password logging. |

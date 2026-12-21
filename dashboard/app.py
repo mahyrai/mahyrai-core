@@ -29,7 +29,7 @@ from db import (  # noqa: E402
     get_connection, reset_request_workspace, resolve_workspace,
     set_request_workspace, vars_for_run,
 )
-from dashboard import ai_harness, auth, cms, subscription  # noqa: E402
+from dashboard import ai_harness, auth, cms, orchestrator, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = DASH / "runs"
 RUNS.mkdir(exist_ok=True)
@@ -214,6 +214,13 @@ def scenario_bank():
 @app.get("/runner")
 def runner_legacy():
     return FileResponse(STATIC / "runner.html")
+
+
+@app.get("/m/{module_name}")
+def module_page(module_name: str, request: Request):
+    if auth.auth_required() and not auth.workspace_from_request(request):
+        return RedirectResponse(f"/login?next=/m/{module_name}", status_code=302)
+    return FileResponse(STATIC / "module.html")
 
 
 TASKBOARD_DIR = ROOT.parent / "mahyrai-taskboard"
@@ -701,7 +708,7 @@ def _last_run_by_file() -> dict:
     return out
 
 
-def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict):
+def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict, ws: str):
     buf = live[run_id]
     env = {**os.environ, "CAPS": req.caps, "PYTHONUNBUFFERED": "1",
            # conftest menaruh evidence (screenshot fail + screen recording)
@@ -722,7 +729,6 @@ def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict):
         *(req.tests or ["tests/"]),
     ]
     started = time.time()
-    ws = resolve_workspace()
     with open(rdir / "output.log", "w") as logf:
         proc = subprocess.Popen(
             cmd, cwd=ROOT,
@@ -765,15 +771,16 @@ def start_run(req: RunRequest):
     run_id = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     rdir = RUNS / run_id
     rdir.mkdir()
+    ws = resolve_workspace()
     data = _run_test_data(req)
     (rdir / "meta.json").write_text(json.dumps({
         "id": run_id, "caps": req.caps, "tests": req.tests,
         "code": req.code, "vars": data,
-        "workspace_id": resolve_workspace(),
+        "workspace_id": ws,
         "started": time.time(), "status": "running",
     }, indent=2))
     live[run_id] = {"lines": [], "done": False}
-    threading.Thread(target=_run_thread, args=(run_id, req, rdir, data), daemon=True).start()
+    threading.Thread(target=_run_thread, args=(run_id, req, rdir, data, ws), daemon=True).start()
     return {"run_id": run_id}
 
 
@@ -804,8 +811,11 @@ def list_runs(tests: Optional[str] = None):
                 continue
             if wanted_exact or wanted_files:
                 m_tests = m.get("tests") or []
+                wanted_exact_files = {we.split("::", 1)[0] for we in wanted_exact}
                 hit = any(
-                    mt in wanted_exact or mt.split("::", 1)[0] in wanted_files
+                    mt in wanted_exact
+                    or mt.split("::", 1)[0] in wanted_files
+                    or ("::" not in mt and mt in wanted_exact_files)
                     for mt in m_tests
                 )
                 if not hit:
@@ -995,6 +1005,8 @@ def admin_overview():
         "sessions": sessions[:30],
         "system_prompt": cms.get_setting("system_prompt", ""),
         "default_system_prompt": ai_harness.AI_HARNESS_CONTEXT,
+        "role_routes": orchestrator.get_role_routes(),
+        "role_matrix": orchestrator.get_effective_matrix(),
     }
 
 
@@ -1114,10 +1126,19 @@ def admin_update_model(model_id: str, body: dict):
 
 @app.put("/api/admin/settings")
 def admin_update_settings(body: dict):
+    out = {}
     if "system_prompt" in body:
         saved = cms.set_setting("system_prompt", body.get("system_prompt"))
-        return {"system_prompt": saved, "effective_prompt": cms.get_system_prompt(ai_harness.AI_HARNESS_CONTEXT)}
-    return {"system_prompt": cms.get_setting("system_prompt", "")}
+        out["system_prompt"] = saved
+        out["effective_prompt"] = cms.get_system_prompt(ai_harness.AI_HARNESS_CONTEXT)
+    if "role_routes" in body and isinstance(body["role_routes"], dict):
+        out["role_routes"] = orchestrator.set_role_routes(body["role_routes"])
+    return out or {"system_prompt": cms.get_setting("system_prompt", ""), "role_routes": orchestrator.get_role_routes()}
+
+
+@app.post("/api/ai/route-preview")
+def preview_ai_route(body: dict):
+    return orchestrator.build_route_plan(body.get("prompt") or "", resolve_workspace())
 
 
 @app.post("/api/ai/sessions", status_code=201)
@@ -1126,7 +1147,15 @@ def start_ai_session(req: AIRequest):
         raise HTTPException(400, "Prompt is empty")
     _check_media(req.media)
     ws = resolve_workspace()
-    req_model = req.model if req.model in ai_harness.AI_MODELS else None
+    prompt_to_run = req.prompt
+    if req.model == "auto":
+        plan = orchestrator.build_route_plan(req.prompt, ws)
+        req_model = plan["primary_model"]
+        if plan["mode"] == "orchestrated":
+            slice_txt = "\n".join(f"  - [{s['role']}] {s['task']}" for s in plan["slices"])
+            prompt_to_run = f"{req.prompt}\n\n[Orchestrator Slice Plan:\n{slice_txt}]"
+    else:
+        req_model = req.model if req.model in ai_harness.AI_MODELS else None
     req_effort = req.effort if req.effort in ai_harness.AI_EFFORTS else None
     allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
     if not allowed:
@@ -1145,7 +1174,7 @@ def start_ai_session(req: AIRequest):
     threading.Thread(
         target=ai_harness.run_session,
         args=(
-            sid, req.prompt, sdir, None, req.media,
+            sid, prompt_to_run, sdir, None, req.media,
             req_model, req_effort,
             ROOT, MEDIA, ws, ai_live, req.run_id, RUNS,
         ),
@@ -1171,7 +1200,11 @@ def continue_ai_session(sid: str, req: AIRequest):
         raise HTTPException(409, "Session is already running")
     if ai_harness.any_running(AI_DIR, except_sid=sid):
         raise HTTPException(409, "Another AI session is currently running")
-    req_model = req.model if req.model in ai_harness.AI_MODELS else None
+    if req.model == "auto":
+        plan = orchestrator.build_route_plan(req.prompt, ws)
+        req_model = plan["primary_model"]
+    else:
+        req_model = req.model if req.model in ai_harness.AI_MODELS else None
     req_effort = req.effort if req.effort in ai_harness.AI_EFFORTS else None
     allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
     if not allowed:

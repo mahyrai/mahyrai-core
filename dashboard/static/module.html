@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mahyrAI — Module</title>
+<link rel="icon" type="image/png" href="/static/favicon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f3f3f0; --border: #e6e6e2;
+    --text: #131316; --muted: #646468; --faint: #98989c;
+    --brand: #0f7a6b; --accent-soft: #ebf7f5;
+    --ok: #1a7e4c; --ok-soft: #ecf6f0; --bad: #e02444; --bad-soft: rgba(224,36,68,.10);
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --sans: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115; --surface: #171a21; --surface-2: #1f242e; --border: #2a303d;
+    --text: #eef1f6; --muted: #98a2b3; --faint: #667085;
+    --brand: #10b095; --accent-soft: rgba(16, 176, 149, 0.14);
+    --ok: #3ecf8e; --ok-soft: rgba(62, 207, 142, 0.14); --bad: #ff6b81; --bad-soft: rgba(224, 36, 68, 0.16);
+  }
+  [data-theme="dark"] header { background: rgba(23, 26, 33, .92); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 14px; }
+  header { position: sticky; top: 0; z-index: 10; background: rgba(246,246,244,.85); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
+  .header-in { max-width: 1120px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 10px; }
+  .logo { height: 30px; width: auto; }
+  h1 { font-size: 16px; margin: 0; font-weight: 750; }
+  .sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .spacer { margin-left: auto; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; border: none; background: var(--brand); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn.ghost { background: var(--surface); color: var(--brand); border: 1px solid var(--border); }
+  .theme-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--brand); border-radius: 8px; padding: 5px 8px; cursor: pointer; line-height: 1; display: inline-flex; align-items: center; }
+  .theme-btn svg { width: 16px; height: 16px; display: block; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 18px 24px 40px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: var(--mono); font-size: 12px; color: var(--brand); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--brand); }
+  .empty { text-align: center; color: var(--faint); padding: 36px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-in">
+    <img class="logo" src="/static/logo-mark.png" alt="mahyrAI">
+    <div>
+      <h1 id="modTitle">Module</h1>
+      <div class="sub" id="modSub">/m/…</div>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn ghost" href="/">← Mahyra CLI</a>
+    <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme"></button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="card" id="modCard"><div class="empty">Loading module…</div></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const THEME_ICONS = {
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+};
+function applyTheme(t) {
+  const dark = t === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  localStorage.setItem('mahyrai_theme', dark ? 'dark' : 'light');
+  $('#themeToggle').innerHTML = dark ? THEME_ICONS.dark : THEME_ICONS.light;
+  $('header .logo').src = dark ? '/static/mahyrAI-icon-mono-white.png' : '/static/logo-mark.png';
+}
+applyTheme(localStorage.getItem('mahyrai_theme') || 'light');
+$('#themeToggle').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+
+const modName = decodeURIComponent(location.pathname.replace(/^\/m\//, ''));
+document.title = `mahyrAI — ${modName}`;
+$('#modTitle').textContent = modName.replace(/_/g, ' ');
+$('#modSub').textContent = `/m/${modName}`;
+
+(async () => {
+  const r = await fetch(`/api/scenarios?module=${encodeURIComponent(modName)}`);
+  if (r.status === 401) { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; return; }
+  const { scenarios } = await r.json();
+  if (!scenarios || !scenarios.length) {
+    $('#modCard').innerHTML = '<div class="empty">No test cases in this module yet.</div>';
+    return;
+  }
+  $('#modCard').innerHTML = `<table><thead><tr><th>Code</th><th>Title</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+    scenarios.map(s => `
+      <tr>
+        <td class="mono">${esc(s.code)}</td>
+        <td>${esc(s.title)}</td>
+        <td><span class="pill">${esc(s.status || 'active')}</span></td>
+        <td><a class="btn" href="/runner?code=${encodeURIComponent(s.code)}">Open Runner</a></td>
+      </tr>`).join('') + '</tbody></table>';
+})();
+</script>
+</body>
+</html>

@@ -112,21 +112,83 @@
   nav button.active { color: var(--brand); border-bottom-color: var(--brand); }
 
   .layout { flex: 1; min-height: 0; max-width: var(--maxw); margin: 0 auto;
-    width: 100%; padding: 14px var(--pad) var(--pad); display: flex; }
+    width: 100%; padding: 14px var(--pad) var(--pad); display: flex; gap: 16px; align-items: stretch; }
   .tab { display: none; flex: 1; min-height: 0; }
   .tab.active { display: flex; }
 
   .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
   @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
-  /* tab AI: sidebar sesi sempit kiri, chat luas (kaya layout Gemini) */
+  /* tab AI: sidebar sesi + chat luas (modRail berada di .layout ala Finder) */
   #tab-ai .grid { grid-template-columns: 250px minmax(0, 1fr); }
-  @media (max-width: 880px) { #tab-ai .grid { grid-template-columns: 1fr; } }
-  /* sidebar riwayat sesi bisa di-hide (chat jadi selayar) */
-  #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
-  #tab-ai .grid.side-hidden > .card:first-child { display: none; }
+  @media (max-width: 880px) {
+    #tab-ai .grid, body:not(.split-mod-open) #tab-ai .grid.side-hidden { grid-template-columns: 1fr !important; }
+    #tab-ai .grid.side-hidden > .card:first-child { display: none !important; }
+    #tab-ai .grid.side-hidden .side-toggle-chat { display: inline-flex !important; }
+    #modRail { display: none !important; }
+  }
+  /* sidebar riwayat sesi bisa di-minimize jadi rail 48px ala Finder (kecuali split 30% & mobile) */
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden { grid-template-columns: 48px minmax(0, 1fr) !important; }
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child .card-head { min-height: 46px; padding: 8px 0; justify-content: center; }
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child h2,
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child #aiNew,
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child #aiList { display: none; }
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden .side-toggle-chat { display: none; }
+  .sess-closed-only { display: none; }
+  body:not(.split-mod-open) #tab-ai .grid.side-hidden > .card:first-child .sess-closed-only {
+    flex: 1; display: flex; align-items: center; justify-content: flex-end; padding-bottom: 16px;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--faint); user-select: none; cursor: pointer;
+  }
+  body.split-mod-open #tab-ai .grid.side-hidden > .card:first-child { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
-  .side-toggle { flex: none; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
-    cursor: pointer; color: var(--brand); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
+  #modRail { flex: none; width: 48px; height: 100%; transition: width .16s ease; }
+  #modRail.open { width: 225px; }
+  #modRail:not(.open) .mod-open-only { display: none; }
+  #modRail.open .mod-closed-only { display: none; }
+  #modRail:not(.open) .mod-closed-only {
+    flex: 1; display: flex; align-items: center; justify-content: flex-end; padding-bottom: 16px;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--faint); user-select: none; cursor: pointer;
+  }
+  #modRail:not(.open) .card-head { padding: 8px 0; justify-content: center; }
+  .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px;
+    color: var(--text); text-decoration: none; font-size: 12.5px; font-weight: 700; text-transform: uppercase; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+  .mod-link:hover, .mod-link.active { background: var(--accent-soft); color: var(--brand); }
+  .mod-children { padding-left: 14px; display: none; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+  .mod-grp.open > .mod-children { display: flex; }
+  .mod-sub { font-size: 12.5px; font-weight: 600; padding: 6px 10px; }
+  /* Split view ala Finder: [Modules kiri] | [Suite Table tengah] | [30% AI Chat kanan + floating history] */
+  body.split-mod-open .layout { display: flex !important; flex-direction: row !important; gap: 16px; align-items: stretch; }
+  body.split-mod-open .tab.split-mod-pane { display: flex; flex: 1 1 0; min-width: 0; height: 100%; align-self: stretch; }
+  body.split-mod-open .tab.split-mod-pane .axis-col,
+  body.split-mod-open .tab.split-mod-pane .axis-tablecard { height: 100%; }
+  body.split-mod-open #tab-ai { display: flex; flex: 0 0 30%; min-width: 280px; height: 100%; align-self: stretch; position: relative; }
+  body.split-mod-open #tab-ai .grid { grid-template-columns: minmax(0, 1fr) !important; position: relative; }
+  body.split-mod-open #tab-ai .grid:not(.side-hidden) > .card:first-child {
+    display: flex; position: absolute; top: 0; left: 0; bottom: 0; width: 250px; z-index: 50;
+    box-shadow: 0 12px 32px rgba(0,0,0,.28);
+  }
+  body.split-mod-open #aiSideToggleChat { display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
+  body.split-mod-open #tab-ai .card-head,
+  #modRail .card-head { min-height: 46px; padding: 10px 14px; }
+  body.split-mod-open .axis-table th { height: 46px; padding: 10px 12px; }
+  body.split-mod-open #tab-ai .card-head { flex-wrap: wrap; gap: 6px 8px; }
+  body.split-mod-open #tab-ai .card-head h2 { margin: 0; white-space: nowrap; }
+  body.split-mod-open #aiCost { display: none; }
+  body.split-mod-open .composer { flex-wrap: wrap; position: relative; padding: 10px 12px; }
+  body.split-mod-open .composer textarea { order: -1; flex: 1 1 100%; min-width: 0; height: 56px; }
+  body.split-mod-open .composer .aimodel-wrap { flex: 1 1 0; min-width: 0; position: static; }
+  body.split-mod-open .composer .aimodel-btn { width: 100%; }
+  body.split-mod-open .composer #aiSend, body.split-mod-open .composer #aiStop { white-space: nowrap; flex: none; }
+  #scnCloseSplit { display: none; }
+  body.split-mod-open #scnCloseSplit { display: inline-flex; }
+  .side-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 28px; width: 28px; padding: 0;
+    cursor: pointer; color: var(--brand); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; outline: none; }
+  .side-toggle:hover { border-color: var(--brand); }
+  #modRailToggle svg { transition: transform .16s ease; }
+  #modRail:not(.open) #modRailToggle svg { transform: rotate(180deg); }
   /* baris tool & thinking = bubble kecil ber-background, bukan teks telanjang */
   .chat .tool details, .chat .think details { background: var(--surface-2);
     border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
@@ -528,13 +590,22 @@
       <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
     </div>
     <span class="copyright">© 2026 mahyrAI</span>
-    <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:10px" title="Super-User CMS">CMS</a>
+    <span id="wsBadge" class="hint" style="display:none;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);margin-left:10px" title="Active workspace"></span>
+    <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:8px" title="Super-User CMS">CMS</a>
     <button type="button" class="btn ghost" id="logoutBtn" style="display:none;height:28px;padding:0 10px;font-size:11.5px;margin-left:6px" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
   </div>
 </header>
 
 <div class="layout">
+  <div class="card open" id="modRail">
+    <div class="card-head">
+      <h2 class="mod-open-only" style="margin:0">Application</h2>
+      <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize application"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 18 5 12 11 6"/><polyline points="18 18 12 12 18 6"/></svg></button>
+    </div>
+    <div class="mod-closed-only" onclick="document.getElementById('modRailToggle').click()" title="Expand Application">Application</div>
+    <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No applications yet.</div></div>
+  </div>
 
   <section id="tab-axis" class="tab">
     <div class="axis-col">
@@ -681,13 +752,14 @@
       <div class="card">
         <div class="card-head">
           <h2>Scenarios</h2>
-          <div class="controls" style="display:flex;gap:6px">
+          <div class="controls" style="display:flex;gap:6px;align-items:center">
             <select id="scnModuleFilter"><option value="">All modules</option></select>
             <select id="scnStatusFilter">
               <option value="">All statuses</option>
               <option value="active">active</option>
               <option value="draft">draft</option>
             </select>
+            <button type="button" class="btn ghost" id="scnCloseSplit" title="Close module view" style="height:30px;padding:0 10px;font-size:12px">× Close</button>
           </div>
         </div>
         <div class="list" id="scnList"><div class="empty">Loading…</div></div>
@@ -706,16 +778,17 @@
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px">
-            <button type="button" class="side-toggle" id="aiSideToggle" title="Hide session history">☰</button>
+            <button type="button" class="side-toggle" id="aiSideToggle" title="Hide session history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
             <h2>AI Sessions</h2>
           </div>
           <button class="btn ghost" id="aiNew" title="New session" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
+        <div class="sess-closed-only" onclick="document.getElementById('aiSideToggle').click()" title="Expand AI Sessions">AI Sessions</div>
         <div class="list" id="aiList"><div class="empty">No sessions yet.</div></div>
       </div>
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
-            <button type="button" class="side-toggle side-toggle-chat" id="aiSideToggleChat" title="Show session history">☰</button>
+            <button type="button" class="side-toggle side-toggle-chat" id="aiSideToggleChat" title="Show session history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
             <h2>Chat</h2>
             <span id="aiChatTitle" style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </div>
@@ -959,14 +1032,14 @@ function ensureDynamicProductTab(mod) {
     const sec = document.createElement('section');
     sec.id = 'tab-' + key;
     sec.className = 'tab';
-    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th class="col-chk"></th><th class="col-num">#</th><th>Scenario</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><span>Action</span></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span></div></div></div>`;
+    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th class="col-chk"></th><th class="col-num">#</th><th>Scenario</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><span>Action</span></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span><button type="button" class="btn ghost" onclick="closeModuleSplit()" style="margin-left:auto;height:24px;padding:0 10px;font-size:11px">× Close</button></div></div></div>`;
     layout.insertBefore(sec, scnSec);
   }
   SUITES[key] = {
     rows: [], visible: [], open: new Set(),
     bodyId: `#${key}Body`, searchId: `#${key}Search`, searchWrapId: `#${key}SearchWrap`,
     searchBtnId: `#${key}SearchBtn`, shownId: `#${key}Shown`,
-    filter: s => (s.module || '') === mod && s.pytest_path,
+    filter: s => (s.module || '') === mod,
   };
   bindSuiteSearch(key);
   return key;
@@ -1076,9 +1149,9 @@ function renderSuiteTable(suite) {
       ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.expected ?? '')}</li>`).join('')}</ol></div>`
       : '<div class="pop"><span class="dim">No expected result</span></div>';
 
-    const isDbRow = /-DB-|-SQL-/i.test(s.code || '') || /_(db|sql)(_web)?$/i.test(s.module || '');
-    const isApiRow = !isDbRow && (/-API-/i.test(s.code || '') || /_api(_web)?$/i.test(s.module || ''));
-    const isWebRow = !isDbRow && !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || suite === 'xlprio' || suite === 'xlhome');
+    const isDbRow = /-DB-|-SQL-/i.test(s.code || '') || /_(db|sql)(_web)?$/i.test(s.module || '') || /\b(db|sql)\b/i.test(s.module || '');
+    const isApiRow = !isDbRow && (/-API-/i.test(s.code || '') || /_api(_web)?$/i.test(s.module || '') || /^api\b/i.test(s.module || ''));
+    const isWebRow = !isDbRow && !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || /^web\b/i.test(s.module || '') || suite === 'xlprio' || suite === 'xlhome');
     const dbBtn = isDbRow && s.pytest_path
       ? `<button class="rowrun db" data-platform="api" data-path="${esc(s.pytest_path)}" title="Run SQL / DB · ${esc(s.pytest_path)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1194,12 +1267,13 @@ function renderSuiteTable(suite) {
       </tr>` : ''}`;
   };
 
+  const hasSuiteRows = cfg.rows.some(s => /-SUITE-/i.test(s.code || ''));
   if (!cfg.visible.length) {
     $(cfg.bodyId).innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--faint);padding:24px">No matching TCs — create a test file first, run it, and it will appear here.</td></tr>';
-  } else if (suite === 'myxl') {
+  } else if (suite === 'myxl' || hasSuiteRows) {
     const allRows = cfg.rows;
-    const suiteRows = allRows.filter(s => /^MYXL-SUITE-/i.test(s.code || ''));
-    const tcRows = allRows.filter(s => !/^MYXL-SUITE-/i.test(s.code || ''));
+    const suiteRows = allRows.filter(s => /-SUITE-/i.test(s.code || ''));
+    const tcRows = allRows.filter(s => !/-SUITE-/i.test(s.code || ''));
     const bySuiteFile = {};
     for (const tc of tcRows) {
       const file = (tc.pytest_path || '').split('::')[0];
@@ -1492,6 +1566,11 @@ async function loadSubscription() {
       const isSuper = (me.user && me.user.role === 'superadmin') || (!me.auth_required && me.admin_authorized);
       cl.style.display = isSuper ? 'inline-flex' : 'none';
     }
+    const wb = $('#wsBadge');
+    if (wb && me.workspace_id) {
+      wb.textContent = me.workspace_id;
+      wb.style.display = 'inline-flex';
+    }
     const r = await fetch('/api/subscription');
     if (r.status === 401) {
       location.href = '/login?next=/';
@@ -1523,20 +1602,21 @@ $('#aiTierBadge').onclick = async () => {
 };
 
 function isModelAllowed(o) {
-  if (!o.v) return true;
+  if (!o.v || o.v === 'auto') return true;
   if (!aiSub.allowed_models || !aiSub.allowed_models.length) return o.req === 'free';
   return aiSub.allowed_models.includes(o.v);
 }
 
 function getActiveModelOpts() {
+  const autoOpt = { v: 'auto', t: 'Auto (Smart Router)', d: '⚡ Picks optimal tier-allowed model by task', req: 'free' };
   const cmsList = Array.isArray(aiSub.models) && aiSub.models.length ? aiSub.models : null;
-  if (!cmsList) return AI_MODEL_OPTS;
-  const opts = cmsList.map(m => ({
+  if (!cmsList) return [autoOpt, ...AI_MODEL_OPTS];
+  const opts = [autoOpt, ...cmsList.map(m => ({
     v: m.id,
     t: m.label,
     d: `${m.description || m.id} (${String(m.required_tier || 'free').toUpperCase()}+)`,
     req: m.required_tier || 'free',
-  }));
+  }))];
   opts.push({ v: '', t: 'Default', d: 'Default Mahyra CLI model (Free+)', req: 'free' });
   return opts;
 }
@@ -1721,7 +1801,7 @@ function aiAddTool(name) {
       res.textContent = '↳ ' + clean;
       const fail = !!isErr || /\b(traceback|assertionerror|failed|exited with code [1-9])\b/i.test(clean);
       statEl.className = 'tstat ' + (fail ? 'err' : 'ok');
-      statEl.textContent = fail ? '· ⚠️ Gagal' : '· ✓';
+      statEl.textContent = fail ? '· ⚠ Failed' : '· ✓';
     },
   };
   aiLastTool = tool;
@@ -2167,7 +2247,129 @@ $('#aiPrompt').addEventListener('keydown', e => {
   document.getElementById('aiSideToggleChat').onclick = toggleSide;
 })();
 
+let activeSplitMod = null;
+let activeSplitFile = null;
+async function openModuleSplit(mod, filePath) {
+  activeSplitMod = mod;
+  activeSplitFile = filePath || null;
+  const key = ensureDynamicProductTab(mod);
+  SUITES[key].filter = s => (s.module || '') === mod && (!activeSplitFile || (s.pytest_path || '').split('::')[0] === activeSplitFile);
+  await loadAxisTests();
+  document.querySelectorAll('.tab.split-mod-pane').forEach(x => x.classList.remove('split-mod-pane'));
+  const sec = document.getElementById('tab-' + key);
+  if (sec) sec.classList.add('split-mod-pane');
+  document.body.classList.add('split-mod-open');
+  $('#aiGrid').classList.add('side-hidden');
+  document.querySelectorAll('.mod-sub').forEach(a => a.classList.toggle('active', a.dataset.mod === mod && (a.dataset.file || '') === (activeSplitFile || '')));
+  renderSuiteTable(key);
+  const qs = '?module=' + encodeURIComponent(mod) + (activeSplitFile ? '&file=' + encodeURIComponent(activeSplitFile) : '');
+  history.replaceState(null, '', '/' + qs);
+}
+
+function closeModuleSplit() {
+  activeSplitMod = null;
+  activeSplitFile = null;
+  document.body.classList.remove('split-mod-open');
+  document.querySelectorAll('.tab.split-mod-pane').forEach(x => x.classList.remove('split-mod-pane'));
+  document.querySelectorAll('.mod-sub').forEach(a => a.classList.remove('active'));
+  const saved = localStorage.getItem('aiSideHidden');
+  $('#aiGrid').classList.toggle('side-hidden', saved === null ? window.innerWidth <= 880 : saved === '1');
+  history.replaceState(null, '', '/');
+}
+
+function moduleLabel(mod) {
+  if (!mod) return 'General';
+  if (/\s/.test(mod) && !/_/.test(mod)) return mod;
+  const ACRONYMS = new Set(['rscm', 'api', 'db', 'ui', 'qa', 'id', 'url', 'otp', 'sso', 'sdk']);
+  const parts = String(mod).trim().split('_').filter(Boolean);
+  let prefix = '';
+  const last = (parts[parts.length - 1] || '').toLowerCase();
+  if (['web', 'api', 'mobile'].includes(last) && parts.length > 1) {
+    parts.pop();
+    prefix = last === 'api' ? 'API' : last[0].toUpperCase() + last.slice(1);
+  }
+  const body = parts.map(p => {
+    const low = p.toLowerCase();
+    if (ACRONYMS.has(low)) return low.toUpperCase();
+    return low[0].toUpperCase() + low.slice(1);
+  }).join(' ');
+  return [prefix, body].filter(Boolean).join(' ') || 'General';
+}
+
+function journeyLabel(mod, filePath) {
+  if (!filePath) return 'General';
+  let stem = filePath.split('/').pop().replace(/\.py$/i, '').replace(/^test_/, '');
+  const prefix = String(mod)
+    .trim()
+    .replace(/^(web|api|mobile)\s+/i, '')
+    .replace(/_(web|api|mobile)$/i, '')
+    .toLowerCase()
+    .replace(/[\s_]+/g, '_');
+  if (prefix && stem.startsWith(prefix + '_')) stem = stem.slice(prefix.length + 1);
+  return stem.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'General';
+}
+
+async function loadModRail() {
+  try {
+    const r = await fetch('/api/scenarios');
+    if (!r.ok) return;
+    const { scenarios } = await r.json();
+    const list = $('#modRailList');
+    if (!list) return;
+    if (!scenarios || !scenarios.length) {
+      list.innerHTML = '<div class="empty" style="padding:14px">No applications yet.</div>';
+      return;
+    }
+    const tree = {};
+    for (const s of scenarios) {
+      const m = s.module || 'general';
+      const f = (s.pytest_path || '').split('::')[0];
+      if (!tree[m]) tree[m] = { total: 0, files: {} };
+      tree[m].total += 1;
+      tree[m].files[f] = (tree[m].files[f] || 0) + 1;
+    }
+    list.innerHTML = Object.entries(tree).map(([m, info]) => {
+      const isOpen = activeSplitMod === m ? ' open' : '';
+      const children = Object.entries(info.files).map(([f, cnt]) => {
+        const lbl = journeyLabel(m, f);
+        const isAct = activeSplitMod === m && (activeSplitFile || '') === f ? ' active' : '';
+        return `<a class="mod-link mod-sub${isAct}" data-mod="${esc(m)}" data-file="${esc(f)}" href="/?module=${encodeURIComponent(m)}&file=${encodeURIComponent(f)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ ${esc(lbl)}</span><span class="hint">${cnt}</span></a>`;
+      }).join('');
+      return `
+        <div class="mod-grp${isOpen}" data-mod="${esc(m)}">
+          <button type="button" class="mod-link mod-parent"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="m-arr">${isOpen ? '▾' : '▸'}</span> ${esc(moduleLabel(m))}</span><span class="hint">${info.total}</span></button>
+          <div class="mod-children">${children}</div>
+        </div>`;
+    }).join('');
+
+    list.querySelectorAll('.mod-parent').forEach(btn => {
+      btn.onclick = () => {
+        const grp = btn.closest('.mod-grp');
+        const open = grp.classList.toggle('open');
+        btn.querySelector('.m-arr').textContent = open ? '▾' : '▸';
+      };
+    });
+    list.querySelectorAll('.mod-sub').forEach(a => {
+      a.onclick = e => {
+        e.preventDefault();
+        openModuleSplit(a.dataset.mod, a.dataset.file);
+      };
+    });
+  } catch (_) {}
+}
+
+const initModQs = new URLSearchParams(location.search).get('module');
+const initFileQs = new URLSearchParams(location.search).get('file');
+if (initModQs) openModuleSplit(initModQs, initFileQs);
+
+$('#modRailToggle').onclick = () => {
+  const rail = $('#modRail');
+  const open = rail.classList.toggle('open');
+  $('#modRailToggle').style.margin = open ? '0' : '0 auto';
+};
+
 async function loadAiSessions() {
+  loadModRail();
   const { sessions } = await (await fetch('/api/ai/sessions')).json();
   $('#aiList').innerHTML = sessions.length ? sessions.map(s => `
     <div class="item clickable" data-id="${s.id}">
@@ -2242,7 +2444,9 @@ async function deleteAiSession(id) {
 }
 
 async function showAiSession(id, el) {
-  if (window.innerWidth <= 880) document.getElementById('aiGrid').classList.add('side-hidden');
+  if (window.innerWidth <= 880 || document.body.classList.contains('split-mod-open')) {
+    document.getElementById('aiGrid').classList.add('side-hidden');
+  }
   if (aiRunning && aiSid !== id) return toast('Please wait for the active session to finish.');
   document.querySelectorAll('#aiList .item').forEach(x => x.classList.remove('selected'));
   el && el.classList.add('selected');

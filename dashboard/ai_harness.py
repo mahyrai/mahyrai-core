@@ -380,7 +380,7 @@ AI_HARNESS_CONTEXT = (
     "- Identity: You are Mahyra. Reply in English by default; use Bahasa Indonesia only if the user writes in Bahasa Indonesia.\n"
     "- Pre-flight REQUIRED: follow `AGENTS.md` (create a branch first, never edit `master`; read `docs/tracker/HANDOFF.md`, `LESSONS.md`, `FEATURES.md`, `PROGRESS.md`; update trackers before committing).\n"
     "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> tests/test_x.py`. Never run `pip install` or `playwright install` at runtime.\n"
-    "- Helpers & QA Rules (read only when writing/running that test type): `tests/web_helpers.py`, `tests/api_helpers.py`, `tests/evidence.py` (`snap`, `snap_val`), `db.py` (`data/testcases.db`).\n"
+    "- Helpers & DB (read only when writing/running tests): `tests/web_helpers.py` (call `save_playwright_video()` for video), `tests/api_helpers.py`, `tests/evidence.py` (`snap`, `snap_val`), `db.py` (`db.resolve_workspace()` — NEVER hardcode `'default'`!). After `sh run_tc.sh` PASSED, register TCs + `test_steps` under `db.resolve_workspace()` per `docs/NAMING_CONVENTION.md` & `.gemini/skills/mahyra-qa-conventions/SKILL.md`.\n"
     "- Stage 0 Draft Review Gate REQUIRED before writing/running new tests (unless user explicitly says 'langsung buat & jalankan').]"
 )
 
