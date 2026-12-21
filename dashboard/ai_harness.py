@@ -438,6 +438,42 @@ def build_session_handoff(sdir: Path, max_prompts: int = 4) -> str:
     return "\n".join(lines)
 
 
+def _collect_turn_runs(
+    runs_dir: Optional[Path],
+    started: float,
+    workspace_id: str,
+    limit: int = 5,
+) -> list[dict]:
+    """Collect test runs created during this AI turn for inline report cards."""
+    if not runs_dir or not runs_dir.is_dir():
+        return []
+    found: list[dict] = []
+    for d in sorted(runs_dir.iterdir(), reverse=True):
+        if not d.is_dir():
+            continue
+        meta = load_meta(d)
+        if not meta:
+            continue
+        if meta.get("workspace_id", "default") != workspace_id:
+            continue
+        run_ts = float(meta.get("started") or 0) or d.stat().st_mtime
+        if run_ts < started - 1.0:
+            continue
+        found.append({
+            "id": meta.get("id") or d.name,
+            "status": meta.get("status", "unknown"),
+            "passed": meta.get("passed", 0),
+            "failed": meta.get("failed", 0),
+            "errors": meta.get("errors", 0),
+            "total": meta.get("total", 0),
+            "duration": meta.get("duration", 0),
+            "tests": meta.get("tests") or [],
+        })
+        if len(found) >= limit:
+            break
+    return found
+
+
 def _kill_proc_tree(proc: subprocess.Popen, sig: int) -> None:
     """Kirim sinyal ke seluruh process group agy (termasuk child pip/pytest)."""
     try:
@@ -576,6 +612,10 @@ def run_session(
                     else:
                         running_tools.add(su.get("step_index"))
             mapped_events, turn_done, res_ev = adapter.feed(raw)
+            if res_ev is not None:
+                turn_runs = _collect_turn_runs(runs_dir, started, workspace_id)
+                if turn_runs:
+                    res_ev["runs"] = turn_runs
             for ev in mapped_events:
                 buf["lines"].append(ev)
                 ef.write(json.dumps(ev, ensure_ascii=False) + "\n")

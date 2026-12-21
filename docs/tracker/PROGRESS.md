@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-21 23:16 WIB*
+*Last updated: 2026-12-21 23:22 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -33,3 +33,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 23:01 | `[UI]` | `feat/english-ui` | Branded assistant identity as **Mahyra** in `dashboard/static/index.html` and `AI_HARNESS_CONTEXT`. |
 | 23:10 | `[AI]` | `feat/subscription-tiers` | Added subscription tier & token quota guard (`subscriptions` table in `db.py`, `dashboard/subscription.py`, `GET/PUT /api/subscription`, server-side enforcement in `app.py`, token accounting in `ai_harness.py`, `#aiTierBadge` & model tier locks in `index.html`, plus `unit_tests/test_subscription.py`). |
 | 23:16 | `[UI]` | `feat/superuser-cms` | Added Super-User CMS Master Dashboard (`/admin` + `/api/admin/*`, `dashboard/cms.py`, `cms_models` & `cms_settings` in `db.py`) for live management of workspaces/quotas, model registry, system prompt, and global sessions, plus `unit_tests/test_cms.py`. |
+| 23:21 | `[UI]` | `feat/chat-run-report-card` | Added inline Test Run & HTML Report cards in Mahyra chat (`_collect_turn_runs()` in `ai_harness.py`, report/runner card in `index.html`, live `#aiTierBadge` refresh, and `test_collect_turn_runs` unit test). |
+| 23:22 | `[UI]` | `feat/chat-run-report-card` | Matched `admin.html` visual tone (teal `--brand`, `Inter` + `JetBrains Mono`, glass header, and synced `mahyrai_theme` light/dark toggle) with the main Mahyra CLI. |

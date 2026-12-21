@@ -214,3 +214,24 @@ def test_slim_harness_context_and_session_handoff(tmp_path):
     assert "14500" in handoff
     assert "cek kenapa login timeout" in handoff
     assert "Timeout terjadi di selector #login-btn." in handoff
+
+
+def test_collect_turn_runs(tmp_path):
+    runs = tmp_path / "runs"
+    old_r = runs / "20261221-100000-old"
+    new_r = runs / "20261221-230005-new"
+    other_ws = runs / "20261221-230006-oth"
+    for d in (old_r, new_r, other_ws):
+        d.mkdir(parents=True)
+
+    (old_r / "meta.json").write_text(json.dumps({"id": old_r.name, "workspace_id": "default", "started": 1000.0, "status": "passed"}))
+    (new_r / "meta.json").write_text(json.dumps({
+        "id": new_r.name, "workspace_id": "default", "started": 2005.0,
+        "status": "passed", "passed": 6, "total": 6, "duration": 2.1, "tests": ["tests/test_dummy_db.py"],
+    }))
+    (other_ws / "meta.json").write_text(json.dumps({"id": other_ws.name, "workspace_id": "acme", "started": 2006.0, "status": "failed"}))
+
+    found = ai_harness._collect_turn_runs(runs, started=2000.0, workspace_id="default")
+    assert len(found) == 1
+    assert found[0]["id"] == new_r.name
+    assert found[0]["passed"] == 6 and found[0]["total"] == 6
