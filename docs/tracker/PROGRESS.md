@@ -76,4 +76,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 01:38 | `[UI]` | `feat/orchestrator-router` | Fine-tuned `#modRail` font sizes to `12.5px` / `12px` to match `table.axis-table` (`12.5px`) exactly. |
 | 01:40 | `[UI]` | `feat/orchestrator-router` | Aligned all 3 column headers (`MODULES`, `SCENARIO`, `CHAT`) to identical `11px` `.card-head h2` typography and `46px` header height in `index.html`. |
 | 01:36 | `[AI]` | `feat/orchestrator-router` | Added `moduleLabel()` human-readable formatting (`Web Donor RSCM`), `docs/NAMING_CONVENTION.md`, `.gemini/skills/mahyra-qa-conventions/SKILL.md`, and `AI_HARNESS_CONTEXT` reference. |
+| 01:37 | `[FIX]` | `feat/orchestrator-router` | Centered `#modRailToggle` (`»`) and widened collapsed `#modRail` to `44px` so the expand button is no longer clipped when minimized. |
 | 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |

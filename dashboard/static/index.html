@@ -125,9 +125,10 @@
   #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
   #tab-ai .grid.side-hidden > .card:first-child { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
-  #modRail { flex: none; width: 38px; height: 100%; transition: width .16s ease; }
+  #modRail { flex: none; width: 44px; height: 100%; transition: width .16s ease; }
   #modRail.open { width: 210px; }
   #modRail:not(.open) .mod-open-only { display: none; }
+  #modRail:not(.open) .card-head { padding: 8px 0; justify-content: center; }
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px;
     color: var(--text); text-decoration: none; font-size: 12.5px; font-weight: 600; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
   .mod-link:hover, .mod-link.active { background: var(--accent-soft); color: var(--brand); }
