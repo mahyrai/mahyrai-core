@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-22 01:08 WIB*
+*Last updated: 2026-12-22 01:16 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -63,4 +63,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 01:02 | `[FIX]` | `feat/orchestrator-router` | Passed active `ws = resolve_workspace()` into `_run_thread` in `dashboard/app.py` so background dashboard runs preserve the authenticated `workspace_id`. |
 | 01:05 | `[FIX]` | `feat/orchestrator-router` | Added Playwright `Page.screenshot()` support to `tests/evidence.py` (`snap`/`snap_val`), enabled MP4 video capture in `tests/test_donor_rscm_admin_login.py`, and populated `test_steps` for `TC_DONOR_01..06`. |
 | 01:08 | `[FIX]` | `feat/orchestrator-router` | Captured `output.log` in `run_tc.sh` via `tee` (preserving pytest exit code) and added Expected/Result log line in `test_tc_donor_01_valid_login`. |
+| 01:16 | `[TEST]` | `feat/orchestrator-router` | Tightened all 6 `test_donor_rscm_admin_login.py` assertions to match real app DOM/URL/errors (`TOTAL KEGIATAN` + `Logout`, `Email atau password salah.`, `#email`/`#password` HTML5 validation). |
 | 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |

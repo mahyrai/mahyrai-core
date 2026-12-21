@@ -31,17 +31,12 @@ def _log_result(tc: str, expected: str, result: str) -> None:
 
 
 def _find_login_fields(page):
-    """Locate email/username input, password input, and submit button."""
-    email_sel = (
-        "input[type='email'], input[name*='email' i], input[name*='user' i], "
-        "input[id*='email' i], input[id*='user' i], input[type='text']"
+    """Locate email input (#email), password input (#password), and Masuk button."""
+    return (
+        page.locator("#email").first,
+        page.locator("#password").first,
+        page.locator("button:has-text('Masuk')").first,
     )
-    pwd_sel = "input[type='password'], input[name*='pass' i], input[id*='pass' i]"
-    btn_sel = (
-        "button[type='submit'], input[type='submit'], "
-        "button:has-text('Login'), button:has-text('Masuk'), button:has-text('Sign In')"
-    )
-    return page.locator(email_sel).first, page.locator(pwd_sel).first, page.locator(btn_sel).first
 
 
 @pytest.fixture(scope="module")
@@ -93,12 +88,14 @@ def test_tc_donor_01_valid_login(page):
     wait_page_ready(page, timeout=15000, settle_ms=1000)
 
     current_url = page.url
+    body_text = page.locator("body").inner_text()
     _log(tc, f"Post-login URL: {current_url}")
     snap_val(page, tc, "post_login_state")
-    assert "login" not in current_url.lower() or page.locator("text=/dashboard|logout|keluar|admin/i").count() > 0, (
-        f"Expected redirect or authenticated view, got URL={current_url}"
+    assert "/login" not in current_url.lower(), f"Expected redirect away from /login, got {current_url}"
+    assert "TOTAL KEGIATAN" in body_text and "Logout" in body_text, (
+        "Expected dashboard content ('TOTAL KEGIATAN' & 'Logout') after login"
     )
-    _log_result(tc, "User authenticated & redirected", f"PASSED ({current_url})")
+    _log_result(tc, "Redirect to /admin & show 'TOTAL KEGIATAN' + 'Logout'", f"PASSED (URL={current_url})")
 
 
 def test_tc_donor_02_wrong_password(page):
@@ -116,11 +113,12 @@ def test_tc_donor_02_wrong_password(page):
     wait_page_ready(page, timeout=10000, settle_ms=800)
 
     snap_val(page, tc, "wrong_password_rejected")
-    body_text = page.locator("body").inner_text().lower()
-    assert any(k in body_text for k in ("salah", "invalid", "incorrect", "gagal", "error", "unauthorized", "login")), (
-        "Expected error message or remaining on login page for wrong password"
+    body_text = page.locator("body").inner_text()
+    assert "/login" in page.url.lower(), f"Expected to remain on /login, got {page.url}"
+    assert "Email atau password salah." in body_text, (
+        f"Expected 'Email atau password salah.', got: {body_text[:200]}"
     )
-    _log_result(tc, "Login rejected for wrong password", "PASSED (rejected)")
+    _log_result(tc, "Stay on /login & show 'Email atau password salah.'", "PASSED (Email atau password salah.)")
 
 
 def test_tc_donor_03_unregistered_email(page):
@@ -138,11 +136,12 @@ def test_tc_donor_03_unregistered_email(page):
     wait_page_ready(page, timeout=10000, settle_ms=800)
 
     snap_val(page, tc, "unregistered_email_rejected")
-    body_text = page.locator("body").inner_text().lower()
-    assert any(k in body_text for k in ("salah", "invalid", "not found", "gagal", "error", "login")), (
-        "Expected authentication rejection for unregistered email"
+    body_text = page.locator("body").inner_text()
+    assert "/login" in page.url.lower(), f"Expected to remain on /login, got {page.url}"
+    assert "Email atau password salah." in body_text, (
+        f"Expected 'Email atau password salah.', got: {body_text[:200]}"
     )
-    _log_result(tc, "Login rejected for unregistered email", "PASSED (rejected)")
+    _log_result(tc, "Stay on /login & show 'Email atau password salah.'", "PASSED (Email atau password salah.)")
 
 
 def test_tc_donor_04_empty_fields(page):
@@ -161,9 +160,9 @@ def test_tc_donor_04_empty_fields(page):
     snap_val(page, tc, "empty_fields_validation")
     is_email_invalid = email_in.evaluate("el => !el.checkValidity()")
     is_pwd_invalid = pwd_in.evaluate("el => !el.checkValidity()")
-    has_err_text = bool(re.search(r"required|wajib|kosong|isi|field", page.locator("body").inner_text(), re.I))
-    assert is_email_invalid or is_pwd_invalid or has_err_text or "admin" in page.url.lower()
-    _log_result(tc, "Validation prevents empty submission", "PASSED (blocked)")
+    assert "/login" in page.url.lower(), f"Expected to stay on /login, got {page.url}"
+    assert is_email_invalid and is_pwd_invalid, "Expected HTML5 required validation on #email and #password"
+    _log_result(tc, "Stay on /login & block empty #email/#password via HTML5 validation", "PASSED (blocked)")
 
 
 def test_tc_donor_05_invalid_email_format(page):
@@ -182,9 +181,9 @@ def test_tc_donor_05_invalid_email_format(page):
 
     snap_val(page, tc, "invalid_email_format")
     is_email_invalid = email_in.evaluate("el => !el.checkValidity()")
-    has_err_text = bool(re.search(r"email|valid|format|salah", page.locator("body").inner_text(), re.I))
-    assert is_email_invalid or has_err_text or "login" in page.url.lower()
-    _log_result(tc, "Validation blocks invalid email format", "PASSED (blocked)")
+    assert "/login" in page.url.lower(), f"Expected to stay on /login, got {page.url}"
+    assert is_email_invalid, "Expected HTML5 email format validation on #email"
+    _log_result(tc, "Stay on /login & block invalid email format on #email", "PASSED (blocked)")
 
 
 def test_tc_donor_06_password_masking_and_log_encryption(page):
