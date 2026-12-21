@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-22 00:48 WIB*
+*Last updated: 2026-12-22 00:50 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -46,4 +46,5 @@
 | 00:43 | `[FIX]` | Added `db.resolve_workspace()` & `save_playwright_video()` rules to `AI_HARNESS_CONTEXT`, migrated `donor_rscm_web` to `free-ws`, and fixed `Gagal` → `Failed`. |
 | 00:46 | `[UI]` | Unified `AI Sessions` + collapsible `Modules` into 1 left sidebar (`260px`) and added `#wsBadge` in header (`index.html`). |
 | 00:48 | `[UI]` | Added 70/30 split view (`body.split-mod-open`) on module click: 70% Scenarios UI left, 30% AI Chat right, floating `☰` history drawer. |
+| 00:50 | `[UI]` | Switched left 70% split pane to the dynamic `axis-table` suite view (`#tab-prod_*` with Chrome/Mozilla run buttons). |
 | 2026-12-22 00:27 | `[TEST]` | Added `tests/test_donor_rscm_admin_login.py` (`6/6` passed) for `https://donor.rscm.co.id/admin` login with encrypted password logging. |

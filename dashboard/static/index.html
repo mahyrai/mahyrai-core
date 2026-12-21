@@ -132,9 +132,9 @@
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
     color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer; }
   .mod-link:hover, .mod-link.active { background: var(--accent-soft); color: var(--brand); }
-  /* Split view saat module diklik: 70% Scenarios lama kiri, 30% AI Chat kanan + floating history drawer */
+  /* Split view saat module diklik: 70% Suite Table (Chrome/Mozilla) kiri, 30% AI Chat kanan + floating history drawer */
   body.split-mod-open .layout { gap: 16px; }
-  body.split-mod-open #tab-scenarios { display: flex; flex: 0 0 70%; min-width: 0; }
+  body.split-mod-open .tab.split-mod-pane { display: flex; flex: 0 0 70%; min-width: 0; }
   body.split-mod-open #tab-ai { display: flex; flex: 1 1 30%; min-width: 0; position: relative; }
   body.split-mod-open #tab-ai .grid { grid-template-columns: minmax(0, 1fr) !important; position: relative; }
   body.split-mod-open #tab-ai .grid:not(.side-hidden) > .card:first-child {
@@ -987,7 +987,7 @@ function ensureDynamicProductTab(mod) {
     const sec = document.createElement('section');
     sec.id = 'tab-' + key;
     sec.className = 'tab';
-    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th class="col-chk"></th><th class="col-num">#</th><th>Scenario</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><span>Action</span></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span></div></div></div>`;
+    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th class="col-chk"></th><th class="col-num">#</th><th>Scenario</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><span>Action</span></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span><button type="button" class="btn ghost" onclick="closeModuleSplit()" style="margin-left:auto;height:24px;padding:0 10px;font-size:11px">× Close</button></div></div></div>`;
     layout.insertBefore(sec, scnSec);
   }
   SUITES[key] = {
@@ -2204,25 +2204,27 @@ $('#aiPrompt').addEventListener('keydown', e => {
 let activeSplitMod = null;
 async function openModuleSplit(mod) {
   activeSplitMod = mod;
+  const key = ensureDynamicProductTab(mod);
+  if (!SUITES[key].rows.length) await loadAxisTests();
+  document.querySelectorAll('.tab.split-mod-pane').forEach(x => x.classList.remove('split-mod-pane'));
+  const sec = document.getElementById('tab-' + key);
+  if (sec) sec.classList.add('split-mod-pane');
   document.body.classList.add('split-mod-open');
   $('#aiGrid').classList.add('side-hidden');
   document.querySelectorAll('.mod-link').forEach(a => a.classList.toggle('active', a.dataset.mod === mod));
-  await loadScnModules();
-  const sel = $('#scnModuleFilter');
-  if (sel) sel.value = mod;
-  await loadScenarios(mod, '');
+  renderSuiteTable(key);
   history.replaceState(null, '', '/?module=' + encodeURIComponent(mod));
 }
 
 function closeModuleSplit() {
   activeSplitMod = null;
   document.body.classList.remove('split-mod-open');
+  document.querySelectorAll('.tab.split-mod-pane').forEach(x => x.classList.remove('split-mod-pane'));
   document.querySelectorAll('.mod-link').forEach(a => a.classList.remove('active'));
   const saved = localStorage.getItem('aiSideHidden');
   $('#aiGrid').classList.toggle('side-hidden', saved === null ? window.innerWidth <= 880 : saved === '1');
   history.replaceState(null, '', '/');
 }
-$('#scnCloseSplit').onclick = closeModuleSplit;
 
 async function loadModRail() {
   try {
