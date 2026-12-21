@@ -10,6 +10,7 @@ This document defines the standard naming conventions for modules, journeys, tes
   - `Mobile <App Name>` — e.g., `Mobile KlikIndomaret`
   - `API <Service Name>` — e.g., `API Payment Gateway`
 - All journeys belonging to the same application share the exact same `module` value in `data/testcases.db`, and are grouped under `db.resolve_workspace()`.
+- **Mandatory Lookup (All Tiers):** Before creating a new Application or Journey, always inspect `data/testcases.db` under `db.resolve_workspace()`: reuse an existing Application (`module`) and Journey (`pytest_path`) if present, or create them if missing. Only pause for confirmation on sensitive flows (payments, real OTP/SMS/email, destructive/prod mutations).
 
 ## 2. Journey & Test File Naming (`pytest_path`)
 - **File path format:** `tests/test_<app_slug>_<journey_slug>.py`

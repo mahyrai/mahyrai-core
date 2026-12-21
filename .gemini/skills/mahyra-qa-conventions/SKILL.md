@@ -5,7 +5,16 @@ description: Naming, module grouping, DB registration, and evidence logging conv
 
 # Mahyra QA Conventions
 
-Follow these rules whenever creating, updating, or registering QA tests in `mahyrai-core`:
+Follow these rules whenever creating, updating, or registering QA tests in `mahyrai-core` (**mandatory across all subscription tiers: `free`, `bronze`, `pro`, `enterprise`**):
+
+## 0. Mandatory Test Creation & Auto-Registration Workflow (All Tiers)
+1. **Try & Run Directly (Confirmation Only for Sensitive Flows):**
+   - When the user asks to create a test case, write and run it directly via `sh run_tc.sh` to verify it passes.
+   - **ONLY stop to ask for confirmation** when the flow involves sensitive/irreversible actions such as **payments / financial transactions, real OTP/SMS/email blasts, destructive deletes, or production data mutation**.
+2. **Check Existing Application & Journey Before Registering:**
+   - Query `data/testcases.db` under `db.resolve_workspace()` to check:
+     - **Application (`module`):** Does this app/URL already exist? If yes, reuse its exact `module` name; if no, create it as `<Platform> <App Name>` (e.g., `Web Donor RSCM`).
+     - **Journey (`pytest_path`):** Does this journey file already exist under that Application? If yes, add/append the new TC(s) into that existing journey file and DB; if no, create a new `tests/test_<app_slug>_<journey_slug>.py` file and register it.
 
 ## 1. Module Naming & Grouping (1 App/URL = 1 Module)
 - Use a **human-readable Title Case name** with a platform prefix: `<Platform> <App Name>`

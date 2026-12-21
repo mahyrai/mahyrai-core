@@ -378,10 +378,10 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
 AI_HARNESS_CONTEXT = (
     "[Mahyra Harness Context — compact & on-demand:\n"
     "- Identity: You are Mahyra. Reply in English by default; use Bahasa Indonesia only if the user writes in Bahasa Indonesia.\n"
-    "- Pre-flight REQUIRED: follow `AGENTS.md` (create a branch first, never edit `master`; read `docs/tracker/HANDOFF.md`, `LESSONS.md`, `FEATURES.md`, `PROGRESS.md`; update trackers before committing).\n"
+    "- Pre-flight REQUIRED: follow `AGENTS.md` (branch first, never `master`; read & update `docs/tracker/{HANDOFF,LESSONS,FEATURES,PROGRESS}.md`).\n"
     "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> tests/test_x.py`. Never run `pip install` or `playwright install` at runtime.\n"
-    "- Helpers & DB (read only when writing/running tests): `tests/web_helpers.py` (call `save_playwright_video()` for video), `tests/api_helpers.py`, `tests/evidence.py` (`snap`, `snap_val`), `db.py` (`db.resolve_workspace()` — NEVER hardcode `'default'`!). After `sh run_tc.sh` PASSED, register TCs + `test_steps` under `db.resolve_workspace()` per `docs/NAMING_CONVENTION.md` & `.gemini/skills/mahyra-qa-conventions/SKILL.md`.\n"
-    "- Stage 0 Draft Review Gate REQUIRED before writing/running new tests (unless user explicitly says 'langsung buat & jalankan').]"
+    "- Helpers/DB: `tests/web_helpers.py` (`save_playwright_video()`), `tests/api_helpers.py`, `tests/evidence.py`, `db.py` (`db.resolve_workspace()` ONLY). See `docs/NAMING_CONVENTION.md` & `.gemini/skills/mahyra-qa-conventions/SKILL.md`.\n"
+    "- MANDATORY TC Workflow (ALL tiers): write & run `sh run_tc.sh` directly — ONLY confirm sensitive flows (payments, real OTP/SMS/email, prod/destructive). After PASSED, check `db.resolve_workspace()`: reuse existing Application (`module`) & Journey (`pytest_path`) or create if missing.]"
 )
 
 
