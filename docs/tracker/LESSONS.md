@@ -1,5 +1,7 @@
 # mahyrAI Core — Lessons Learned
 
+*Last updated: 2026-12-21 20:39 WIB*
+
 1. **Always branch before editing:** Create a dedicated `feat/...`, `fix/...`, or `docs/...` branch from `master` before making changes.
 2. **Stage 0 Draft Review is mandatory:** Present the draft test plan (Single TC / Multi-TC / Suite, codes, steps, test data, expected result) and wait for explicit tester approval before writing test scripts or running them.
 3. **Track every change here:** Log minor and major fixes, UI tweaks, and pitfalls in `docs/tracker/HANDOFF.md` and `docs/tracker/LESSONS.md`.
