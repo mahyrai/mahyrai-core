@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 22:51 WIB*
+*Last updated: 2026-12-21 22:53 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -24,3 +24,4 @@
 | 22:39 | `[UI]` | Removed `<nav>` tab bar completely (including `AI` tab button) so `index.html` is pure AI CLI + chat session/history. |
 | 22:47 | `[AI]` | Slimmed `AI_HARNESS_CONTEXT`, added 0-token `build_session_handoff()` + `/api/ai/sessions/{sid}/handoff` + `↻ Handoff` button in `index.html`. |
 | 22:51 | `[UI]` | Added `total_tokens` meter badge in `#aiList` sidebar and preserved `#aiCost` context meter when reopening past sessions. |
+| 22:53 | `[UI]` | Translated all website UI copy to English (Bahasa Indonesia kept only for user session history/prompts). |

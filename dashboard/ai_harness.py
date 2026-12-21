@@ -367,11 +367,11 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
 
 
 AI_HARNESS_CONTEXT = (
-    "[Konteks Harness mahyrAI — ringkas & on-demand:\n"
-    "- Pre-flight WAJIB: ikuti `AGENTS.md` (branch dulu, jangan edit `master`; baca `docs/tracker/HANDOFF.md`, `LESSONS.md`, `FEATURES.md`, `PROGRESS.md`; update tracker sebelum commit).\n"
-    "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> tests/test_x.py`. Jangan `pip install` atau `playwright install` saat runtime.\n"
-    "- Helper & QA Rule (baca file terkait HANYA saat menulis/menjalankan test): `tests/web_helpers.py`, `tests/api_helpers.py`, `tests/evidence.py` (`snap`, `snap_val`), `db.py` (`data/testcases.db`).\n"
-    "- Stage 0 Draft Review Gate WAJIB sebelum menulis/menjalankan test baru (kecuali user tulis 'langsung buat & jalankan'). Jawab user dengan bahasa QA yang jelas & langsung.]"
+    "[mahyrAI Harness Context — compact & on-demand:\n"
+    "- Pre-flight REQUIRED: follow `AGENTS.md` (create a branch first, never edit `master`; read `docs/tracker/HANDOFF.md`, `LESSONS.md`, `FEATURES.md`, `PROGRESS.md`; update trackers before committing).\n"
+    "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> tests/test_x.py`. Never run `pip install` or `playwright install` at runtime.\n"
+    "- Helpers & QA Rules (read only when writing/running that test type): `tests/web_helpers.py`, `tests/api_helpers.py`, `tests/evidence.py` (`snap`, `snap_val`), `db.py` (`data/testcases.db`).\n"
+    "- Stage 0 Draft Review Gate REQUIRED before writing/running new tests (unless user explicitly says 'langsung buat & jalankan'). Reply in English by default; use Bahasa Indonesia only if the user writes in Bahasa Indonesia.]"
 )
 
 

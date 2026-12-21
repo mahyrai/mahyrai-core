@@ -701,47 +701,47 @@
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px">
-            <button type="button" class="side-toggle" id="aiSideToggle" title="Sembunyikan riwayat sesi">☰</button>
-            <h2>Sesi AI</h2>
+            <button type="button" class="side-toggle" id="aiSideToggle" title="Hide session history">☰</button>
+            <h2>AI Sessions</h2>
           </div>
-          <button class="btn ghost" id="aiNew" title="Sesi baru" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
-        <div class="list" id="aiList"><div class="empty">Belum ada sesi.</div></div>
+          <button class="btn ghost" id="aiNew" title="New session" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
+        <div class="list" id="aiList"><div class="empty">No sessions yet.</div></div>
       </div>
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
-            <button type="button" class="side-toggle side-toggle-chat" id="aiSideToggleChat" title="Tampilkan riwayat sesi">☰</button>
+            <button type="button" class="side-toggle side-toggle-chat" id="aiSideToggleChat" title="Show session history">☰</button>
             <h2>Chat</h2>
             <span id="aiChatTitle" style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </div>
           <span style="display:flex;gap:8px;align-items:center;flex:none">
-            <span class="hint" id="aiCost" title="Persentase pemakaian context model di sesi aktif" style="font-weight:700;color:var(--warn)"></span>
-            <button type="button" class="btn ghost" id="aiHandoff" title="Ringkas sesi ini dan lanjut di sesi baru (hemat token)" style="display:none;height:24px;padding:0 10px;font-size:11px">↻ Handoff</button>
+            <span class="hint" id="aiCost" title="Model context usage percentage in active session" style="font-weight:700;color:var(--warn)"></span>
+            <button type="button" class="btn ghost" id="aiHandoff" title="Summarize this session and continue in a new session (save tokens)" style="display:none;height:24px;padding:0 10px;font-size:11px">↻ Handoff</button>
           </span>
         </div>
         <div class="chat" id="aiChat">
-          <span class="sys">Tulis prompt di bawah — mis. “buatkan TC cek riwayat transaksi”. Antigravity akan edit file langsung di repo ini.</span>
+          <span class="sys">Write a prompt below — e.g. “create a TC to check transaction history”. Antigravity will edit files directly in this repo.</span>
         </div>
         <div id="aiQueueChip" style="display:none;flex:none;padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);background:var(--warn-soft);align-items:center;gap:6px">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span id="aiQueueTxt" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-          <button type="button" id="aiQueueClear" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1" title="Kosongkan antrean">×</button>
+          <button type="button" id="aiQueueClear" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1" title="Clear queue">×</button>
         </div>
         <div id="aiRunCtxChip" style="display:none;flex:none;padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--brand);background:var(--accent-soft);align-items:center;gap:6px">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L14 8V3"/></svg> Troubleshoot with AI — run <span class="mono" id="aiRunCtxId" style="font-weight:600"></span>
-          <button type="button" id="aiRunCtxClear" style="margin-left:auto;border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1" title="Batalkan konteks run">×</button>
+          <button type="button" id="aiRunCtxClear" style="margin-left:auto;border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1" title="Clear run context">×</button>
         </div>
         <div id="aiMediaBar"></div>
         <div class="composer">
-          <button class="btn ghost" id="aiAttach" title="Lampirkan gambar/PDF (bisa juga paste)"
+          <button class="btn ghost" id="aiAttach" title="Attach image/PDF (paste also supported)"
             style="height:42px;width:42px;padding:0;justify-content:center;background:var(--surface-2);border:1px solid var(--border);color:var(--brand)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
             </svg></button>
           <input type="file" id="aiFile" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf" multiple hidden>
-          <textarea id="aiPrompt" placeholder="Prompt untuk Antigravity (agy)… (Enter = kirim, Shift+Enter = baris baru)"></textarea>
+          <textarea id="aiPrompt" placeholder="Prompt for Antigravity (agy)… (Enter = send, Shift+Enter = new line)"></textarea>
           <div class="aimodel-wrap">
-            <button type="button" id="aiModelBtn" class="aimodel-btn" title="Pilih model">
+            <button type="button" id="aiModelBtn" class="aimodel-btn" title="Select model">
               <span id="aiModelChip">Gemini 4 Hydrogen (Low)</span> <span class="aimodel-caret">▾</span>
             </button>
             <div class="aimodel-pop" id="aiModelPop" hidden>
@@ -753,7 +753,7 @@
               </div>
             </div>
           </div>
-          <button class="btn" id="aiSend">Kirim ➤</button>
+          <button class="btn" id="aiSend">Send ➤</button>
           <button class="btn" id="aiStop" type="button" style="display:none;background:var(--bad-soft);color:var(--bad);border-color:rgba(224,36,68,.35)">⏹ Stop</button>
         </div>
       </div>
@@ -1399,7 +1399,7 @@ function aiClearStatus() {
 const fmtAiTok = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n || 0);
 function setAiCostBadge(tot) {
   const costEl = $('#aiCost');
-  if (!tot) { costEl.textContent = ''; costEl.title = 'Persentase pemakaian context model di sesi aktif'; return; }
+  if (!tot) { costEl.textContent = ''; costEl.title = 'Model context usage percentage in active session'; return; }
   const pct = Math.min(100, (tot / 1000000) * 100).toFixed(1);
   costEl.textContent = `Context ${pct}% (${fmtAiTok(tot)}/1M)`;
   costEl.title = `Context window: ${pct}% (${tot.toLocaleString()} / 1,000,000 tok)`;
@@ -1520,12 +1520,12 @@ const _SVG_ICO = {
 };
 function aiToolMeta(name) {
   const n = (name || '').toLowerCase();
-  if (n.includes('read') || n.includes('view')) return { icon: _SVG_ICO.file, label: 'Membaca', status: 'membaca file' };
-  if (n.includes('edit') || n.includes('write')) return { icon: _SVG_ICO.edit, label: 'Mengedit', status: 'mengedit kode' };
-  if (n.includes('run_command') || n === 'bash' || n === 'shell') return { icon: _SVG_ICO.bolt, label: 'Menjalankan', status: 'menjalankan perintah' };
-  if (n.includes('search') || n.includes('grep') || n === 'find') return { icon: _SVG_ICO.search, label: 'Mencari', status: 'mencari referensi' };
-  if (n.includes('update_steps')) return { icon: _SVG_ICO.list, label: 'Progres', status: 'memperbarui progres' };
-  return { icon: _SVG_ICO.wrench, label: name || 'Proses', status: 'memproses' };
+  if (n.includes('read') || n.includes('view')) return { icon: _SVG_ICO.file, label: 'Reading', status: 'reading file' };
+  if (n.includes('edit') || n.includes('write')) return { icon: _SVG_ICO.edit, label: 'Editing', status: 'editing code' };
+  if (n.includes('run_command') || n === 'bash' || n === 'shell') return { icon: _SVG_ICO.bolt, label: 'Running', status: 'running command' };
+  if (n.includes('search') || n.includes('grep') || n === 'find') return { icon: _SVG_ICO.search, label: 'Searching', status: 'searching references' };
+  if (n.includes('update_steps')) return { icon: _SVG_ICO.list, label: 'Progress', status: 'updating progress' };
+  return { icon: _SVG_ICO.wrench, label: name || 'Working', status: 'processing' };
 }
 
 const aiBasename = p => String(p || '').split(/[\\/]/).filter(Boolean).pop() || '';
@@ -1536,13 +1536,13 @@ const aiStripExt = s => String(s || '').replace(/\b([\w-]+)\.(py|html?|js|ts|css
 
 function aiCommandHint(cmd) {
   const c = String(cmd || '');
-  if (/playwright|chromium|firefox/i.test(c)) return 'mengecek halaman web';
+  if (/playwright|chromium|firefox/i.test(c)) return 'checking web page';
   if (/run_tc\.sh|pytest/i.test(c)) {
     const m = c.match(/tests\/([\w-]+\.py)/i);
-    return m ? 'menjalankan test ' + aiFriendlyFile(m[1]) : 'menjalankan test';
+    return m ? 'running test ' + aiFriendlyFile(m[1]) : 'running tests';
   }
-  if (/sqlite3|testcases\.db/i.test(c)) return 'menyimpan data test case';
-  if (/\bgit\s+(status|branch|diff|log)/i.test(c)) return 'memeriksa status';
+  if (/sqlite3|testcases\.db/i.test(c)) return 'saving test case data';
+  if (/\bgit\s+(status|branch|diff|log)/i.test(c)) return 'checking git status';
   if (/\bcurl\b/i.test(c)) return 'mengecek endpoint / layanan';
   return aiStripExt(aiCleanPath(c.split('\n')[0].trim()));
 }
@@ -1700,7 +1700,7 @@ function aiHandleStreamEvent(ev) {
       const tr = aiStream.text.trim();
       const maybeIdle = /^⏳\s*(\[root agent)?$/i.test(tr) || /^⏳?\s*\[root agent/i.test(tr);
       if (/^⏳?\s*\[root agent/i.test(tr)) {
-        aiSetStatus('menunggu proses selesai');
+        aiSetStatus('waiting for process to finish');
       } else if (!aiStream.el && tr && !maybeIdle) {
         aiClearStatus();
         aiStream.el = aiAddBubble('msg ai', '');
@@ -1786,7 +1786,7 @@ function aiRenderEvent(ev) {
         } else {
           aiAddBubble('tool', `<span class="tres">↳ ${esc(aiCleanPath(txt.length > 300 ? txt.slice(0, 300) + '…' : txt))}</span>`);
         }
-        if (aiRunning) aiSetStatus('menganalisis hasil');
+        if (aiRunning) aiSetStatus('analyzing results');
       }
     }
   } else if (ev.type === 'result') {
@@ -1912,8 +1912,8 @@ function setAiRunCtx(runId) {
         const chatTitle = $('#aiChatTitle');
         if (chatTitle && !chatTitle.textContent.trim()) chatTitle.textContent = cause.slice(0, 70);
         const inp = $('#aiPrompt');
-        if (inp && inp.value.startsWith('Tolong troubleshoot kegagalan pada run ')) {
-          inp.value = `Tolong troubleshoot root cause: ${cause.slice(0, 110)} (run ${runId})`;
+        if (inp && inp.value.startsWith('Please troubleshoot the failure in run ')) {
+          inp.value = `Please troubleshoot root cause: ${cause.slice(0, 110)} (run ${runId})`;
         }
       }
     }).catch(() => {});
@@ -1934,7 +1934,7 @@ $('#aiRunCtxClear').onclick = () => setAiRunCtx(null);
   if (rid) {
     setAiRunCtx(rid);
     if (!$('#aiPrompt').value.trim()) {
-      $('#aiPrompt').value = `Tolong troubleshoot kegagalan pada run ${rid}`;
+      $('#aiPrompt').value = `Please troubleshoot the failure in run ${rid}`;
     }
     $('#aiPrompt').focus();
   }
@@ -1945,8 +1945,8 @@ const aiQueue = [];
 function aiRenderQueue() {
   const chip = $('#aiQueueChip');
   if (!aiQueue.length) { chip.style.display = 'none'; return; }
-  const first = aiQueue[0].prompt || '(lampiran)';
-  $('#aiQueueTxt').textContent = `${aiQueue.length} pesan dalam antrean — berikutnya: "${first.slice(0, 60)}"`;
+  const first = aiQueue[0].prompt || '(attachment)';
+  $('#aiQueueTxt').textContent = `${aiQueue.length} message(s) queued — next: "${first.slice(0, 60)}"`;
   chip.style.display = 'flex';
 }
 $('#aiQueueClear').onclick = () => { aiQueue.length = 0; aiRenderQueue(); };
@@ -1987,7 +1987,7 @@ async function aiDispatch(item) {
     const r = await fetch('/api/ai/media', { method: 'POST', body: fd });
     if (!r.ok) {
       const e = await r.json().catch(() => ({}));
-      aiAddBubble('sys err', '✕ upload gagal: ' + (e.detail || a.file.name));
+      aiAddBubble('sys err', '✕ upload failed: ' + (e.detail || a.file.name));
       aiSetRunning(false);
       return;
     }
@@ -2008,7 +2008,7 @@ async function aiDispatch(item) {
   aiClearPending();
   aiClearStatus();
   aiScroll(true);           // user baru kirim → paksa turun ke bawah
-  aiSetStatus('mengirim');  // feedback instan sebelum event pertama masuk
+  aiSetStatus('sending');
   const res = await fetch(cont ? `/api/ai/sessions/${aiSid}/messages` : '/api/ai/sessions', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -2018,7 +2018,7 @@ async function aiDispatch(item) {
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
     aiClearStatus();
-    aiAddBubble('sys err', '✕ ' + (e.detail || 'gagal memulai sesi'));
+    aiAddBubble('sys err', '✕ ' + (e.detail || 'failed to start session'));
     aiSetRunning(false);
     return;
   }
@@ -2076,9 +2076,9 @@ async function loadAiSessions() {
       <span class="dot ${s.status === 'running' ? 'on' : ''}"></span>
       <span class="name" style="font-size:12.5px" title="${esc(s.prompt || '')}">${esc(s.title || s.prompt)}</span>
       ${s.total_tokens ? `<span class="hint" style="font-size:10.5px;flex:none;white-space:nowrap" title="${s.total_tokens.toLocaleString()} tokens">${fmtAiTok(s.total_tokens)}</span>` : ''}
-      <button class="aikebab" title="Menu sesi">⋯</button>
+      <button class="aikebab" title="Session menu">⋯</button>
     </div>`).join('')
-    : '<div class="empty">Belum ada sesi.</div>';
+    : '<div class="empty">No sessions yet.</div>';
   document.querySelectorAll('#aiList .item.clickable').forEach(el =>
     el.onclick = () => showAiSession(el.dataset.id, el));
   document.querySelectorAll('#aiList .aikebab').forEach(btn =>
@@ -2110,7 +2110,7 @@ function openAiMenu(btn, id) {
   closeAiMenu();
   const m = document.createElement('div');
   m.className = 'aimenu';
-  m.innerHTML = '<button class="del">Hapus</button>';
+  m.innerHTML = '<button class="del">Delete</button>';
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect();
   let top = r.bottom + 4;
@@ -2127,25 +2127,25 @@ function openAiMenu(btn, id) {
 }
 
 async function deleteAiSession(id) {
-  if (!confirm('Hapus sesi ini?\n\n' + id)) return;
+  if (!confirm('Delete this session?\n\n' + id)) return;
   const res = await fetch(`/api/ai/sessions/${id}`, { method: 'DELETE' });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
-    return toast('✕ ' + (e.detail || 'gagal menghapus'));
+    return toast('✕ ' + (e.detail || 'failed to delete'));
   }
-  if (aiSid === id) {  // sesi yang sedang dibuka ikut kehapus → reset tampilan
+  if (aiSid === id) {
     aiSid = null; aiSetChain(false);
     $('#aiChatTitle').textContent = '';
     esAi && esAi.close();
-    $('#aiChat').innerHTML = '<span class="sys">Sesi terhapus. Tulis prompt di bawah untuk mulai sesi baru.</span>';
+    $('#aiChat').innerHTML = '<span class="sys">Session deleted. Write a prompt below to start a new session.</span>';
   }
-  toast('Sesi terhapus');
+  toast('Session deleted');
   loadAiSessions();
 }
 
 async function showAiSession(id, el) {
   if (window.innerWidth <= 880) document.getElementById('aiGrid').classList.add('side-hidden');
-  if (aiRunning && aiSid !== id) return toast('Tunggu sesi aktif selesai dulu.');
+  if (aiRunning && aiSid !== id) return toast('Please wait for the active session to finish.');
   document.querySelectorAll('#aiList .item').forEach(x => x.classList.remove('selected'));
   el && el.classList.add('selected');
   const { meta, events } = await (await fetch(`/api/ai/sessions/${id}`)).json();
@@ -2185,28 +2185,28 @@ async function showAiSession(id, el) {
 }
 
 $('#aiNew').onclick = () => {
-  if (aiRunning) return toast('Tunggu sesi aktif selesai dulu.');
+  if (aiRunning) return toast('Please wait for the active session to finish.');
   aiSid = null; aiSetChain(false);
   setAiRunCtx(null);
   $('#aiCost').textContent = '';
   $('#aiChatTitle').textContent = '';
   aiQueue.length = 0; aiRenderQueue();
   esAi && esAi.close();
-  $('#aiChat').innerHTML = '<span class="sys">Sesi baru — tulis prompt di bawah.</span>';
+  $('#aiChat').innerHTML = '<span class="sys">New session — write a prompt below.</span>';
   document.querySelectorAll('#aiList .item').forEach(x => x.classList.remove('selected'));
   $('#aiPrompt').focus();
 };
 
 $('#aiHandoff').onclick = async () => {
-  if (aiRunning) return toast('Tunggu sesi aktif selesai dulu.');
+  if (aiRunning) return toast('Please wait for the active session to finish.');
   if (!aiSid) return;
   const r = await fetch(`/api/ai/sessions/${encodeURIComponent(aiSid)}/handoff`, { method: 'POST' });
-  if (!r.ok) return toast('Gagal membuat ringkasan handoff');
+  if (!r.ok) return toast('Failed to build handoff summary');
   const { handoff } = await r.json();
   $('#aiNew').click();
-  $('#aiPrompt').value = handoff + '\n\nLanjutkan: ';
+  $('#aiPrompt').value = handoff + '\n\nContinue: ';
   $('#aiPrompt').focus();
-  toast('Handoff siap di sesi baru (hemat token)');
+  toast('Handoff ready in new session (token-efficient)');
 };
 
 // ---- scenarios ----
