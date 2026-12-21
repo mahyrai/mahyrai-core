@@ -112,20 +112,20 @@
   nav button.active { color: var(--brand); border-bottom-color: var(--brand); }
 
   .layout { flex: 1; min-height: 0; max-width: var(--maxw); margin: 0 auto;
-    width: 100%; padding: 14px var(--pad) var(--pad); display: flex; }
+    width: 100%; padding: 14px var(--pad) var(--pad); display: flex; gap: 16px; align-items: stretch; }
   .tab { display: none; flex: 1; min-height: 0; }
   .tab.active { display: flex; }
 
   .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
   @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
-  /* tab AI: rail modul kiri (full height, minimize/maximize) + sidebar sesi + chat luas */
-  #tab-ai .grid { grid-template-columns: auto 250px minmax(0, 1fr); }
+  /* tab AI: sidebar sesi + chat luas (modRail berada di .layout ala Finder) */
+  #tab-ai .grid { grid-template-columns: 250px minmax(0, 1fr); }
   @media (max-width: 880px) { #tab-ai .grid { grid-template-columns: 1fr; } #modRail { display: none !important; } }
   /* sidebar riwayat sesi bisa di-hide (chat jadi selayar) */
-  #tab-ai .grid.side-hidden { grid-template-columns: auto minmax(0, 1fr) !important; }
-  #tab-ai .grid.side-hidden > .card:nth-child(2) { display: none; }
+  #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
+  #tab-ai .grid.side-hidden > .card:first-child { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
-  #modRail { width: 38px; height: 100%; transition: width .16s ease; }
+  #modRail { flex: none; width: 38px; height: 100%; transition: width .16s ease; }
   #modRail.open { width: 210px; }
   #modRail:not(.open) .mod-open-only { display: none; }
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
@@ -134,18 +134,17 @@
   .mod-children { padding-left: 14px; display: none; flex-direction: column; gap: 2px; margin-bottom: 4px; }
   .mod-grp.open > .mod-children { display: flex; }
   .mod-sub { font-size: 11.5px; font-weight: 500; padding: 5px 10px; }
-  /* Split view saat journey diklik: 70% Suite Table (Chrome/Mozilla) kiri, 30% AI Chat kanan + floating history drawer */
+  /* Split view ala Finder: [Modules kiri] | [Suite Table tengah] | [30% AI Chat kanan + floating history] */
   body.split-mod-open .layout { display: flex !important; flex-direction: row !important; gap: 16px; align-items: stretch; }
-  body.split-mod-open .tab.split-mod-pane { display: flex; flex: 0 0 70%; min-width: 0; height: 100%; align-self: stretch; }
+  body.split-mod-open .tab.split-mod-pane { display: flex; flex: 1 1 0; min-width: 0; height: 100%; align-self: stretch; }
   body.split-mod-open .tab.split-mod-pane .axis-col,
   body.split-mod-open .tab.split-mod-pane .axis-tablecard { height: 100%; }
-  body.split-mod-open #tab-ai { display: flex; flex: 1 1 30%; min-width: 0; height: 100%; align-self: stretch; position: relative; }
+  body.split-mod-open #tab-ai { display: flex; flex: 0 0 30%; min-width: 280px; height: 100%; align-self: stretch; position: relative; }
   body.split-mod-open #tab-ai .grid { grid-template-columns: minmax(0, 1fr) !important; position: relative; }
-  body.split-mod-open #tab-ai .grid:not(.side-hidden) > .card:nth-child(2) {
+  body.split-mod-open #tab-ai .grid:not(.side-hidden) > .card:first-child {
     display: flex; position: absolute; top: 0; left: 0; bottom: 0; width: 250px; z-index: 50;
     box-shadow: 0 12px 32px rgba(0,0,0,.28);
   }
-  body.split-mod-open #modRail { display: none; }
   body.split-mod-open #aiSideToggleChat { display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
   body.split-mod-open #tab-ai .card-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px 8px; }
   body.split-mod-open #tab-ai .card-head h2 { margin: 0; font-size: 14px; white-space: nowrap; }
@@ -568,6 +567,13 @@
 </header>
 
 <div class="layout">
+  <div class="card open" id="modRail">
+    <div class="card-head" style="padding:12px 10px;justify-content:space-between">
+      <h2 class="mod-open-only" style="font-size:12.5px;margin:0">Modules</h2>
+      <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize modules">«</button>
+    </div>
+    <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No modules yet.</div></div>
+  </div>
 
   <section id="tab-axis" class="tab">
     <div class="axis-col">
@@ -737,13 +743,6 @@
 
   <section id="tab-ai" class="tab active">
     <div class="grid" id="aiGrid">
-      <div class="card open" id="modRail">
-        <div class="card-head" style="padding:12px 10px;justify-content:space-between">
-          <h2 class="mod-open-only" style="font-size:12.5px;margin:0">Modules</h2>
-          <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize modules">«</button>
-        </div>
-        <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No modules yet.</div></div>
-      </div>
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px">
