@@ -130,8 +130,20 @@
   .mod-head { padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: var(--surface-2); user-select: none; }
   .mod-head h3 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
-    color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; }
-  .mod-link:hover { background: var(--accent-soft); color: var(--brand); }
+    color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .mod-link:hover, .mod-link.active { background: var(--accent-soft); color: var(--brand); }
+  /* Split view saat module diklik: 70% Scenarios lama kiri, 30% AI Chat kanan + floating history drawer */
+  body.split-mod-open .layout { gap: 16px; }
+  body.split-mod-open #tab-scenarios { display: flex; flex: 0 0 70%; min-width: 0; }
+  body.split-mod-open #tab-ai { display: flex; flex: 1 1 30%; min-width: 0; position: relative; }
+  body.split-mod-open #tab-ai .grid { grid-template-columns: minmax(0, 1fr) !important; position: relative; }
+  body.split-mod-open #tab-ai .grid:not(.side-hidden) > .card:first-child {
+    display: flex; position: absolute; top: 0; left: 0; bottom: 0; width: 260px; z-index: 40;
+    box-shadow: 0 12px 32px rgba(0,0,0,.22);
+  }
+  body.split-mod-open #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: inline-flex; }
+  #scnCloseSplit { display: none; }
+  body.split-mod-open #scnCloseSplit { display: inline-flex; }
   .side-toggle { flex: none; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
     cursor: pointer; color: var(--brand); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
   /* baris tool & thinking = bubble kecil ber-background, bukan teks telanjang */
@@ -689,13 +701,14 @@
       <div class="card">
         <div class="card-head">
           <h2>Scenarios</h2>
-          <div class="controls" style="display:flex;gap:6px">
+          <div class="controls" style="display:flex;gap:6px;align-items:center">
             <select id="scnModuleFilter"><option value="">All modules</option></select>
             <select id="scnStatusFilter">
               <option value="">All statuses</option>
               <option value="active">active</option>
               <option value="draft">draft</option>
             </select>
+            <button type="button" class="btn ghost" id="scnCloseSplit" title="Close module view" style="height:30px;padding:0 10px;font-size:12px">× Close</button>
           </div>
         </div>
         <div class="list" id="scnList"><div class="empty">Loading…</div></div>
@@ -2188,6 +2201,29 @@ $('#aiPrompt').addEventListener('keydown', e => {
   document.getElementById('aiSideToggleChat').onclick = toggleSide;
 })();
 
+let activeSplitMod = null;
+async function openModuleSplit(mod) {
+  activeSplitMod = mod;
+  document.body.classList.add('split-mod-open');
+  $('#aiGrid').classList.add('side-hidden');
+  document.querySelectorAll('.mod-link').forEach(a => a.classList.toggle('active', a.dataset.mod === mod));
+  await loadScnModules();
+  const sel = $('#scnModuleFilter');
+  if (sel) sel.value = mod;
+  await loadScenarios(mod, '');
+  history.replaceState(null, '', '/?module=' + encodeURIComponent(mod));
+}
+
+function closeModuleSplit() {
+  activeSplitMod = null;
+  document.body.classList.remove('split-mod-open');
+  document.querySelectorAll('.mod-link').forEach(a => a.classList.remove('active'));
+  const saved = localStorage.getItem('aiSideHidden');
+  $('#aiGrid').classList.toggle('side-hidden', saved === null ? window.innerWidth <= 880 : saved === '1');
+  history.replaceState(null, '', '/');
+}
+$('#scnCloseSplit').onclick = closeModuleSplit;
+
 async function loadModRail() {
   try {
     const r = await fetch('/api/scenarios');
@@ -2196,7 +2232,7 @@ async function loadModRail() {
     const list = $('#modRailList');
     if (!list) return;
     if (!scenarios || !scenarios.length) {
-      list.innerHTML = '<div class="empty">No modules yet.</div>';
+      list.innerHTML = '<div class="empty" style="padding:14px">No modules yet.</div>';
       return;
     }
     const counts = {};
@@ -2205,10 +2241,19 @@ async function loadModRail() {
       counts[m] = (counts[m] || 0) + 1;
     }
     list.innerHTML = Object.entries(counts).map(([m, c]) =>
-      `<a class="mod-link" href="/m/${encodeURIComponent(m)}" title="/m/${esc(m)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m)}</span><span class="hint">${c}</span></a>`
+      `<a class="mod-link ${activeSplitMod === m ? 'active' : ''}" data-mod="${esc(m)}" href="/?module=${encodeURIComponent(m)}" title="Open ${esc(m)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m)}</span><span class="hint">${c}</span></a>`
     ).join('');
+    list.querySelectorAll('.mod-link').forEach(a => {
+      a.onclick = e => {
+        e.preventDefault();
+        openModuleSplit(a.dataset.mod);
+      };
+    });
   } catch (_) {}
 }
+
+const initModQs = new URLSearchParams(location.search).get('module');
+if (initModQs) openModuleSplit(initModQs);
 
 $('#modSecToggle').onclick = () => {
   const sec = $('#modSec');

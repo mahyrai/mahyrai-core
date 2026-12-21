@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-22 00:46 WIB*
+*Last updated: 2026-12-22 00:48 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -54,4 +54,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 00:36 | `[UI]` | `feat/orchestrator-router` | Replaced `Sessions | Suites` with a minimizable/maximizable Left Module Rail (`#modRail`) on `/` + standalone 1-URL-per-module page (`/m/{module_name}`, `dashboard/static/module.html`). |
 | 00:43 | `[FIX]` | `feat/orchestrator-router` | Updated `AI_HARNESS_CONTEXT` to require `db.resolve_workspace()` + `save_playwright_video()`, moved `donor_rscm_web` TCs to `free-ws`, and fixed `Gagal` → `Failed` in `index.html`. |
 | 00:46 | `[UI]` | `feat/orchestrator-router` | Consolidated `AI Sessions` and collapsible `Modules` into 1 unified left sidebar (`260px`) and added active `#wsBadge` in header (`index.html`). |
+| 00:48 | `[UI]` | `feat/orchestrator-router` | Added 70/30 split view on module click (`body.split-mod-open`): 70% Scenarios UI on the left, 30% AI Chat on the right, with `☰` floating history drawer. |
 | 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |
