@@ -811,8 +811,11 @@ def list_runs(tests: Optional[str] = None):
                 continue
             if wanted_exact or wanted_files:
                 m_tests = m.get("tests") or []
+                wanted_exact_files = {we.split("::", 1)[0] for we in wanted_exact}
                 hit = any(
-                    mt in wanted_exact or mt.split("::", 1)[0] in wanted_files
+                    mt in wanted_exact
+                    or mt.split("::", 1)[0] in wanted_files
+                    or ("::" not in mt and mt in wanted_exact_files)
                     for mt in m_tests
                 )
                 if not hit:
