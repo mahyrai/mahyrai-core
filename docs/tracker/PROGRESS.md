@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-21 23:54 WIB*
+*Last updated: 2026-12-21 23:56 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -42,3 +42,4 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 23:49 | `[AI]` | `feat/real-login` | Added `bronze` subscription tier (`500k` tokens, `hydrogen-high` + `carbon-*` + `high` effort) across `subscription.py`, `cms.py`, `admin.html`, `index.html`, and `test_bronze_tier_gating_and_limit`. |
 | 23:52 | `[FIX]` | `feat/real-login` | Fixed `/login` redirect loop when a non-superadmin user logs in from `?next=/admin` or `?next=/db` (redirects to `/`). |
 | 23:54 | `[UI]` | `feat/real-login` | Hid `CMS` button and disabled tier-switch click on `/` for non-superadmin users (`index.html`). |
+| 23:56 | `[FIX]` | `feat/real-login` | Fixed dark-mode text color (`--ink` → `--text`) and added scrollable `max-height: 52vh` to `#aiModelList` in `index.html`. |
