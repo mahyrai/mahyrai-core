@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from fastapi import Body, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional
@@ -111,9 +111,11 @@ async def workspace_and_admin_middleware(request: Request, call_next):
 
 @app.get("/api/auth/me")
 def auth_me(request: Request):
+    sess = auth.get_session_user(request)
     ws = auth.workspace_from_request(request)
     return {
-        "authenticated": bool(ws),
+        "authenticated": bool(ws or sess),
+        "user": sess,
         "workspace_id": ws or resolve_workspace(),
         "auth_required": auth.auth_required(),
         "admin_protected": bool(auth.admin_key_value()),
@@ -123,19 +125,33 @@ def auth_me(request: Request):
 
 @app.post("/api/auth/login")
 def auth_login(body: dict):
+    email = (body.get("email") or "").strip()
+    password = body.get("password") or ""
+    if email:
+        user = auth.authenticate_user(email, password)
+        if not user:
+            raise HTTPException(401, "Invalid email or password")
+        token = auth.create_session(user)
+        resp = JSONResponse({"ok": True, "workspace_id": user["workspace_id"], "role": user["role"], "email": user["email"]})
+        resp.set_cookie(auth.SESSION_COOKIE, token, httponly=True, samesite="lax", path="/", max_age=auth.SESSION_TTL_SEC)
+        return resp
+
     key = (body.get("access_key") or "").strip()
     ws = auth.lookup_workspace_by_key(key)
     if not ws:
-        raise HTTPException(401, "Invalid workspace access key")
-    resp = JSONResponse({"ok": True, "workspace_id": ws})
+        raise HTTPException(401, "Invalid credentials")
+    resp = JSONResponse({"ok": True, "workspace_id": ws, "role": "user"})
     resp.set_cookie(auth.WS_COOKIE, key, httponly=True, samesite="lax", path="/")
     return resp
 
 
 @app.post("/api/auth/logout")
-def auth_logout():
+def auth_logout(request: Request):
+    auth.delete_session(request.cookies.get(auth.SESSION_COOKIE) or "")
     resp = JSONResponse({"ok": True})
+    resp.delete_cookie(auth.SESSION_COOKIE, path="/")
     resp.delete_cookie(auth.WS_COOKIE, path="/")
+    resp.delete_cookie(auth.ADMIN_COOKIE, path="/")
     return resp
 
 
@@ -159,14 +175,30 @@ ai_harness.recover_orphaned_sessions(AI_DIR)
 
 
 # ---------- UI ----------
+@app.get("/login")
+def login_page():
+    return FileResponse(STATIC / "login.html")
+
+
 @app.get("/")
-def index():
+def index(request: Request):
+    if auth.auth_required() and not auth.workspace_from_request(request):
+        return RedirectResponse("/login?next=/", status_code=302)
     return FileResponse(STATIC / "index.html")
 
 
 @app.get("/admin")
-def admin_cms():
+def admin_cms(request: Request):
+    if not auth.is_admin_authorized(request):
+        return RedirectResponse("/login?next=/admin", status_code=302)
     return FileResponse(STATIC / "admin.html")
+
+
+@app.get("/db")
+def db_viewer(request: Request):
+    if not auth.is_admin_authorized(request):
+        return RedirectResponse("/login?next=/db", status_code=302)
+    return FileResponse(STATIC / "db.html")
 
 
 @app.get("/axis")
@@ -958,6 +990,7 @@ def admin_overview():
             "sessions_running": running_sessions,
         },
         "workspaces": workspaces,
+        "users": auth.list_users(),
         "models": models,
         "sessions": sessions[:30],
         "system_prompt": cms.get_setting("system_prompt", ""),
@@ -999,6 +1032,67 @@ def admin_rotate_workspace_key(ws_id: str):
         return cms.upsert_workspace(ws_id, rotate_key=True)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+
+
+@app.post("/api/admin/users", status_code=201)
+def admin_create_user(body: dict):
+    try:
+        return auth.create_user(
+            body.get("email") or "",
+            body.get("password") or "",
+            role=(body.get("role") or "user").strip().lower(),
+            workspace_id=body.get("workspace_id") or "default",
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.delete("/api/admin/users/{user_id}")
+def admin_delete_user(user_id: int):
+    if not auth.delete_user(user_id):
+        raise HTTPException(404, "User not found")
+    return {"ok": True}
+
+
+@app.get("/api/admin/db")
+def admin_db_inspect(table: Optional[str] = None, limit: int = 200):
+    conn = get_connection()
+    try:
+        tbls = [
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            ).fetchall()
+        ]
+        counts = {
+            t: conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+            for t in tbls
+        }
+        selected = table or ("users" if "users" in tbls else (tbls[0] if tbls else None))
+        if selected and selected not in tbls:
+            raise HTTPException(400, f"Unknown table: {selected}")
+        cols, rows = [], []
+        if selected:
+            cur = conn.execute(f'SELECT * FROM "{selected}" LIMIT ?', (max(1, min(limit, 500)),))
+            cols = [d[0] for d in cur.description]
+            for r in cur.fetchall():
+                row_out = []
+                for col_name, val in zip(cols, r):
+                    if col_name == "password_hash" and isinstance(val, str):
+                        row_out.append(val[:22] + "…")
+                    elif col_name == "token" and isinstance(val, str):
+                        row_out.append(val[:12] + "…")
+                    else:
+                        row_out.append(val)
+                rows.append(row_out)
+        return {
+            "tables": [{"name": t, "count": counts[t]} for t in tbls],
+            "selected": selected,
+            "columns": cols,
+            "rows": rows,
+        }
+    finally:
+        conn.close()
 
 
 @app.put("/api/admin/models/{model_id}")

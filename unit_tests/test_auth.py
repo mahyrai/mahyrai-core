@@ -88,3 +88,60 @@ def test_workspace_auth_isolation(tmp_path, monkeypatch):
     ))
     assert r_auth.status_code == 200
     assert json.loads(r_auth.body)["workspace_id"] == "acme"
+
+
+def test_real_user_password_login_and_session(tmp_path, monkeypatch):
+    _setup_tmp_db(tmp_path, monkeypatch)
+    monkeypatch.setenv("MAHYRAI_REQUIRE_AUTH", "1")
+    monkeypatch.setenv("MAHYRAI_ADMIN_KEY", "super-secret")
+
+    from dashboard import auth
+    u = auth.create_user("qa@acme.com", "pass1234", role="user", workspace_id="acme")
+    assert u["email"] == "qa@acme.com"
+
+    # Wrong password -> 401
+    try:
+        dash_app.auth_login({"email": "qa@acme.com", "password": "wrong"})
+        assert False, "Expected HTTPException 401"
+    except dash_app.HTTPException as exc:
+        assert exc.status_code == 401
+
+    # Valid email + password -> sets mahyrai_session cookie & resolves to acme
+    lr = dash_app.auth_login({"email": "qa@acme.com", "password": "pass1234"})
+    assert lr.status_code == 200
+    body = json.loads(lr.body)
+    assert body["workspace_id"] == "acme" and body["role"] == "user"
+    set_cookie = lr.headers.get("set-cookie", "")
+    assert "mahyrai_session=" in set_cookie
+    sess_tok = set_cookie.split("mahyrai_session=", 1)[1].split(";", 1)[0]
+
+    async def ok_next(_req):
+        return dash_app.JSONResponse({"workspace_id": tc_db.resolve_workspace()})
+
+    # Normal user session works on /api/subscription, blocked on /api/admin/overview
+    r_ws = asyncio.run(dash_app.workspace_and_admin_middleware(
+        _make_request("/api/subscription", cookies={"mahyrai_session": sess_tok}), ok_next
+    ))
+    assert r_ws.status_code == 200
+    assert json.loads(r_ws.body)["workspace_id"] == "acme"
+
+    r_adm = asyncio.run(dash_app.workspace_and_admin_middleware(
+        _make_request("/api/admin/overview", cookies={"mahyrai_session": sess_tok}), ok_next
+    ))
+    assert r_adm.status_code == 401
+
+    # Superadmin user can access /api/admin/overview even without X-Admin-Key header
+    auth.create_user("boss@acme.com", "boss1234", role="superadmin", workspace_id="default")
+    lr2 = dash_app.auth_login({"email": "boss@acme.com", "password": "boss1234"})
+    tok2 = lr2.headers["set-cookie"].split("mahyrai_session=", 1)[1].split(";", 1)[0]
+    r_adm2 = asyncio.run(dash_app.workspace_and_admin_middleware(
+        _make_request("/api/admin/overview", cookies={"mahyrai_session": tok2}), ok_next
+    ))
+    assert r_adm2.status_code == 200
+
+    # Standalone DB inspector endpoint lists tables & redacts password_hash
+    db_res = dash_app.admin_db_inspect(table="users")
+    assert db_res["selected"] == "users"
+    assert "email" in db_res["columns"]
+    pw_idx = db_res["columns"].index("password_hash")
+    assert all(str(row[pw_idx]).endswith("…") for row in db_res["rows"])

@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     workspace_id TEXT PRIMARY KEY,
     tier         TEXT NOT NULL DEFAULT 'free',
     tokens_used  INTEGER NOT NULL DEFAULT 0,
-    tokens_limit INTEGER NOT NULL DEFAULT 100000,
+    tokens_limit INTEGER NOT NULL DEFAULT 250000,
     updated_at   TEXT
 );
 
@@ -114,6 +114,23 @@ CREATE TABLE IF NOT EXISTS cms_settings (
     key        TEXT PRIMARY KEY,
     value      TEXT NOT NULL,
     updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    email         TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'user',
+    workspace_id  TEXT NOT NULL DEFAULT 'default',
+    created_at    TEXT
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+    token        TEXT PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    workspace_id TEXT NOT NULL,
+    role         TEXT NOT NULL,
+    expires_at   REAL NOT NULL
 );
 """
 

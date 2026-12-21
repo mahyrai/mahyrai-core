@@ -77,7 +77,9 @@
       <div class="sub">Workspaces · Subscription Tiers · Model Registry · System Prompt</div>
     </div>
     <div class="spacer"></div>
+    <a class="btn ghost" href="/db">DB Viewer</a>
     <a class="btn ghost" href="/">← Mahyra CLI</a>
+    <button type="button" class="btn ghost" id="logoutBtn" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme"></button>
   </div>
 </header>
@@ -97,15 +99,36 @@
         <input id="newWsId" placeholder="Workspace ID (e.g. acme)" style="width:180px">
         <input id="newWsName" placeholder="Display Name" style="width:180px">
         <select id="newWsTier">
-          <option value="free">Free (100k)</option>
-          <option value="pro">Pro (2M)</option>
-          <option value="enterprise">Enterprise (20M)</option>
+          <option value="free">Free (250k)</option>
+          <option value="bronze">Bronze (2M)</option>
+          <option value="pro">Pro (10M)</option>
+          <option value="enterprise">Enterprise (50M)</option>
         </select>
         <button class="btn" id="addWsBtn">+ Add / Update Workspace</button>
       </div>
       <table>
         <thead><tr><th>Workspace</th><th>Name</th><th>Access Key</th><th>Tier</th><th>Tokens Used</th><th>Token Limit</th><th>Actions</th></tr></thead>
         <tbody id="wsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Users &amp; Roles</h2></div>
+    <div class="card-body">
+      <div class="row-form">
+        <input id="newUserEmail" placeholder="Email / Username" style="width:200px">
+        <input id="newUserPw" type="password" placeholder="Password (min 4)" style="width:160px">
+        <input id="newUserWs" placeholder="Workspace ID (default)" style="width:150px">
+        <select id="newUserRole">
+          <option value="user">user</option>
+          <option value="superadmin">superadmin</option>
+        </select>
+        <button class="btn" id="addUserBtn">+ Add User</button>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Email / Username</th><th>Role</th><th>Workspace</th><th>Created</th><th>Action</th></tr></thead>
+        <tbody id="usersBody"></tbody>
       </table>
     </div>
   </div>
@@ -171,14 +194,8 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.style.opacity =
 async function loadOverview() {
   const res = await fetch('/api/admin/overview');
   if (res.status === 401) {
-    const key = prompt('Enter Super-User Admin Key (MAHYRAI_ADMIN_KEY):');
-    if (!key) return toast('Admin key required');
-    const authRes = await fetch('/api/admin/auth', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ admin_key: key }),
-    });
-    if (!authRes.ok) return toast('Invalid admin key');
-    return loadOverview();
+    location.href = '/login?next=/admin';
+    return;
   }
   const data = await res.json();
   const st = data.stats;
@@ -201,6 +218,7 @@ async function loadOverview() {
       <td>
         <select class="ws-tier">
           <option value="free" ${w.tier === 'free' ? 'selected' : ''}>free</option>
+          <option value="bronze" ${w.tier === 'bronze' ? 'selected' : ''}>bronze</option>
           <option value="pro" ${w.tier === 'pro' ? 'selected' : ''}>pro</option>
           <option value="enterprise" ${w.tier === 'enterprise' ? 'selected' : ''}>enterprise</option>
         </select>
@@ -248,6 +266,16 @@ async function loadOverview() {
     };
   });
 
+  $('#usersBody').innerHTML = (data.users || []).map(u => `
+    <tr>
+      <td class="mono">${u.id}</td>
+      <td class="mono">${esc(u.email)}</td>
+      <td><span class="pill">${esc(u.role)}</span></td>
+      <td class="mono">${esc(u.workspace_id)}</td>
+      <td class="mono">${esc((u.created_at || '').slice(0, 10))}</td>
+      <td>${u.email === 'admin@mahyrai.local' ? '-' : `<button class="btn bad" onclick="delUser(${u.id})">Delete</button>`}</td>
+    </tr>`).join('');
+
   $('#modelsBody').innerHTML = data.models.map(m => `
     <tr data-m="${esc(m.id)}">
       <td><input type="checkbox" class="m-en" ${m.enabled ? 'checked' : ''}></td>
@@ -257,6 +285,7 @@ async function loadOverview() {
       <td>
         <select class="m-tier">
           <option value="free" ${m.required_tier === 'free' ? 'selected' : ''}>free</option>
+          <option value="bronze" ${m.required_tier === 'bronze' ? 'selected' : ''}>bronze</option>
           <option value="pro" ${m.required_tier === 'pro' ? 'selected' : ''}>pro</option>
           <option value="enterprise" ${m.required_tier === 'enterprise' ? 'selected' : ''}>enterprise</option>
         </select>
@@ -328,6 +357,37 @@ $('#resetPromptBtn').onclick = async () => {
   });
   toast('Reset to default prompt');
   loadOverview();
+};
+
+async function delUser(id) {
+  if (!confirm('Delete this user?')) return;
+  const r = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+  toast(r.ok ? 'User deleted' : 'Failed to delete user');
+  loadOverview();
+}
+
+$('#addUserBtn').onclick = async () => {
+  const email = $('#newUserEmail').value.trim();
+  const password = $('#newUserPw').value;
+  if (!email || password.length < 4) return toast('Email & password (min 4 chars) required');
+  const r = await fetch('/api/admin/users', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      email, password,
+      workspace_id: $('#newUserWs').value.trim() || 'default',
+      role: $('#newUserRole').value,
+    }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return toast(d.detail || 'Failed to add user');
+  $('#newUserEmail').value = ''; $('#newUserPw').value = ''; $('#newUserWs').value = '';
+  toast(`User ${email} created`);
+  loadOverview();
+};
+
+$('#logoutBtn').onclick = async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  location.href = '/login?next=/admin';
 };
 
 $('#refreshBtn').onclick = loadOverview;

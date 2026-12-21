@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-21 23:40 WIB*
+*Last updated: 2026-12-22 00:02 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -37,3 +37,14 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 23:22 | `[UI]` | `feat/chat-run-report-card` | Matched `admin.html` visual tone (teal `--brand`, `Inter` + `JetBrains Mono`, glass header, and synced `mahyrai_theme` light/dark toggle) with the main Mahyra CLI. |
 | 23:28 | `[AI]` | `feat/workspace-auth` | Implemented `CORE-03` Workspace Access Key auth (`MAHYRAI_REQUIRE_AUTH=1`) & Super-User Admin Key guard (`MAHYRAI_ADMIN_KEY`) via `dashboard/auth.py`, request-scoped `resolve_workspace()` ContextVar in `db.py`, middleware + `/api/auth/*` + key rotation in `app.py` / `admin.html`, and `unit_tests/test_auth.py` (`2/2`). |
 | 23:40 | `[UI]` | `feat/workspace-auth` | Added smart 4s live auto-refresh in `dashboard/static/admin.html` (pauses when editing inputs/prompt). |
+| 23:45 | `[AI]` | `feat/real-login` | Added real Email/Password login (`/login`, `dashboard/static/login.html`, `users` & `user_sessions` tables in `db.py`, PBKDF2-SHA256 + `mahyrai_session` HttpOnly cookies in `dashboard/auth.py`, Users & Roles CMS in `admin.html`, and `test_real_user_password_login_and_session` in `unit_tests/test_auth.py`). |
+| 23:47 | `[UI]` | `feat/real-login` | Added standalone Database Viewer page (`/db`, `dashboard/static/db.html`, `GET /api/admin/db`) linked from `/admin` with 4s live refresh & secret redaction. |
+| 23:49 | `[AI]` | `feat/real-login` | Added `bronze` subscription tier (`500k` tokens, `hydrogen-high` + `carbon-*` + `high` effort) across `subscription.py`, `cms.py`, `admin.html`, `index.html`, and `test_bronze_tier_gating_and_limit`. |
+| 23:52 | `[FIX]` | `feat/real-login` | Fixed `/login` redirect loop when a non-superadmin user logs in from `?next=/admin` or `?next=/db` (redirects to `/`). |
+| 23:54 | `[UI]` | `feat/real-login` | Hid `CMS` button and disabled tier-switch click on `/` for non-superadmin users (`index.html`). |
+| 23:56 | `[FIX]` | `feat/real-login` | Fixed dark-mode text color (`--ink` → `--text`) and added scrollable `max-height: 52vh` to `#aiModelList` in `index.html`. |
+
+## 2026-12-22
+| Time (WIB) | Prefix | Commit / Ref | Summary |
+|---|---|---|---|
+| 00:02 | `[AI]` | `feat/real-login` | Updated default tier token quotas to realistic budgets (`Free: 250k`, `Bronze: 2M`, `Pro: 10M`, `Enterprise: 50M`) across `db.py`, `subscription.py`, `cms.py`, `admin.html`, and `test_subscription.py`. |

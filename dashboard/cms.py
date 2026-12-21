@@ -10,9 +10,9 @@ from dashboard import auth
 DEFAULT_CMS_MODELS = [
     ("gemini-4-hydrogen-low", "Gemini 4 Hydrogen (Low)", "Light, fast, token-saving", "free", 1, 10),
     ("gemini-4-hydrogen-medium", "Gemini 4 Hydrogen (Medium)", "Balanced for coding & debugging", "free", 1, 20),
-    ("gemini-4-hydrogen-high", "Gemini 4 Hydrogen (High)", "High effort Gemini Hydrogen", "pro", 1, 25),
-    ("gemini-4-carbon-low", "Gemini 4 Carbon (Low)", "Fast & light", "pro", 1, 30),
-    ("gemini-4-carbon-medium", "Gemini 4 Carbon (Medium)", "Balanced Carbon", "pro", 1, 35),
+    ("gemini-4-hydrogen-high", "Gemini 4 Hydrogen (High)", "High effort Gemini Hydrogen", "bronze", 1, 25),
+    ("gemini-4-carbon-low", "Gemini 4 Carbon (Low)", "Fast & light", "bronze", 1, 30),
+    ("gemini-4-carbon-medium", "Gemini 4 Carbon (Medium)", "Balanced Carbon", "bronze", 1, 35),
     ("gemini-4-neon-low", "Gemini 4 Neon (Low)", "Deeper reasoning", "pro", 1, 40),
     ("gemini-4-neon-medium", "Gemini 4 Neon (Medium)", "Deep reasoning medium", "pro", 1, 45),
     ("claude-sonnet-5-5-low", "Claude Sonnet 5.5 (Low)", "Fast Sonnet model", "pro", 1, 50),
@@ -91,7 +91,7 @@ def update_model(
             updates.append("description = ?")
             params.append(description.strip())
         if required_tier is not None:
-            if required_tier not in ("free", "pro", "enterprise"):
+            if required_tier not in ("free", "bronze", "pro", "enterprise"):
                 raise ValueError(f"Invalid tier: {required_tier}")
             updates.append("required_tier = ?")
             params.append(required_tier)
@@ -192,7 +192,7 @@ def upsert_workspace(
     if not clean_id:
         raise ValueError("Workspace ID is required")
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    default_limits = {"free": 100_000, "pro": 2_000_000, "enterprise": 20_000_000}
+    default_limits = {"free": 250_000, "bronze": 2_000_000, "pro": 10_000_000, "enterprise": 50_000_000}
     if tier is not None and tier not in default_limits:
         raise ValueError(f"Invalid tier: {tier}")
 

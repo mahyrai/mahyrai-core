@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 23:40 WIB*
+*Last updated: 2026-12-22 00:02 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/test_ai_harness.py` (7/7 passed) + `unit_tests/test_subscription.py` (3/3 passed) + `unit_tests/test_cms.py` (2/2 passed) + `unit_tests/test_auth.py` (2/2 passed) + `tests/test_dummy_db.py` (6/6 passed).
+- **Test Baseline:** `unit_tests/test_ai_harness.py` (7/7 passed) + `unit_tests/test_subscription.py` (4/4 passed) + `unit_tests/test_cms.py` (2/2 passed) + `unit_tests/test_auth.py` (3/3 passed) + `tests/test_dummy_db.py` (6/6 passed).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -34,3 +34,9 @@
 | 23:22 | `[UI]` | Unified `admin.html` theme/tone (`#0f7a6b` / `#10b095` teal, `Inter` + `JetBrains Mono`, synced `mahyrai_theme` light/dark toggle) with `index.html`. |
 | 23:28 | `[AI]` | Implemented `CORE-03` Workspace Access Key auth & `MAHYRAI_ADMIN_KEY` guard (`dashboard/auth.py`, `db.py` ContextVar, `app.py`, `admin.html`, `index.html`, `unit_tests/test_auth.py` 2/2). |
 | 23:40 | `[UI]` | Added smart 4s live auto-refresh in `admin.html` (skips refresh while focused in any input/select/textarea). |
+| 23:45 | `[AI]` | Added real `/login` page (`login.html`), PBKDF2-SHA256 `users` & `user_sessions` tables, `mahyrai_session` cookies, and Users & Roles CRUD in `/admin` (`unit_tests/test_auth.py` 3/3). |
+| 23:47 | `[UI]` | Added standalone Database Viewer page (`/db`, `dashboard/static/db.html`, `GET /api/admin/db`) linked from `/admin`. |
+| 23:49 | `[AI]` | Added `bronze` tier (`500k` tokens, `hydrogen-high`, `carbon-*`, `high` effort) in `subscription.py`, `cms.py`, `admin.html`, `index.html` (`test_subscription.py` 4/4). |
+| 23:54 | `[UI]` | Hid `CMS` button & tier-switch click on `/` for non-superadmin users (`index.html`). |
+| 23:56 | `[FIX]` | Fixed dark-mode `.aimodel-item` text color (`--ink` → `--text`) and added scrollable `max-height: 52vh` on `#aiModelList`. |
+| 00:02 | `[AI]` | Updated default tier token quotas (`Free: 250k`, `Bronze: 2M`, `Pro: 10M`, `Enterprise: 50M`). |

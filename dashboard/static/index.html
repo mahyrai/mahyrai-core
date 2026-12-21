@@ -421,17 +421,18 @@
   .aimodel-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase;
     letter-spacing: .07em; color: var(--faint); padding: 4px 10px 8px; }
   .aimodel-item { display: block; width: 100%; text-align: left; background: none;
-    border: none; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+    border: none; border-radius: 8px; padding: 8px 10px; cursor: pointer; color: var(--text); }
   .aimodel-item:hover { background: var(--surface-2); }
   .aimodel-item.sel { background: var(--accent-soft); }
   .aimodel-item .t { display: flex; align-items: center; gap: 8px; font-size: 13px;
-    font-weight: 700; color: var(--ink); }
+    font-weight: 700; color: var(--text); }
   .aimodel-item .t .chk { margin-left: auto; color: var(--brand); visibility: hidden; }
   .aimodel-item.sel .t .chk { visibility: visible; }
   .aimodel-item .d { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  #aiModelList { max-height: 52vh; overflow-y: auto; }
   .aimodel-effort { display: flex; align-items: center; justify-content: space-between;
     padding: 10px 10px 2px; border-top: 1px solid var(--border); margin-top: 8px;
-    font-size: 13px; color: var(--ink); }
+    font-size: 13px; color: var(--text); }
   .aimodel-effort .switch { position: relative; width: 40px; height: 22px; border-radius: 99px;
     border: none; background: var(--border); cursor: pointer; transition: background .15s; }
   .aimodel-effort .switch::after { content: ''; position: absolute; top: 3px; left: 3px;
@@ -527,7 +528,8 @@
       <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
     </div>
     <span class="copyright">© 2026 mahyrAI</span>
-    <a href="/admin" class="btn ghost" style="height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:10px" title="Super-User CMS">CMS</a>
+    <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:10px" title="Super-User CMS">CMS</a>
+    <button type="button" class="btn ghost" id="logoutBtn" style="display:none;height:28px;padding:0 10px;font-size:11.5px;margin-left:6px" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
   </div>
 </header>
@@ -1467,7 +1469,7 @@ let aiLastTool = null;  // bubble tool terakhir — tool_result berikutnya menem
 const AI_MODEL_OPTS = [
   { v: 'gemini-4-hydrogen-low', t: 'Gemini 4 Hydrogen (Low)', d: '⚡ Light, fast, token-saving (Free+)', req: 'free' },
   { v: 'gemini-4-hydrogen-medium', t: 'Gemini 4 Hydrogen (Medium)', d: '⚖️ Balanced for coding & debugging (Free+)', req: 'free' },
-  { v: 'gemini-4-carbon-low', t: 'Gemini 4 Carbon (Low)', d: '⚡ Fast & light (Pro+)', req: 'pro' },
+  { v: 'gemini-4-carbon-low', t: 'Gemini 4 Carbon (Low)', d: '⚡ Fast & light (Bronze+)', req: 'bronze' },
   { v: 'gemini-4-neon-low', t: 'Gemini 4 Neon (Low)', d: '🧠 Deeper reasoning (Pro+)', req: 'pro' },
   { v: '', t: 'Default', d: 'Default Mahyra CLI model (Free+)', req: 'free' },
   { v: 'claude-sonnet-5-5-low', t: 'Claude Sonnet 5.5 (Low)', d: 'Fast Sonnet model (Pro+)', req: 'pro' },
@@ -1478,18 +1480,21 @@ let aiModelSel = 'gemini-4-hydrogen-low';   // default ringan & hemat kuota Clau
 let aiEffort = 'low';       // default low — user bisa naikkan ke High utk tugas kompleks
 let aiSub = { tier: 'free', label: 'Free', tokens_used: 0, tokens_limit: 100000, allowed_models: [], allowed_efforts: ['low', 'medium'] };
 
+let aiMe = { auth_required: false, user: null, admin_authorized: false };
 async function loadSubscription() {
   try {
+    const me = await (await fetch('/api/auth/me')).json().catch(() => ({}));
+    aiMe = me;
+    const lb = $('#logoutBtn');
+    if (lb) lb.style.display = me.authenticated ? 'inline-flex' : 'none';
+    const cl = $('#cmsLink');
+    if (cl) {
+      const isSuper = (me.user && me.user.role === 'superadmin') || (!me.auth_required && me.admin_authorized);
+      cl.style.display = isSuper ? 'inline-flex' : 'none';
+    }
     const r = await fetch('/api/subscription');
     if (r.status === 401) {
-      const key = prompt('Workspace Access Key required (get it from /admin):');
-      if (!key) return;
-      const lr = await fetch('/api/auth/login', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ access_key: key }),
-      });
-      if (!lr.ok) return toast('Invalid workspace access key');
-      location.reload();
+      location.href = '/login?next=/';
       return;
     }
     if (!r.ok) return;
@@ -1502,7 +1507,9 @@ async function loadSubscription() {
 }
 
 $('#aiTierBadge').onclick = async () => {
-  const order = ['free', 'pro', 'enterprise'];
+  const isSuper = (aiMe.user && aiMe.user.role === 'superadmin') || (!aiMe.auth_required && aiMe.admin_authorized);
+  if (!isSuper) return toast(`Current tier: ${aiSub.label}`);
+  const order = ['free', 'bronze', 'pro', 'enterprise'];
   const next = order[(order.indexOf(aiSub.tier) + 1) % order.length];
   const r = await fetch('/api/subscription', {
     method: 'PUT',
@@ -2347,6 +2354,10 @@ document.getElementById('scnStatusFilter').onchange = () =>
   loadScenarios(document.getElementById('scnModuleFilter').value, document.getElementById('scnStatusFilter').value);
 
 document.body.classList.add('tab-ai-active');
+$('#logoutBtn').onclick = async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  location.href = '/login?next=/';
+};
 loadSubscription();
 loadAiSessions();
 loadAxisTests();
