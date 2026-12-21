@@ -994,7 +994,7 @@ function ensureDynamicProductTab(mod) {
     rows: [], visible: [], open: new Set(),
     bodyId: `#${key}Body`, searchId: `#${key}Search`, searchWrapId: `#${key}SearchWrap`,
     searchBtnId: `#${key}SearchBtn`, shownId: `#${key}Shown`,
-    filter: s => (s.module || '') === mod && s.pytest_path,
+    filter: s => (s.module || '') === mod,
   };
   bindSuiteSearch(key);
   return key;
