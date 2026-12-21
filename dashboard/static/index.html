@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>mahyrAI</title>
+<link rel="icon" type="image/png" href="/static/favicon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Tema mengikuti runner.html (light, teal accent) */
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --surface-2: #f3f3f0;
+    --border: #e6e6e2;
+    --text: #131316;
+    --muted: #646468;
+    --faint: #98989c;
+    --brand: #0f7a6b;
+    --accent: #10b095;
+    --accent-soft: #ebf7f5;
+    --pink: #E6007E;
+    --ok: #1a7e4c;
+    --ok-soft: #ecf6f0;
+    --bad: #e02444;
+    --bad-soft: rgba(224,36,68,.10);
+    --warn: #b87a14;
+    --warn-soft: #fdf5e6;
+    --mono: 'JetBrains Mono', ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --pad: 24px;
+    --maxw: 100%;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1f242e;
+    --border: #2a303d;
+    --text: #eef1f6;
+    --muted: #98a2b3;
+    --faint: #667085;
+    --brand: #10b095;
+    --accent: #34d0c3;
+    --accent-soft: rgba(16, 176, 149, 0.14);
+    --ok: #3ecf8e;
+    --ok-soft: rgba(62, 207, 142, 0.14);
+    --bad: #ff6b81;
+    --bad-soft: rgba(224, 36, 68, 0.16);
+    --warn: #f5b942;
+    --warn-soft: rgba(245, 185, 66, 0.14);
+  }
+  [data-theme="dark"] header { background: rgba(23, 26, 33, .92); }
+  .theme-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--brand);
+    border-radius: 8px; padding: 5px 8px; font-size: 13px; cursor: pointer; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .theme-btn svg { width: 16px; height: 16px; display: block; }
+  .theme-btn:hover { border-color: var(--brand); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.6 'Inter', system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ===== Header — glass nav ala runner ===== */
+  header { flex: none; background: rgba(246,246,244,.85); backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);
+    color: var(--text); position: relative; }
+  .header-in { max-width: var(--maxw); margin: 0 auto; padding: 12px var(--pad);
+    display: flex; align-items: center; gap: 8px; position: relative; z-index: 1; }
+  /* logo-mark.png = logo.png yang sudah di-trim (361x226, aspect 1.597, tinta hampir
+     memenuhi kanvas). Tinggi 30px = blok title (h1+tagline); width auto biar proporsional. */
+  .logo { height: 30px; width: auto; flex: none; }
+  .title { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 750; letter-spacing: .01em; }
+  .tagline { color: var(--muted); font-size: 10px; letter-spacing: .02em; white-space: nowrap; }
+  .copyright { margin-left: auto; font-size: 11px; color: var(--faint); white-space: nowrap; }
+  .spacer { margin-left: auto; }
+  select { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 12.5px; font-family: inherit; }
+  select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 16px;
+    border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    border: none; background: var(--brand); color: #fff; transition: filter .15s; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: var(--surface); color: var(--brand);
+    border: 1px solid var(--border); font-weight: 500; }
+
+  /* ===== Nav ===== */
+  nav { flex: none; max-width: var(--maxw); margin: 0 auto; width: 100%;
+    padding: 8px var(--pad) 0; display: flex; align-items: center; gap: 16px; }
+  .nav-tabs { display: flex; gap: 2px; flex: none; }
+  .axis-act-head { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; width: 100%; }
+  .axis-sbtn { border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer;
+    padding: 3px 5px; border-radius: 6px; display: inline-flex; align-items: center; line-height: 1; }
+  .axis-sbtn:hover, .axis-sbtn.on { color: var(--brand); border-color: var(--border); background: var(--surface); }
+  .axis-table tr.sec-sep td { background: rgba(148,163,184,.08); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  .suite-pill { display: inline-block; margin-left: 8px; padding: 1px 7px; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; border-radius: 999px; background: rgba(5,150,105,.12); color: #059669; vertical-align: middle; }
+  .axis-act-head > span[id$="SearchWrap"] { display: none; position: absolute; right: 100%; top: 50%; transform: translateY(-50%);
+    margin-right: 6px; z-index: 5; align-items: center; }
+  .axis-act-head > span[id$="SearchWrap"].open { display: inline-flex; }
+  .axis-act-head input[type="search"] { width: 210px; padding: 4px 9px; font-size: 12px; border: 1px solid var(--border);
+    border-radius: 7px; background: var(--surface); color: var(--text); font-family: inherit;
+    text-transform: none; letter-spacing: 0; font-weight: 400; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .axis-act-head input[type="search"]:focus { outline: none; border-color: var(--brand); }
+  nav button { border: none; background: none; padding: 7px 14px;
+    font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent; }
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--brand); border-bottom-color: var(--brand); }
+
+  .layout { flex: 1; min-height: 0; max-width: var(--maxw); margin: 0 auto;
+    width: 100%; padding: 14px var(--pad) var(--pad); display: flex; }
+  .tab { display: none; flex: 1; min-height: 0; }
+  .tab.active { display: flex; }
+
+  .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  /* tab AI: sidebar sesi sempit kiri, chat luas (kaya layout Gemini) */
+  #tab-ai .grid { grid-template-columns: 250px minmax(0, 1fr); }
+  @media (max-width: 880px) { #tab-ai .grid { grid-template-columns: 1fr; } }
+  /* sidebar riwayat sesi bisa di-hide (chat jadi selayar) */
+  #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
+  #tab-ai .grid.side-hidden > .card:first-child { display: none; }
+  #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
+  .side-toggle { flex: none; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
+    cursor: pointer; color: var(--brand); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
+  /* baris tool & thinking = bubble kecil ber-background, bukan teks telanjang */
+  .chat .tool details, .chat .think details { background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
+  .chat .think details summary { padding: 0; }
+  .chat .tool .tool-body, .chat .tool .tool-res { background: var(--surface);
+    border: 1px solid var(--border); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .card-head { flex: none; display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--border); gap: 8px; }
+  .card-head h2 { font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--faint); margin: 0; }
+  .card-head .hint { font-size: 12px; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+
+  .list { flex: 1; min-height: 0; overflow: auto; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    font-family: inherit; font-size: 13px;
+    color: var(--text); border-bottom: 1px solid var(--border); cursor: default; }
+  .item:last-child { border-bottom: none; }
+  .item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item.clickable { cursor: pointer; }
+  .item.clickable:hover { background: var(--accent-soft); }
+  .item.selected { background: var(--accent-soft); color: var(--brand); }
+  .item .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+  .item .dot.on { background: var(--brand); box-shadow: 0 0 6px rgba(15,122,107,.45); }
+  .item .dot.run { background: var(--warn); box-shadow: 0 0 6px rgba(210,153,34,.4); }
+  .item .dot.ok { background: var(--ok); box-shadow: none; }
+  .item .dot.bad { background: var(--bad); box-shadow: none; }
+  .item .sub { color: var(--faint); font-size: 11px; white-space: nowrap; flex: none; }
+  .item .res { font-family: var(--mono); font-size: 11px; font-weight: 700; flex: none; }
+  .item .res.pass { color: var(--ok); } .item .res.fail { color: var(--bad); }
+  .item .res.skip { color: var(--warn); }
+  .item .runone { flex: none; width: 26px; height: 26px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--brand); font-size: 11px; cursor: pointer; line-height: 1; }
+  .item .runone:hover { border-color: var(--brand); background: var(--accent-soft); }
+  .item .tclog { display: none; padding: 7px 16px 12px 36px; margin: 0; }
+  .item.open { background: var(--accent-soft); }
+  .item.open .tclog { display: block; }
+  .tclog pre { margin: 0; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 11px;
+    line-height: 1.5; color: var(--text); max-height: 300px; overflow: auto;
+    white-space: pre-wrap; word-break: break-word; }
+  .tclog .pass { color: var(--ok); } .tclog .fail { color: var(--bad); } .tclog .dim { color: var(--faint); }
+
+  /* ===== Axis tab — tabel ala scenario bank ===== */
+  .axis-col { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+  .axis-toolbar { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .axis-toolbar input[type="search"] { width: 260px; max-width: 100%; height: 34px;
+    padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; }
+  .axis-toolbar input[type="search"]:focus { outline: 2px solid var(--accent-soft); border-color: var(--brand); }
+  .axis-toolbar select { height: 34px; padding: 0 8px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12.5px; }
+  .axis-runstatus { font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+    margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .axis-counters { margin-left: auto; display: flex; gap: 22px; text-align: right; }
+  .axis-counters .num { display: block; font-size: 18px; font-weight: 750; color: var(--brand); line-height: 1.15; }
+  .axis-counters .lbl { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+  .axis-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .axis-tablecard { flex: 1; min-height: 0; }
+  .axis-tablescroll { flex: 1; min-height: 0; overflow: auto; }
+  table.axis-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .axis-table th { text-align: left; padding: 9px 12px; font-size: 10.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em; color: var(--faint); white-space: nowrap;
+    background: var(--surface-2); position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--border); }
+  .axis-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .axis-table tbody tr:last-child td { border-bottom: none; }
+  .axis-table tbody tr:hover { background: var(--accent-soft); }
+  .axis-table tr.sel td { background: var(--accent-soft); }
+  .axis-table td.id { font-family: var(--mono); font-size: 11.5px; color: var(--brand); white-space: nowrap; }
+  .axis-table th.col-chk, .axis-table td.col-chk { width: 34px; text-align: center; padding-left: 6px; padding-right: 6px; }
+  .axis-table th.col-act, .axis-table td.col-act { width: 84px; text-align: right; }
+  .axis-table td.status { width: 56px; text-align: center; }
+  .axis-table td.nm { vertical-align: middle; white-space: normal; min-width: 210px; max-width: 300px; }
+  .axis-table .sctitle { font-weight: 700; text-transform: uppercase; letter-spacing: .02em; line-height: 1.35; }
+  .axis-table td.st, .axis-table td.ex { vertical-align: top; line-height: 1.45; min-width: 150px; }
+  .axis-table td.sd { vertical-align: top; width: 360px; }
+  .fieldlist { display: flex; flex-direction: column; gap: 6px; }
+  .axis-table td.sd input, .sc-detail input.vfield { width: 100%; height: 30px; padding: 0 10px; font: inherit;
+    font-size: 12px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface); color: var(--text); }
+  .axis-table td.sd input:focus, .sc-detail input.vfield:focus { outline: 2px solid var(--accent-soft); border-color: var(--brand); }
+  .axis-table td.sd input::placeholder, .sc-detail input.vfield::placeholder { color: var(--faint); font-size: 11.5px; }
+  .axis-table td.sd .vcheck input, .sc-detail .vcheck input { width: 14px; height: 14px; padding: 0; margin: 0;
+    accent-color: var(--brand); }
+  .vchecks { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px 12px; }
+  .vcheck { display: flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer;
+    white-space: nowrap; }
+  .vcheck.fixed { color: var(--faint); cursor: default; }
+  .exp-arrow { width: 24px; height: 24px; padding: 0; border: 1px solid var(--border);
+    border-radius: 6px; background: var(--surface-2); color: var(--brand);
+    font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
+  .exp-arrow:hover { border-color: var(--brand); background: var(--accent-soft); }
+  tr.sc-sum { cursor: pointer; }
+  tr.sc-sum:hover td { background: var(--surface-2); }
+  tr.sc-sum.open td { background: var(--accent-soft); }
+  tr.sc-detail td { background: var(--surface-2); padding: 12px 16px 14px 44px; border-bottom: 1px solid var(--border); }
+  tr.sc-sub { cursor: pointer; background: var(--surface); }
+  tr.sc-sub td { padding-left: 44px; font-size: 12px; }
+  tr.sc-sub:hover td { background: var(--surface-2); }
+  tr.sc-sub.open td { background: var(--accent-soft); }
+  tr.sc-sub-detail td { padding-left: 64px; }
+  tr.sc-suite td { background: var(--surface-2); }
+  tr.sc-suite.open td { background: var(--accent-soft); }
+  .suite-code { display: inline-block; margin-left: 8px; font-size: 10px; color: var(--faint); font-family: var(--mono); vertical-align: middle; }
+  .tc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+  .sc-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .sc-detail-grid { grid-template-columns: 1fr; } }
+  .sc-detail-col h4 { margin: 0 0 6px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .axis-table th.col-num, .axis-table td.col-num { width: 38px; text-align: right;
+    color: var(--faint); font-family: var(--mono); font-size: 11px; padding-right: 4px; }
+  .axis-table th.col-steps, .axis-table td.col-steps { width: 360px; vertical-align: top; }
+  .axis-table th.col-exp, .axis-table td.col-exp { width: 300px; vertical-align: top; }
+  .pop { margin: 0; padding: 10px 14px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--surface-2); min-height: 44px; }
+  .poplist { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .poplist li { font-size: 12px; line-height: 1.45; color: var(--text); }
+  .dim { color: var(--faint); }
+  .dot { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center;
+    font-size: 9px; vertical-align: middle; }
+  .dot.none { border: 1px solid var(--faint); background: transparent; }
+  .dot.passed { background: var(--ok); color: #fff; }
+  .dot.failed { background: var(--bad); color: #fff; font-weight: 700; }
+  .dot.skipped { background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+  .dot.running { background: var(--warn-soft); color: var(--warn); animation: pulse .9s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .4; } }
+  .rowrun { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--brand); font-size: 11px; cursor: pointer; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .rowrun:hover { border-color: var(--brand); background: var(--accent-soft); }
+  .rowrun.ios { color: var(--text); }
+  .rowrun:disabled { opacity: .4; cursor: not-allowed; }
+  .act-btns { display: inline-grid; grid-template-columns: 26px 26px; gap: 6px; align-items: center; justify-content: end; }
+  .rowrun-slot { width: 26px; height: 26px; display: inline-block; }
+  .axis-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+    border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
+  .axis-foot .btn { background: var(--brand); color: #fff; }
+  .axis-foot .btn:hover { filter: brightness(1.1); }
+  .console-wrap { flex: none; height: 300px; display: flex; flex-direction: column; min-height: 0; }
+  .console-wrap .axis-card-head { flex: none; padding: 10px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px; }
+  .axis-card-head h2 { font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--faint); margin: 0; }
+  .console-tabs { flex: none; display: flex; border-bottom: 1px solid var(--border); }
+  .console-tabs button { border: none; background: none; padding: 8px 14px; font-size: 12px;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+  .console-tabs button.active { color: var(--text); border-bottom-color: var(--brand); font-weight: 600; }
+  .console-body { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
+  .console-pane { display: none; padding: 12px 14px; }
+  .console-pane.active { display: block; }
+  .console-pane pre { margin: 0; font-family: var(--mono); font-size: 11px; line-height: 1.5;
+    color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .console-pane .pass { color: var(--ok); } .console-pane .fail { color: var(--bad); } .console-pane .dim { color: var(--faint); }
+
+  /* ===== Log ===== */
+  .term { flex: 1; min-height: 0; margin: 12px 16px 16px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.55; color: var(--text);
+    white-space: normal; word-break: break-word; overflow: auto; }
+  .term .pass { color: var(--ok); } .term .fail { color: var(--bad); } .term .dim { color: var(--faint); }
+
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; }
+  .badge.passed { background: var(--ok-soft); color: var(--ok); }
+  .badge.failed, .badge.error { background: var(--bad-soft); color: var(--bad); }
+  .badge.running { background: var(--warn-soft); color: var(--warn); }
+  .badge.cut { background: var(--bad-soft); color: var(--bad); }
+  .badge.high { background: var(--bad-soft); color: var(--bad); }
+  .badge.low { background: var(--ok-soft); color: var(--ok); }
+  .badge.normal, .badge.draft, .badge.skipped { background: var(--warn-soft); color: var(--warn); }
+  .mono { font-family: var(--mono); font-size: 11.5px; }
+
+  /* ===== AI chat ===== */
+  .chat { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 8px; }
+  .chat .msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; font-size: 13px;
+    line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .chat .msg.user { align-self: flex-end; background: var(--accent-soft); color: var(--brand); }
+  /* jawaban AI selebar area chat (justify sampai ujung) — minta user */
+  .chat .msg.ai { align-self: stretch; max-width: none; background: var(--surface-2);
+    border: 1px solid var(--border); }
+  .chat .sys-init { display: none; }
+  .chat .tool { align-self: stretch; }
+  .chat .tool details summary { cursor: pointer; list-style: none;
+    font-size: 12px; color: var(--muted); user-select: none; padding: 1px 0; }
+  .chat .tool details summary::-webkit-details-marker { display: none; }
+  .chat .tool details summary::before { content: '▸ '; }
+  .chat .tool details[open] summary::before { content: '▾ '; }
+  .chat .tool .tname { color: var(--brand); font-weight: 700; }
+  .chat .tool .thint { color: var(--sub); font-weight: 400; }
+  .chat .tool .tstat { font-size: 11.5px; font-weight: 600; margin-left: 4px; }
+  .chat .tool .tstat.ok { color: var(--ok); }
+  .chat .tool .tstat.err { color: var(--err); }
+  .chat .tool .tool-body, .chat .tool .tool-res { margin: 4px 0 2px; font-family: var(--mono);
+    font-size: 12px; color: var(--muted); white-space: pre-wrap; word-break: break-word;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; max-height: 40vh; overflow: auto; line-height: 1.5; }
+  .chat .tool .tool-res { color: var(--faint); border-style: dashed; }
+  .chat .tool .tool-body:empty, .chat .tool .tool-res:empty { display: none; }
+  .chat .sys { align-self: center; font-size: 11px; color: var(--faint); text-align: center; font-style: normal; }
+  .chat .sys.ok { color: var(--ok); font-style: italic; align-self: flex-start; text-align: left; }
+  .chat .sys.err { color: var(--bad); font-style: italic; align-self: flex-start; text-align: left; }
+  /* spinner loading: rata kiri seperti bubble AI, font sebesar output */
+  .chat .sys.load { align-self: flex-start; font-size: 13px; color: var(--sub);
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px;
+    border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--border); }
+  .ai-dots { display: inline-flex; gap: 3px; }
+  .ai-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--brand);
+    animation: aiPulse 1.1s ease-in-out infinite; }
+  .ai-dots span:nth-child(2) { animation-delay: .18s; }
+  .ai-dots span:nth-child(3) { animation-delay: .36s; }
+  @keyframes aiPulse { 0%, 80%, 100% { opacity: .25; transform: scale(.85); } 40% { opacity: 1; transform: scale(1.15); } }
+  .chat .msg.ai code { background: var(--accent-soft); color: var(--brand);
+    padding: 1px 5px; border-radius: 4px; font-family: var(--mono); font-size: 11.5px; }
+  .chat .msg.ai pre { background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 12px;
+    border-radius: 8px; overflow-x: auto; font-family: var(--mono); font-size: 11.5px;
+    line-height: 1.5; margin: 6px 0 2px; white-space: pre; }
+  .chat .msg.ai pre code { background: none; color: inherit; padding: 0; }
+  .chat .msg.ai b { font-weight: 700; }
+  .chat .think { align-self: stretch; }
+  .chat .think details summary { cursor: pointer; list-style: none; font-size: 12px;
+    color: var(--sub); user-select: none; padding: 1px 0; }
+  .chat .think details summary::-webkit-details-marker { display: none; }
+  .chat .think details summary::before { content: '▸ '; font-style: normal; }
+  .chat .think details[open] summary::before { content: '▾ '; }
+  .chat .think .think-body { margin: 4px 0 2px; font-size: 13px; color: var(--faint);
+    font-style: italic; border-left: 3px solid var(--border); padding: 4px 10px;
+    white-space: pre-wrap; word-break: break-word; line-height: 1.5;
+    max-height: 40vh; overflow: auto; }
+  .aikebab { flex: none; width: 24px; height: 24px; border: none; border-radius: 6px;
+    background: none; color: var(--faint); font-size: 17px; cursor: pointer;
+    opacity: .5; line-height: 1; padding: 0 0 6px; }
+  .aikebab:hover { opacity: 1; background: var(--surface-2); color: var(--text); }
+  .aimenu { position: fixed; z-index: 60; min-width: 118px; padding: 4px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+  .aimenu button { display: block; width: 100%; padding: 7px 10px; border: none;
+    border-radius: 6px; background: none; text-align: left; font-size: 12.5px;
+    color: var(--text); cursor: pointer; }
+  .aimenu button:hover { background: var(--surface-2); }
+  .aimenu button.del { color: var(--bad); font-weight: 600; }
+  .aimenu button.del:hover { background: var(--bad-soft); }
+
+  /* lampiran */
+  #aiMediaBar { display: none; flex: none; padding: 8px 14px 0; gap: 8px; flex-wrap: wrap; }
+  #aiMediaBar.has { display: flex; }
+  .aiatt { position: relative; }
+  .aiatt img { height: 48px; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .aiatt .filechip { display: flex; align-items: center; height: 48px; padding: 0 12px;
+    border: 1px solid var(--border); border-radius: 8px; font-size: 11.5px;
+    color: var(--muted); background: var(--surface-2); }
+  .aiatt .x { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px;
+    border-radius: 50%; border: none; background: var(--bad); color: #fff;
+    font-size: 10px; font-weight: 700; cursor: pointer; line-height: 1; }
+  .msg .atts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;
+    justify-content: center; }
+  .msg .atts img { max-height: 160px; max-width: 100%; border-radius: 8px;
+    border: 1px solid var(--border); cursor: pointer; object-fit: contain; }
+  .msg .atts .doc { font-size: 11.5px; color: var(--brand); text-decoration: none;
+    border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px;
+    background: var(--surface); }
+  /* sideload APK list */
+  .apk-list { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;
+    overflow: auto; }
+  .apk-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+  .apk-row .nm { font-family: var(--mono); font-size: 12px; flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .apk-row .sz { font-size: 11px; color: var(--muted); flex: none; }
+  .apk-row button { flex: none; }
+  .apk-empty { padding: 16px; color: var(--faint); font-size: 12px; }
+
+  /* model picker popover — skeleton ala Claude Code, tema terang */
+  .aimodel-wrap { position: relative; flex: none; }
+  .aimodel-btn { height: 42px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  .aimodel-btn:hover { border-color: var(--brand); }
+  .aimodel-caret { color: var(--faint); font-size: 10px; }
+  .aimodel-pop { position: absolute; bottom: calc(100% + 8px); right: 0; width: 320px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.16); padding: 10px 8px; z-index: 50; }
+  .aimodel-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--faint); padding: 4px 10px 8px; }
+  .aimodel-item { display: block; width: 100%; text-align: left; background: none;
+    border: none; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+  .aimodel-item:hover { background: var(--surface-2); }
+  .aimodel-item.sel { background: var(--accent-soft); }
+  .aimodel-item .t { display: flex; align-items: center; gap: 8px; font-size: 13px;
+    font-weight: 700; color: var(--ink); }
+  .aimodel-item .t .chk { margin-left: auto; color: var(--brand); visibility: hidden; }
+  .aimodel-item.sel .t .chk { visibility: visible; }
+  .aimodel-item .d { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .aimodel-effort { display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 10px 2px; border-top: 1px solid var(--border); margin-top: 8px;
+    font-size: 13px; color: var(--ink); }
+  .aimodel-effort .switch { position: relative; width: 40px; height: 22px; border-radius: 99px;
+    border: none; background: var(--border); cursor: pointer; transition: background .15s; }
+  .aimodel-effort .switch::after { content: ''; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .aimodel-effort .switch.on { background: var(--brand); }
+  .aimodel-effort .switch.on::after { left: 21px; }
+
+  .composer { flex: none; display: flex; gap: 8px; padding: 10px 14px;
+    border-top: 1px solid var(--border); align-items: flex-end; }
+  .composer textarea { flex: 1; resize: none; height: 42px; max-height: 120px;
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font: inherit; font-size: 13px; background: var(--surface-2); color: var(--text); }
+  .composer .btn { background: var(--brand); color: #fff; height: 42px; }
+  .composer .btn:hover { filter: brightness(1.1); }
+
+  textarea#capsEditor { flex: 1; min-height: 0; width: 100%; margin: 12px 16px 16px;
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); color: var(--text);
+    resize: none; line-height: 1.6; }
+
+  /* ===== Mobile ===== */
+  @media (max-width: 768px) {
+    .composer { flex-wrap: wrap; position: relative; }
+    .composer textarea { order: -1; flex: 1 1 100%; min-width: 0; height: 64px; }
+    .composer .aimodel-wrap { flex: 1 1 0; min-width: 0; position: static; }
+    .composer .aimodel-btn { width: 100%; }
+    .composer #aiSend, .composer #aiStop { white-space: nowrap; flex: none; }
+    :root { --pad: 12px; }
+    html, body { height: auto; min-height: 100%; }
+    body { overflow: auto; display: block; }
+    header { padding: 10px var(--pad); }
+    .header-in { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 14px; row-gap: 1px; }
+    .tagline { white-space: normal; font-size: 11px; }
+    .copyright { grid-column: 2; grid-row: 2; margin-left: 0; font-size: 10px; }
+    .theme-btn { grid-column: 3; grid-row: 1; margin-left: 0 !important; }
+    .card-head { padding: 10px 12px; }
+    .card-head .btn { min-height: 28px; }
+    nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; overflow-x: hidden; padding-bottom: 8px; }
+    .nav-tabs { display: flex; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    nav button { flex: none; text-align: center; white-space: nowrap; padding: 10px 10px; font-size: 13px; }
+    .axis-table td.nm { min-width: 0; max-width: none; }
+    tr.sc-sub td { padding-left: 18px; }
+    tr.sc-detail td, tr.sc-sub-detail td { padding: 10px 12px; }
+    .layout { display: block; min-height: 0; }
+    .tab.active { display: block; }
+    .grid, #tab-ai .grid { display: grid; grid-template-columns: 1fr !important; }
+    .grid > *, .axis-col { max-height: none; min-height: 0; }
+    /* Tab AI, AXISnet, MyXL, Tasks & Journey di mobile: fit 1 layar penuh (100dvh), konten scroll di dalam card/iframe */
+    body.tab-ai-active, body.tab-axis-active, body.tab-myxl-active, body.tab-tasks-active, body.tab-journey-active { height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    body.tab-ai-active > header, body.tab-ai-active > nav,
+    body.tab-axis-active > header, body.tab-axis-active > nav,
+    body.tab-myxl-active > header, body.tab-myxl-active > nav,
+    body.tab-tasks-active > header, body.tab-tasks-active > nav,
+    body.tab-journey-active > header, body.tab-journey-active > nav { flex: none; }
+    body.tab-ai-active .layout, body.tab-axis-active .layout, body.tab-myxl-active .layout,
+    body.tab-tasks-active .layout, body.tab-journey-active .layout { flex: 1; min-height: 0; display: flex; flex-direction: column;
+      padding: 10px var(--pad) max(10px, env(safe-area-inset-bottom)); }
+    #tab-ai.active, #tab-axis.active, #tab-myxl.active, #tab-tasks.active, #tab-journey.active { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #tab-axis .axis-col, #tab-myxl .axis-col { flex: 1; min-height: 0; }
+    #tab-axis .axis-tablecard, #tab-myxl .axis-tablecard { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    #tab-axis .axis-tablescroll, #tab-myxl .axis-tablescroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    #tab-ai .grid { flex: 1; min-height: 0; display: flex !important; flex-direction: column; gap: 10px; }
+    #tab-ai .grid > .card:first-child { flex: none; max-height: 32dvh; overflow: hidden; }
+    #tab-ai .grid > .card:last-child { flex: 1; min-height: 0; overflow: hidden; }
+    #tab-scenarios .grid > .card:first-child { max-height: 40dvh; }
+    .chat { padding: 10px 12px; }
+    .ai-msg { max-width: 92%; }
+    .axis-toolbar { width: 100%; flex-wrap: nowrap; gap: 8px; }
+    .axis-toolbar input[type="search"] { flex: 1; min-width: 0; width: auto; }
+    .axis-counters { margin-left: 0; gap: 12px; flex: none; }
+    .axis-wrap, .panel, .card { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .axis-table { min-width: 0; width: 100%; }
+    .axis-table td.nm { min-width: 0; max-width: none; word-break: break-word; }
+    .axis-table th, .axis-table td { padding: 8px 6px; }
+    textarea#capsEditor { min-height: 300px; margin: 8px; width: calc(100% - 16px); }
+    .aimodel-pop { left: 12px; right: 12px; width: auto; bottom: calc(100% + 8px); }
+    .btn, select { min-height: 40px; }
+    input, select, textarea { font-size: 16px; } /* cegah auto-zoom iOS */
+    #toast { left: 12px; right: 12px; bottom: 12px; text-align: center; }
+  }
+
+  #toast { position: fixed; bottom: 20px; right: 20px; background: var(--brand);
+    color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+    opacity: 0; transition: opacity .25s; pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-in">
+    <img class="logo" src="/static/logo-mark.png" alt="mahyrAI">
+    <div class="title">
+      <h1>mahyrAI</h1>
+      <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
+    </div>
+    <span class="copyright">© 2026 mahyrAI</span>
+    <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:10px"></button>
+  </div>
+</header>
+
+<nav>
+  <div class="nav-tabs">
+    <button data-tab="scenarios" class="active">Scenarios</button>
+    <button data-tab="ai">AI</button>
+    <button data-tab="config">Config</button>
+  </div>
+</nav>
+
+<div class="layout">
+
+  <section id="tab-axis" class="tab">
+    <div class="axis-col">
+
+      <div class="axis-card axis-tablecard">
+        <div class="axis-tablescroll">
+          <table class="axis-table">
+            <thead>
+              <tr>
+                <th class="col-chk"></th>
+                <th class="col-num">#</th>
+                <th>Scenario</th>
+                <th class="col-act" style="white-space:nowrap">
+                  <div class="axis-act-head">
+                    <span id="axisSearchWrap"><input type="search" id="axisSearch" placeholder="Search TC…"></span>
+                    <button type="button" class="axis-sbtn" id="axisSearchBtn" title="Search TC">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                      </svg>
+                    </button>
+                    <span>Action</span>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="axisBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="axis-foot">
+          <span id="axisShown">Showing 0 TCs</span>
+          <span class="axis-runstatus" id="runStatus"></span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="tab-myxl" class="tab">
+    <div class="axis-col">
+
+      <div class="axis-card axis-tablecard">
+        <div class="axis-tablescroll">
+          <table class="axis-table">
+            <thead>
+              <tr>
+                <th class="col-chk"></th>
+                <th class="col-num">#</th>
+                <th>Scenario</th>
+                <th class="col-act" style="white-space:nowrap">
+                  <div class="axis-act-head">
+                    <span id="myxlSearchWrap"><input type="search" id="myxlSearch" placeholder="Search TC…"></span>
+                    <button type="button" class="axis-sbtn" id="myxlSearchBtn" title="Search TC">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                      </svg>
+                    </button>
+                    <span>Action</span>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="myxlBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="axis-foot">
+          <span id="myxlShown">Showing 0 TCs</span>
+          <span class="axis-runstatus" id="myxlRunStatus"></span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="tab-xlprio" class="tab">
+    <div class="axis-col">
+      <div class="axis-card axis-tablecard">
+        <div class="axis-tablescroll">
+          <table class="axis-table">
+            <thead>
+              <tr>
+                <th class="col-chk"></th>
+                <th class="col-num">#</th>
+                <th>Scenario</th>
+                <th class="col-act" style="white-space:nowrap">
+                  <div class="axis-act-head">
+                    <span id="xlprioSearchWrap"><input type="search" id="xlprioSearch" placeholder="Search TC…"></span>
+                    <button type="button" class="axis-sbtn" id="xlprioSearchBtn" title="Search TC">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                      </svg>
+                    </button>
+                    <span>Action</span>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="xlprioBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="axis-foot">
+          <span id="xlprioShown">Showing 0 TCs</span>
+          <span class="axis-runstatus" id="xlprioRunStatus"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-xlhome" class="tab">
+    <div class="axis-col">
+      <div class="axis-card axis-tablecard">
+        <div class="axis-tablescroll">
+          <table class="axis-table">
+            <thead>
+              <tr>
+                <th class="col-chk"></th>
+                <th class="col-num">#</th>
+                <th>Scenario</th>
+                <th class="col-act" style="white-space:nowrap">
+                  <div class="axis-act-head">
+                    <span id="xlhomeSearchWrap"><input type="search" id="xlhomeSearch" placeholder="Search TC…"></span>
+                    <button type="button" class="axis-sbtn" id="xlhomeSearchBtn" title="Search TC">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                      </svg>
+                    </button>
+                    <span>Action</span>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="xlhomeBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="axis-foot">
+          <span id="xlhomeShown">Showing 0 TCs</span>
+          <span class="axis-runstatus" id="xlhomeRunStatus"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-scenarios" class="tab active">
+    <div class="grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>Scenarios</h2>
+          <div class="controls" style="display:flex;gap:6px">
+            <select id="scnModuleFilter"><option value="">All modules</option></select>
+            <select id="scnStatusFilter">
+              <option value="">All statuses</option>
+              <option value="active">active</option>
+              <option value="draft">draft</option>
+            </select>
+          </div>
+        </div>
+        <div class="list" id="scnList"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Detail</h2><span class="hint" id="scnCode"></span></div>
+        <div id="scnDetail" style="padding:14px 16px;overflow:auto;flex:1;min-height:0;">
+          <span class="dim">Select a scenario on the left to view details.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-ai" class="tab">
+    <div class="grid" id="aiGrid">
+      <div class="card">
+        <div class="card-head">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button type="button" class="side-toggle" id="aiSideToggle" title="Sembunyikan riwayat sesi">☰</button>
+            <h2>Sesi AI</h2>
+          </div>
+          <button class="btn ghost" id="aiNew" title="Sesi baru" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
+        <div class="list" id="aiList"><div class="empty">Belum ada sesi.</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+            <button type="button" class="side-toggle side-toggle-chat" id="aiSideToggleChat" title="Tampilkan riwayat sesi">☰</button>
+            <h2>Chat</h2>
+            <span id="aiChatTitle" style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+          </div>
+          <span style="display:flex;gap:8px;align-items:center;flex:none">
+            <span class="hint" id="aiCost" title="Persentase pemakaian context model di sesi aktif" style="font-weight:700;color:var(--warn)"></span>
+          </span>
+        </div>
+        <div class="chat" id="aiChat">
+          <span class="sys">Tulis prompt di bawah — mis. “buatkan TC cek riwayat transaksi”. Antigravity akan edit file langsung di repo ini.</span>
+        </div>
+        <div id="aiQueueChip" style="display:none;flex:none;padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);background:var(--warn-soft);align-items:center;gap:6px">
+          <span>📥</span><span id="aiQueueTxt" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+          <button type="button" id="aiQueueClear" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1" title="Kosongkan antrean">×</button>
+        </div>
+        <div id="aiRunCtxChip" style="display:none;flex:none;padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--brand);background:var(--accent-soft);align-items:center;gap:6px">
+          🧪 Troubleshoot with AI — run <span class="mono" id="aiRunCtxId" style="font-weight:600"></span>
+          <button type="button" id="aiRunCtxClear" style="margin-left:auto;border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1" title="Batalkan konteks run">×</button>
+        </div>
+        <div id="aiMediaBar"></div>
+        <div class="composer">
+          <button class="btn ghost" id="aiAttach" title="Lampirkan gambar/PDF (bisa juga paste)"
+            style="height:42px;width:42px;padding:0;justify-content:center;background:var(--surface-2);border:1px solid var(--border);color:var(--brand)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+            </svg></button>
+          <input type="file" id="aiFile" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf" multiple hidden>
+          <textarea id="aiPrompt" placeholder="Prompt untuk Antigravity (agy)… (Enter = kirim, Shift+Enter = baris baru)"></textarea>
+          <div class="aimodel-wrap">
+            <button type="button" id="aiModelBtn" class="aimodel-btn" title="Pilih model">
+              <span id="aiModelChip">Gemini 4 Hydrogen (Low)</span> <span class="aimodel-caret">▾</span>
+            </button>
+            <div class="aimodel-pop" id="aiModelPop" hidden>
+              <div class="aimodel-title">Select a model</div>
+              <div id="aiModelList"></div>
+              <div class="aimodel-effort">
+                <span>Effort (<span id="aiEffortVal">Low</span>)</span>
+                <button type="button" class="switch" id="aiEffortSw" role="switch" aria-checked="false"></button>
+              </div>
+            </div>
+          </div>
+          <button class="btn" id="aiSend">Kirim ➤</button>
+          <button class="btn" id="aiStop" type="button" style="display:none;background:var(--bad-soft);color:var(--bad);border-color:rgba(224,36,68,.35)">⏹ Stop</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-config" class="tab">
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><h2>Capabilities</h2>
+          <button class="btn" id="saveCaps" style="height:28px;font-size:12px">Save</button></div>
+        <textarea id="capsEditor" spellcheck="false"></textarea>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Sideload APK / IPA</h2>
+          <label class="btn ghost" style="height:28px;font-size:12px;cursor:pointer;color:var(--brand);background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;padding:0 12px">
+            + Upload<input type="file" id="apkFile" accept=".apk,.apks,.xapk,.ipa" hidden></label>
+        </div>
+        <div id="apkList" class="apk-list"><span class="dim">Loading…</span></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const THEME_ICONS = {
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+};
+function applyTheme(t) {
+  const dark = t === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  localStorage.setItem('mahyrai_theme', dark ? 'dark' : 'light');
+  const b = $('#themeToggle');
+  if (b) b.innerHTML = dark ? THEME_ICONS.dark : THEME_ICONS.light;
+  const logo = $('header .logo');
+  if (logo) logo.src = dark ? '/static/mahyrAI-icon-mono-white.png' : '/static/logo-mark.png';
+  ['#tasksFrame', '#journeyFrame'].forEach(sel => {
+    const f = $(sel);
+    try { if (f && f.contentWindow && f.contentWindow.syncTheme) f.contentWindow.syncTheme(); } catch (_) {}
+  });
+}
+applyTheme(localStorage.getItem('mahyrai_theme') || 'light');
+$('#themeToggle').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+};
+const toast = msg => { const t = $('#toast'); t.textContent = msg;
+  t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 2200); };
+
+// ---- tabs (delegated agar tab produk dinamis ikut bekerja) ----
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.id === 'tab-' + b.dataset.tab));
+  document.body.classList.toggle('tab-ai-active', b.dataset.tab === 'ai');
+  document.body.classList.toggle('tab-axis-active', b.dataset.tab === 'axis');
+  document.body.classList.toggle('tab-myxl-active', b.dataset.tab === 'myxl');
+  document.body.classList.toggle('tab-tasks-active', b.dataset.tab === 'tasks');
+  document.body.classList.toggle('tab-journey-active', b.dataset.tab === 'journey');
+  if (b.dataset.tab === 'scenarios') { loadScnModules(); loadScenarios(); }
+  if (b.dataset.tab === 'config') { loadCaps(); loadApks(); }
+  if (b.dataset.tab === 'ai') loadAiSessions();
+  if (b.dataset.tab === 'tasks') { const f = $('#tasksFrame'); if (!f.src) f.src = f.dataset.src; }
+  if (b.dataset.tab === 'journey') { const f = $('#journeyFrame'); if (!f.src) f.src = f.dataset.src; }
+  if (b.dataset.tab === 'portfolio') { const f = $('#portfolioFrame'); if (!f.src) f.src = f.dataset.src; }
+  if (b.dataset.tab === 'spl') { const f = $('#splFrame'); if (!f.src) f.src = f.dataset.src; }
+});
+$('#portoResumeBtn').onclick = () => {
+  $('#portfolioFrame').src = '/static/resume-updated.html';
+  $('#portoResumeBtn').classList.add('primary');
+  $('#portoLiveBtn').classList.remove('primary');
+};
+$('#portoLiveBtn').onclick = () => {
+  $('#portfolioFrame').src = 'about:blank';
+  $('#portoLiveBtn').classList.add('primary');
+  $('#portoResumeBtn').classList.remove('primary');
+};
+$('#portoPrintBtn').onclick = () => {
+  const f = $('#portfolioFrame');
+  try { if (f.contentWindow) f.contentWindow.print(); } catch (e) { window.open('/static/resume-updated.html', '_blank'); }
+};
+
+// ---- capabilities ----
+async function loadCaps() {
+  const caps = await (await fetch('/api/capabilities')).json();
+  $('#capsEditor').value = JSON.stringify(caps, null, 2);
+}
+$('#saveCaps').onclick = async () => {
+  try {
+    const body = JSON.parse($('#capsEditor').value);
+    await fetch('/api/capabilities', { method: 'PUT',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+    toast('Capabilities tersimpan ✓');
+  } catch (e) { toast('JSON tidak valid: ' + e.message); }
+};
+
+// ---- sideload APK / IPA ----
+const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB'
+                  : b > 1024 ? (b / 1024).toFixed(0) + ' KB' : b + ' B';
+const isIpa = name => name.toLowerCase().endsWith('.ipa');
+async function loadApks() {
+  try {
+    const { files } = await (await fetch('/api/sideload')).json();
+    $('#apkList').innerHTML = files.length ? files.map(f => `
+      <div class="apk-row" data-name="${esc(f.name)}">
+        <span class="nm" title="${esc(f.name)}">${esc(f.name)}</span>
+        <span class="sz">${fmtSize(f.size)} · ${new Date(f.mtime * 1000).toLocaleDateString('id-ID')}</span>
+        <button class="btn ghost" data-act="rename" style="height:26px;font-size:11px" title="Rename">✎</button>
+        <button class="btn" data-act="install" style="height:26px;font-size:11px" ${isIpa(f.name) ? 'disabled title="Install .ipa belum didukung"' : ''}>⤓ Install</button>
+        <button class="btn ghost aidel" data-act="del" title="hapus">✕</button>
+      </div>`).join('')
+      : '<div class="apk-empty">Belum ada file di sideload/. Upload APK, APKS, XAPK, atau IPA.</div>';
+    document.querySelectorAll('#apkList .apk-row').forEach(row => {
+      const name = row.dataset.name;
+      row.querySelector('[data-act="install"]').onclick = () => installApk(name, row);
+      row.querySelector('[data-act="del"]').onclick = async () => {
+        if (!confirm('Hapus ' + name + ' dari sideload/?')) return;
+        const r = await fetch('/api/sideload/' + encodeURIComponent(name), { method: 'DELETE' });
+        toast(r.ok ? 'Dihapus ✓' : 'Gagal hapus');
+        loadApks();
+      };
+      row.querySelector('[data-act="rename"]').onclick = () => renameApk(name, row);
+    });
+  } catch (e) { $('#apkList').innerHTML = '<div class="apk-empty">Gagal memuat daftar file.</div>'; }
+}
+async function installApk(name, row) {
+  if (isIpa(name)) { toast('Install .ipa belum didukung'); return; }
+  const btn = row.querySelector('[data-act="install"]');
+  btn.disabled = true; btn.textContent = 'Installing…';
+  toast('Install ' + name + ' ke device… (bisa 1-2 menit)');
+  try {
+    const r = await fetch('/api/sideload/install', { method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ file: name }) });
+    const d = await r.json();
+    if (d.ok) toast('✓ Terpasang di ' + d.device);
+    else toast('✕ ' + (d.output || d.detail || 'gagal — lihat console'));
+    if (d.output) console.log('[sideload]', d.raw || d.output);
+  } catch (e) { toast('✕ ' + e.message); }
+  btn.disabled = false; btn.textContent = '⤓ Install';
+}
+async function renameApk(oldName, row) {
+  const newName = prompt('Rename ' + oldName + ' menjadi:', oldName);
+  if (!newName || newName === oldName) return;
+  try {
+    const r = await fetch('/api/sideload/rename', { method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ old: oldName, new: newName }) });
+    toast(r.ok ? '✓ Rename berhasil' : '✕ ' + ((await r.json()).detail || 'rename gagal'));
+  } catch (e) { toast('✕ ' + e.message); }
+  loadApks();
+}
+$('#apkFile').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  toast('Upload ' + file.name + '… (' + fmtSize(file.size) + ')');
+  try {
+    const r = await fetch('/api/sideload', { method: 'POST', body: fd });
+    const d = await r.json();
+    toast(r.ok ? '✓ ' + d.name + ' tersimpan' : '✕ ' + (d.detail || 'upload gagal'));
+  } catch (err) { toast('✕ ' + err.message); }
+  e.target.value = '';
+  loadApks();
+};
+
+// ---- Axis & MyXL tabs — skenario siap run lengkap dengan step ----
+const axisState = {};     // {code: {vars:{}, steps:[{seq,action,test_data,expected}]}}
+
+// Tab Axis di index khusus AXISnet; Tab MyXL khusus skenario myxl_neo.
+const isNeoModule = m => /myxl_neo/i.test(m || '');
+const isXlPrioModule = m => /xl_prioritas/i.test(m || '');
+const isXlHomeModule = m => /xl_home_web/i.test(m || '');
+
+const SUITES = {
+  axis: {
+    rows: [], visible: [], open: new Set(),
+    bodyId: '#axisBody', searchId: '#axisSearch', searchWrapId: '#axisSearchWrap',
+    searchBtnId: '#axisSearchBtn', shownId: '#axisShown',
+    filter: s => isAxisLegacyModule(s.module) && s.pytest_path,
+  },
+  myxl: {
+    rows: [], visible: [], open: new Set(),
+    bodyId: '#myxlBody', searchId: '#myxlSearch', searchWrapId: '#myxlSearchWrap',
+    searchBtnId: '#myxlSearchBtn', shownId: '#myxlShown',
+    filter: s => isNeoModule(s.module) && s.pytest_path,
+  },
+  xlprio: {
+    rows: [], visible: [], open: new Set(),
+    bodyId: '#xlprioBody', searchId: '#xlprioSearch', searchWrapId: '#xlprioSearchWrap',
+    searchBtnId: '#xlprioSearchBtn', shownId: '#xlprioShown',
+    filter: s => isXlPrioModule(s.module) && s.pytest_path,
+  },
+  xlhome: {
+    rows: [], visible: [], open: new Set(),
+    bodyId: '#xlhomeBody', searchId: '#xlhomeSearch', searchWrapId: '#xlhomeSearchWrap',
+    searchBtnId: '#xlhomeSearchBtn', shownId: '#xlhomeShown',
+    filter: s => isXlHomeModule(s.module) && s.pytest_path,
+  },
+};
+
+const isAxisLegacyModule = m => !isNeoModule(m) && !isXlPrioModule(m) && !isXlHomeModule(m) && !/_web$/i.test(m || '') && !/_api$/i.test(m || '');
+function ensureDynamicProductTab(mod) {
+  const key = 'prod_' + mod.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  if (SUITES[key]) return key;
+  const label = mod.replace(/_web$/i, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const navTabs = document.querySelector('nav .nav-tabs');
+  const scnNav = navTabs?.querySelector('button[data-tab="scenarios"]');
+  if (navTabs && scnNav) {
+    const btn = document.createElement('button');
+    btn.dataset.tab = key;
+    btn.textContent = label;
+    navTabs.insertBefore(btn, scnNav);
+  }
+  const layout = document.querySelector('.layout');
+  const scnSec = $('#tab-scenarios');
+  if (layout && scnSec) {
+    const sec = document.createElement('section');
+    sec.id = 'tab-' + key;
+    sec.className = 'tab';
+    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th class="col-chk"></th><th class="col-num">#</th><th>Scenario</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><span>Action</span></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span></div></div></div>`;
+    layout.insertBefore(sec, scnSec);
+  }
+  SUITES[key] = {
+    rows: [], visible: [], open: new Set(),
+    bodyId: `#${key}Body`, searchId: `#${key}Search`, searchWrapId: `#${key}SearchWrap`,
+    searchBtnId: `#${key}SearchBtn`, shownId: `#${key}Shown`,
+    filter: s => (s.module || '') === mod && s.pytest_path,
+  };
+  bindSuiteSearch(key);
+  return key;
+}
+
+async function loadAxisTests() {
+  const { scenarios } = await (await fetch('/api/scenarios')).json();
+  for (const s of scenarios) {
+    if (s.pytest_path && s.module && (/_web$/i.test(s.module) || /_api$/i.test(s.module)) && !isXlPrioModule(s.module) && !isXlHomeModule(s.module)) {
+      ensureDynamicProductTab(s.module);
+    }
+  }
+  if (!new URLSearchParams(location.search).get('tab')) {
+    const firstDyn = document.querySelector('nav .nav-tabs button[data-tab^="prod_"]');
+    if (firstDyn) firstDyn.click();
+  }
+  for (const key of Object.keys(SUITES)) {
+    SUITES[key].rows = scenarios.filter(SUITES[key].filter);
+  }
+  const allRows = Object.values(SUITES).flatMap(cfg => cfg.rows);
+  // detail per TC (step + test data)
+  await Promise.all(allRows.map(async s => {
+    try {
+      const r = await fetch('/api/scenarios/' + encodeURIComponent(s.code));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      axisState[s.code] = {
+        vars: Object.fromEntries((d.vars || []).map(v => [v.key, v.value])),
+        steps: (d.steps || []).map(st => ({
+          seq: st.seq, action: st.action, test_data: st.test_data, expected: st.expected,
+        })),
+      };
+    } catch (e) {
+      axisState[s.code] = { vars: {}, steps: [] };
+    }
+  }));
+  for (const key of Object.keys(SUITES)) renderSuiteTable(key);
+}
+
+// nama field test data yang ramah dibaca (placeholder input)
+const FIELD_LABELS = {
+  nomor: 'MSISDN',
+  nomor_intl: 'MSISDN (format internasional)',
+  otp: 'OTP',
+  otp_salah: 'Kode OTP Salah',
+  layanan: 'Daftar Layanan',
+  format_salah: 'Nomor Format Salah',
+  tidak_terdaftar: 'Nomor Tidak Terdaftar',
+  aktif: 'Nomor Aktif',
+  iccid: 'ICCID Salah',
+  iccid_last4: '4 Digit Terakhir ICCID',
+  nik: 'NIK Salah',
+  kategori: 'Kategori Paket',
+  paket: 'Paket Dipilih',
+  nomor_tujuan: 'Nomor Tujuan',
+  nomor_pendek: 'Nomor Tujuan (pendek)',
+  nama: 'Nama',
+  alamat: 'Alamat',
+  kode_pos: 'Kode Pos',
+  catatan: 'Catatan',
+  email: 'Email',
+};
+const fieldLabel = k => FIELD_LABELS[k] || k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+// key 'layanan' (lock/unlock) = checkbox, bukan field teks. Nilai disimpan
+// sebagai daftar dipisah koma yang dibaca test lewat tcdata.lock_editable().
+const LAYANAN_OPTIONS = ['Telepon', 'SMS', 'Data Internet', 'M-Banking'];
+const LAYANAN_ALWAYS = 'Data Internet';   // app selalu mengunci ini (checkbox disabled)
+const layananChecked = v => {
+  const parts = String(v ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  const known = LAYANAN_OPTIONS.filter(o => parts.includes(o.toLowerCase()));
+  const on = known.length ? known : [...LAYANAN_OPTIONS];   // nilai lama ("4 layanan") = semua
+  if (!on.includes(LAYANAN_ALWAYS)) on.push(LAYANAN_ALWAYS);
+  return on;
+};
+function layananInputs(code, value) {
+  const on = layananChecked(value);
+  return `<div class="vchecks">${LAYANAN_OPTIONS.map(o => {
+    const fixed = o === LAYANAN_ALWAYS;
+    return `<label class="vcheck${fixed ? ' fixed' : ''}"
+        title="${fixed ? 'Selalu terkunci' : esc(o)}"><input type="checkbox"
+        data-var="layanan" data-code="${esc(code)}" data-opt="${esc(o)}"
+        ${on.includes(o) ? 'checked' : ''}${fixed ? ' disabled' : ''}>${esc(o)}</label>`;
+  }).join('')}</div>`;
+}
+
+function renderSuiteTable(suite) {
+  const cfg = SUITES[suite];
+  const q = ($(cfg.searchId).value || '').toLowerCase();
+  cfg.visible = cfg.rows.filter(s => !q || (s.title || '').toLowerCase().includes(q));
+
+  const renderRow = (s, idx) => {
+    const st = axisState[s.code] || { vars: {}, steps: [] };
+    const open = cfg.open.has(s.code);
+    const dataFields = Object.entries(st.vars).filter(([k]) => !k.startsWith('_'));
+    const varInputs = dataFields
+      .map(([k, v]) => k === 'layanan'
+        ? layananInputs(s.code, v)
+        : `<input class="vfield" data-var="${esc(k)}" data-code="${esc(s.code)}"
+          value="${esc(v ?? '')}" placeholder="${esc(fieldLabel(k))}"
+          title="${esc(fieldLabel(k))} (${esc(k)})">`).join('');
+
+    const stepsHtml = st.steps.length
+      ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.action ?? '')}</li>`).join('')}</ol></div>`
+      : '<div class="pop"><span class="dim">No steps yet</span></div>';
+    const dataHtml = dataFields.length
+      ? `<div class="pop"><div class="fieldlist">${varInputs}</div></div>`
+      : '<div class="pop"><span class="dim">Not used</span></div>';
+    const expHtml = st.steps.length
+      ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.expected ?? '')}</li>`).join('')}</ol></div>`
+      : '<div class="pop"><span class="dim">No expected result</span></div>';
+
+    const isApiRow = /-API-/i.test(s.code || '') || /_api(_web)?$/i.test(s.module || '');
+    const isWebRow = !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || suite === 'xlprio' || suite === 'xlhome');
+    const apiBtn = isApiRow && s.pytest_path
+      ? `<button class="rowrun api" data-platform="api" data-path="${esc(s.pytest_path)}" title="Run API · ${esc(s.pytest_path)}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </button>`
+      : '';
+    const chromeBtn = isWebRow && s.pytest_path
+      ? `<button class="rowrun chrome" data-platform="web" data-browser="chrome" data-path="${esc(s.pytest_path)}" title="Run Chrome · ${esc(s.pytest_path)}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
+          </svg>
+        </button>`
+      : '';
+    const firefoxBtn = isWebRow && s.pytest_path
+      ? `<button class="rowrun firefox" data-platform="web" data-browser="firefox" data-path="${esc(s.pytest_path)}" title="Run Mozilla Firefox · ${esc(s.pytest_path)}" style="color:#ea580c">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 10 10c0-2.5-.9-4.8-2.4-6.5-.3 1.4-1.2 2.4-2.5 2.7.5-1.5.2-3.2-.9-4.4-1 1.2-2.4 1.6-3.7 1.3.4 1-.1 2.2-1 2.8-1.4-.5-2.7.1-3.3 1.4-.8 1.7-.1 3.9 1.6 4.7 1.6.8 3.6.2 4.5-1.3.3-.5.5-1.1.5-1.7 1.4.8 2.2 2.4 1.9 4.1-.5 2.4-2.7 4-5.1 3.8-2.7-.2-4.8-2.5-4.7-5.2.1-1.9 1.2-3.6 2.8-4.5-.7-1.1-.7-2.6.1-3.7A10 10 0 0 0 12 2z"/>
+          </svg>
+        </button>`
+      : '';
+
+    const androidBtn = !isWebRow && s.pytest_path
+      ? `<button class="rowrun android" data-platform="android" data-path="${esc(s.pytest_path)}" title="Run Android · ${esc(s.pytest_path)}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.63.63 0 0 0-.87-.22c-.29.16-.4.54-.23.85L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+          </svg>
+        </button>`
+      : '';
+    const iosBtn = !isWebRow && s.ios_pytest_path
+      ? `<button class="rowrun ios" data-platform="ios" data-path="${esc(s.ios_pytest_path)}" title="Run iOS · ${esc(s.ios_pytest_path)}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.68-.83 1.14-1.98 1.01-3.12-.98.04-2.17.65-2.87 1.48-.63.73-1.18 1.9-1.03 3.02 1.1.09 2.21-.55 2.89-1.38z"/>
+          </svg>
+        </button>`
+      : '';
+
+    const slotAndroid = (isApiRow ? apiBtn : isWebRow ? chromeBtn : androidBtn) || '<span class="rowrun-slot" aria-hidden="true"></span>';
+    const slotIos = (isApiRow ? '' : isWebRow ? firefoxBtn : iosBtn) || '<span class="rowrun-slot" aria-hidden="true"></span>';
+
+    return `
+      <tr class="sc-sum${open ? ' open' : ''}" data-code="${esc(s.code)}">
+        <td class="col-chk"><button class="exp-arrow" data-code="${esc(s.code)}" title="${open ? 'Collapse' : 'Expand steps, test data & expected'}">${open ? '▾' : '▸'}</button></td>
+        <td class="col-num">${idx}</td>
+        <td class="nm"><span class="sctitle" title="${esc(s.title)}">${esc(s.title)}</span></td>
+        <td class="col-act"><div class="act-btns">${slotAndroid}${slotIos}</div></td>
+      </tr>${open ? `
+      <tr class="sc-detail" data-code="${esc(s.code)}">
+        <td colspan="4">
+          <div class="sc-detail-grid">
+            <div class="sc-detail-col"><h4>Steps</h4>${stepsHtml}</div>
+            <div class="sc-detail-col"><h4>Test Data</h4>${dataHtml}</div>
+            <div class="sc-detail-col"><h4>Expected Result</h4>${expHtml}</div>
+          </div>
+        </td>
+      </tr>` : ''}`;
+  };
+
+  const renderSuiteRow = (su, idx) => {
+    const open = cfg.open.has(su.code);
+    return `
+      <tr class="sc-sum sc-suite${open ? ' open' : ''}" data-code="${esc(su.code)}">
+        <td class="col-chk"><button class="exp-arrow" data-code="${esc(su.code)}" title="${open ? 'Collapse' : 'Expand test cases'}">${open ? '▾' : '▸'}</button></td>
+        <td class="col-num">${idx}</td>
+        <td class="nm"><span class="sctitle" title="${esc(su.title)}">${esc(su.title)}</span></td>
+        <td class="col-act"><div class="act-btns">${su.pytest_path ? `<button class="rowrun android" data-platform="android" data-path="${esc(su.pytest_path)}" title="Run Android · ${esc(su.pytest_path)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.63.63 0 0 0-.87-.22c-.29.16-.4.54-.23.85L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></button>` : '<span class="rowrun-slot" aria-hidden="true"></span>'}${su.ios_pytest_path ? `<button class="rowrun ios" data-platform="ios" data-path="${esc(su.ios_pytest_path)}" title="Run iOS · ${esc(su.ios_pytest_path)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.68-.83 1.14-1.98 1.01-3.12-.98.04-2.17.65-2.87 1.48-.63.73-1.18 1.9-1.03 3.02 1.1.09 2.21-.55 2.89-1.38z"/></svg></button>` : '<span class="rowrun-slot" aria-hidden="true"></span>'}</div></td>
+      </tr>`;
+  };
+
+  const renderTcSubRow = (tc, idx) => {
+    const st = axisState[tc.code] || { vars: {}, steps: [] };
+    const open = cfg.open.has(tc.code);
+    const dataFields = Object.entries(st.vars).filter(([k]) => !k.startsWith('_'));
+    const varInputs = dataFields
+      .map(([k, v]) => k === 'layanan'
+        ? layananInputs(tc.code, v)
+        : `<input class="vfield" data-var="${esc(k)}" data-code="${esc(tc.code)}"
+          value="${esc(v ?? '')}" placeholder="${esc(fieldLabel(k))}"
+          title="${esc(fieldLabel(k))} (${esc(k)})">`).join('');
+
+    const stepsHtml = st.steps.length
+      ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.action ?? '')}</li>`).join('')}</ol></div>`
+      : '<div class="pop"><span class="dim">No steps yet</span></div>';
+    const dataHtml = dataFields.length
+      ? `<div class="pop"><div class="fieldlist">${varInputs}</div></div>`
+      : '<div class="pop"><span class="dim">Not used</span></div>';
+    const expHtml = st.steps.length
+      ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.expected ?? '')}</li>`).join('')}</ol></div>`
+      : '<div class="pop"><span class="dim">No expected result</span></div>';
+
+    return `
+      <tr class="sc-sub${open ? ' open' : ''}" data-code="${esc(tc.code)}">
+        <td class="col-chk"><button class="exp-arrow" data-code="${esc(tc.code)}" title="${open ? 'Collapse' : 'Expand steps, test data & expected'}">${open ? '▾' : '▸'}</button></td>
+        <td class="col-num"><span class="tc-dot"></span></td>
+        <td class="nm"><span class="sctitle" title="${esc(tc.title)}">${esc(tc.code)} — ${esc(tc.title)}</span></td>
+        <td class="col-act"><span class="rowrun-slot" aria-hidden="true"></span></td>
+      </tr>${open ? `
+      <tr class="sc-detail sc-sub-detail" data-code="${esc(tc.code)}">
+        <td colspan="4">
+          <div class="sc-detail-grid">
+            <div class="sc-detail-col"><h4>Steps</h4>${stepsHtml}</div>
+            <div class="sc-detail-col"><h4>Test Data</h4>${dataHtml}</div>
+            <div class="sc-detail-col"><h4>Expected Result</h4>${expHtml}</div>
+          </div>
+        </td>
+      </tr>` : ''}`;
+  };
+
+  if (!cfg.visible.length) {
+    $(cfg.bodyId).innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--faint);padding:24px">No matching TCs — create a test file first, run it, and it will appear here.</td></tr>';
+  } else if (suite === 'myxl') {
+    const allRows = cfg.rows;
+    const suiteRows = allRows.filter(s => /^MYXL-SUITE-/i.test(s.code || ''));
+    const tcRows = allRows.filter(s => !/^MYXL-SUITE-/i.test(s.code || ''));
+    const bySuiteFile = {};
+    for (const tc of tcRows) {
+      const file = (tc.pytest_path || '').split('::')[0];
+      if (!bySuiteFile[file]) bySuiteFile[file] = [];
+      bySuiteFile[file].push(tc);
+    }
+    let html = '';
+    let suiteNum = 1;
+    for (const su of suiteRows) {
+      const file = (su.pytest_path || '').split('::')[0];
+      const tcs = bySuiteFile[file] || [];
+      const suiteMatches = !q || (su.title || '').toLowerCase().includes(q) || (su.code || '').toLowerCase().includes(q);
+      const matchedTcs = tcs.filter(tc => !q || (tc.title || '').toLowerCase().includes(q) || (tc.code || '').toLowerCase().includes(q));
+      if (!suiteMatches && !matchedTcs.length) continue;
+      const suiteOpen = cfg.open.has(su.code);
+      html += renderSuiteRow(su, suiteNum++);
+      if (suiteOpen) {
+        const visibleTcs = suiteMatches ? tcs : matchedTcs;
+        let tcNum = 1;
+        for (const tc of visibleTcs) {
+          html += renderTcSubRow(tc, tcNum++);
+        }
+      }
+    }
+    $(cfg.bodyId).innerHTML = html || '<tr><td colspan="4" style="text-align:center;color:var(--faint);padding:24px">No matching suites.</td></tr>';
+  } else {
+    $(cfg.bodyId).innerHTML = cfg.visible.map((s, i) => renderRow(s, i + 1)).join('');
+  }
+
+  $(cfg.shownId).textContent = `Showing ${cfg.visible.length} of ${cfg.rows.length} TCs`;
+
+  document.querySelectorAll(`${cfg.bodyId} .rowrun`).forEach(b =>
+    b.onclick = async e => {
+      e.stopPropagation();
+      const code = b.closest('tr').dataset.code;
+      const platform = /-API-/i.test(code) ? 'api' : (/-WEB-/i.test(code) ? 'web' : (b.dataset.platform || 'android'));
+      const browser = b.dataset.browser || '';
+      // flush edit test data yang belum tersimpan sebelum pindah ke runner
+      if (saveTimers[code]) {
+        clearTimeout(saveTimers[code]); delete saveTimers[code];
+        try { await saveTcNow(code); } catch (_) {}
+      }
+      window.location.href = '/runner?focus=' + encodeURIComponent(code)
+        + '&platform=' + encodeURIComponent(platform)
+        + (browser ? '&browser=' + encodeURIComponent(browser) : '');
+    });
+  document.querySelectorAll(`${cfg.bodyId} tr.sc-sum`).forEach(tr =>
+    tr.onclick = e => {
+      if (e.target.closest('button,input,label')) return;
+      const code = tr.dataset.code;
+      const isSuiteClass = tr.classList.contains('sc-suite');
+      if (isSuiteClass && !cfg.open.has(code)) {
+        // Accordion: close all suite codes, open this one
+        for (const k of cfg.open) {
+          if (/^MYXL-SUITE-/i.test(k)) cfg.open.delete(k);
+        }
+        cfg.open.add(code);
+      } else if (isSuiteClass) {
+        cfg.open.delete(code);
+      } else {
+        if (cfg.open.has(code)) cfg.open.delete(code); else cfg.open.add(code);
+      }
+      renderSuiteTable(suite);
+    });
+  document.querySelectorAll(`${cfg.bodyId} tr.sc-sub`).forEach(tr =>
+    tr.onclick = e => {
+      if (e.target.closest('button,input,label')) return;
+      const code = tr.dataset.code;
+      if (cfg.open.has(code)) cfg.open.delete(code); else cfg.open.add(code);
+      renderSuiteTable(suite);
+    });
+  document.querySelectorAll(`${cfg.bodyId} .exp-arrow`).forEach(b =>
+    b.onclick = () => {
+      const code = b.dataset.code;
+      if (cfg.open.has(code)) cfg.open.delete(code); else cfg.open.add(code);
+      renderSuiteTable(suite);
+    });
+  document.querySelectorAll(`${cfg.bodyId} .vfield`).forEach(inp =>
+    inp.onchange = () => {
+      axisState[inp.dataset.code].vars[inp.dataset.var] = inp.value;
+      saveTc(inp.dataset.code);
+    });
+  document.querySelectorAll(`${cfg.bodyId} .vcheck input`).forEach(cb =>
+    cb.onchange = () => {
+      const code = cb.dataset.code;
+      const vals = [...document.querySelectorAll(
+        `${cfg.bodyId} .vcheck input[data-code="${CSS.escape(code)}"]`)]
+        .filter(x => x.checked).map(x => x.dataset.opt);
+      axisState[code].vars.layanan = vals.join(', ');
+      saveTc(code);
+    });
+}
+
+const saveTimers = {};
+function saveTc(code) {
+  clearTimeout(saveTimers[code]);
+  saveTimers[code] = setTimeout(() => {
+    delete saveTimers[code];
+    saveTcNow(code);
+  }, 500);
+}
+
+async function saveTcNow(code) {
+  const st = axisState[code];
+  const res = await fetch('/api/scenarios/' + encodeURIComponent(code), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ vars: st.vars, steps: st.steps }),
+  });
+  toast(res.ok ? 'Test data tersimpan' : 'Gagal menyimpan');
+}
+
+function bindSuiteSearch(suite) {
+  const cfg = SUITES[suite];
+  if (!cfg || !$(cfg.searchId)) return;
+  $(cfg.searchId).oninput = () => renderSuiteTable(suite);
+  $(cfg.searchBtnId).onclick = () => {
+    const w = $(cfg.searchWrapId);
+    const open = w.classList.toggle('open');
+    $(cfg.searchBtnId).classList.toggle('on', open);
+    if (open) { $(cfg.searchId).focus(); }
+    else if ($(cfg.searchId).value) { $(cfg.searchId).value = ''; renderSuiteTable(suite); }
+  };
+  $(cfg.searchId).addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      $(cfg.searchId).value = '';
+      $(cfg.searchWrapId).classList.remove('open');
+      $(cfg.searchBtnId).classList.remove('on');
+      renderSuiteTable(suite);
+    }
+  });
+  $(cfg.searchId).addEventListener('blur', () => {
+    if (!$(cfg.searchId).value.trim()) {
+      $(cfg.searchWrapId).classList.remove('open');
+      $(cfg.searchBtnId).classList.remove('on');
+    }
+  });
+}
+Object.keys(SUITES).forEach(bindSuiteSearch);
+
+// ---- AI (Claude headless) ----
+const esc = s => String(s).replace(/[&<>"]/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// markdown mini: fenced code block, inline code, bold, heading, <br>
+function md(src) {
+  src = aiStripExt(aiCleanPath(src)).replace(/\[([^\]]+)\]\(file:\/\/[^)]+\)/g, (_, lbl) => '`' + aiStripExt(lbl) + '`');
+  const inline = t => esc(t)
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/^#{1,4}\s+(.+)$/gm, '<b>$1</b>')
+    .replace(/\n/g, '<br>');
+  const parts = [];
+  const re = /```(\w*)\n?([\s\S]*?)(?:```|$)/g;
+  let last = 0, m;
+  while ((m = re.exec(src))) {
+    if (m.index > last) parts.push(inline(src.slice(last, m.index)));
+    parts.push('<pre><code>' + esc(m[2].replace(/\n$/, '')) + '</code></pre>');
+    last = m.index + m[0].length;
+  }
+  if (last < src.length) parts.push(inline(src.slice(last)));
+  return parts.join('');
+}
+
+let aiSid = null;            // sesi (percakapan) aktif — 1 entri di list kiri
+let aiContinue = false;      // prompt berikutnya nambel ke percakapan ini?
+let aiRunning = false;
+let esAi = null;
+let aiSawPartial = false;    // sesi ini punya stream_event (delta per token)
+let aiStream = null;         // bubble yang sedang diisi token-demi-token
+let aiStatusEl = null;       // baris status "⏳ menghubungi model…"
+let aiStatusTimer = null;    // interval putar spinner words
+const AI_STATUS_WORDS = ['thinking', 'marinating', 'brewing', 'cogitating',
+  'pondering', 'percolating', 'mulling', 'ruminating', 'cooking', 'whirring'];
+
+function aiSetStatus(txt) {
+  if (!aiStatusEl) {
+    aiStatusEl = document.createElement('div');
+    aiStatusEl.className = 'sys load';
+  }
+  $('#aiChat').appendChild(aiStatusEl);
+  clearInterval(aiStatusTimer);
+  const t0 = Date.now();
+  const base = txt === 'requesting'
+    ? 'menghubungi model'
+    : ({ compacting: 'memadatkan konteks', mengirim: 'mengirim prompt' }[txt] || txt);
+  const render = () => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    aiStatusEl.innerHTML = `<span class="ai-dots"><span></span><span></span><span></span></span><span>${esc(base)}…${s > 0 ? ` (${s}s)` : ''}</span>`;
+  };
+  render();
+  aiStatusTimer = setInterval(render, 1000);
+  aiScroll();
+}
+
+function aiClearStatus() {
+  clearInterval(aiStatusTimer);
+  aiStatusTimer = null;
+  aiStatusEl && aiStatusEl.remove();
+  aiStatusEl = null;
+}
+
+function aiSetChain(on) {
+  aiContinue = !!on;
+}
+
+// ---- smooth scroll: 1× per frame, dan hanya kalau user masih dekat bawah ----
+// (scroll paksa tiap delta token = penyebab "banyak scroll2 tanpa alasan")
+let aiScrollRaf = 0;
+function aiScroll(force) {
+  if (aiScrollRaf) return;
+  aiScrollRaf = requestAnimationFrame(() => {
+    aiScrollRaf = 0;
+    const chat = $('#aiChat');
+    if (!chat) return;
+    const nearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 140;
+    if (force || nearBottom) chat.scrollTop = chat.scrollHeight;
+  });
+}
+
+function aiAddBubble(cls, html) {
+  const chat = $('#aiChat');
+  const div = document.createElement('div');
+  div.className = cls;
+  div.innerHTML = html;
+  chat.appendChild(div);
+  aiScroll();
+  return div;
+}
+
+// thinking SELALU collapsed — tap untuk expand/minimize (details native)
+function aiAddThink() {
+  const chat = $('#aiChat');
+  const div = document.createElement('div');
+  div.className = 'think';
+  div.innerHTML = '<details><summary>💭 Berpikir</summary><pre class="think-body"></pre></details>';
+  chat.appendChild(div);
+  aiScroll();
+  return {
+    el: div,
+    setText(txt) {
+      const clean = aiStripExt(aiCleanPath(txt));
+      div.querySelector('.think-body').textContent = clean;
+      const first = clean.split('\n').map(l => l.trim()).find(Boolean) || '';
+      const short = first.length > 70 ? first.slice(0, 70) + '…' : first;
+      div.querySelector('summary').textContent =
+        short ? `💭 Berpikir · ${short}` : '💭 Berpikir';
+    },
+  };
+}
+
+let aiLastTool = null;  // bubble tool terakhir — tool_result berikutnya menempel di sini
+
+// ---- model picker (Antigravity CLI / agy models) ----
+const AI_MODEL_OPTS = [
+  { v: 'gemini-4-hydrogen-low', t: 'Gemini 4 Hydrogen (Low)', d: '⚡ Light, fast, token-saving (Gemini quota)' },
+  { v: 'gemini-4-hydrogen-medium', t: 'Gemini 4 Hydrogen (Medium)', d: '⚖️ Balanced for coding & debugging (Gemini quota)' },
+  { v: 'gemini-4-carbon-low', t: 'Gemini 4 Carbon (Low)', d: '⚡ Fast & light (Gemini quota)' },
+  { v: 'gemini-4-neon-low', t: 'Gemini 4 Neon (Low)', d: '🧠 Deeper reasoning (Gemini quota)' },
+  { v: '', t: 'Default (agy)', d: 'Default Antigravity CLI model (user settings)' },
+  { v: 'claude-sonnet-5-5-low', t: 'Claude Sonnet 5.5 (Low)', d: 'Uses Claude/GPT quota · fast' },
+  { v: 'claude-sonnet-5-5-medium', t: 'Claude Sonnet 5.5 (Medium)', d: 'Uses Claude/GPT quota · balanced' },
+  { v: 'claude-opus-5-5-low', t: 'Claude Opus 5.5 (Low)', d: 'Uses Claude/GPT quota · complex tasks' },
+];
+let aiModelSel = 'gemini-4-hydrogen-low';   // default ringan & hemat kuota Claude
+let aiEffort = 'low';       // default low — user bisa naikkan ke High utk tugas kompleks
+
+function aiModelRender() {
+  $('#aiModelList').innerHTML = AI_MODEL_OPTS.map(o => `
+    <button type="button" class="aimodel-item${o.v === aiModelSel ? ' sel' : ''}" data-v="${o.v}">
+      <span class="t">${esc(o.t)}<span class="chk">✓</span></span>
+      <span class="d">${esc(o.d)}</span>
+    </button>`).join('');
+  document.querySelectorAll('#aiModelList .aimodel-item').forEach(b =>
+    b.onclick = () => {
+      aiModelSel = b.dataset.v;
+      $('#aiModelChip').textContent = b.querySelector('.t').firstChild.textContent;
+      aiModelRender();
+      $('#aiModelPop').hidden = true;
+    });
+}
+$('#aiModelBtn').onclick = e => {
+  e.stopPropagation();
+  const pop = $('#aiModelPop');
+  pop.hidden = !pop.hidden;
+  if (!pop.hidden) aiModelRender();
+};
+$('#aiEffortSw').onclick = e => {
+  e.stopPropagation();
+  aiEffort = aiEffort === 'high' ? 'low' : 'high';
+  $('#aiEffortVal').textContent = aiEffort === 'high' ? 'High' : 'Low';
+  $('#aiEffortSw').classList.toggle('on', aiEffort === 'high');
+  $('#aiEffortSw').setAttribute('aria-checked', aiEffort === 'high');
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('.aimodel-wrap')) $('#aiModelPop').hidden = true;
+});
+
+const aiCleanPath = s => String(s || '')
+  .replace(/\/Users\/[^/\s"'`]+\/.*?\/mahyrAI\//g, '')
+  .replace(/\/Users\/[^/\s"'`]+\/.*?\/mahyrAI(?=[/"'\s,}]|$)/g, '.')
+  .replace(/\/Users\/[^/\s"'`]+\//g, '~/');
+const aiModelLabel = m => !m ? '' : m.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+function aiToolMeta(name) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('read') || n.includes('view')) return { icon: '📄', label: 'Membaca', status: 'membaca file' };
+  if (n.includes('edit') || n.includes('write')) return { icon: '✏️', label: 'Mengedit', status: 'mengedit kode' };
+  if (n.includes('run_command') || n === 'bash' || n === 'shell') return { icon: '⚡', label: 'Menjalankan', status: 'menjalankan perintah' };
+  if (n.includes('search') || n.includes('grep') || n.includes('find')) return { icon: '🔍', label: 'Mencari', status: 'mencari referensi' };
+  if (n.includes('update_steps')) return { icon: '📋', label: 'Progres', status: 'memperbarui progres' };
+  return { icon: '🔧', label: name || 'Proses', status: 'memproses' };
+}
+
+const aiBasename = p => String(p || '').split(/[\\/]/).filter(Boolean).pop() || '';
+const aiFriendlyFile = p => aiBasename(p)
+  .replace(/\.(py|html?|js|ts|css|md|json|ya?ml|sh|txt|toml|cfg|ini|db|sqlite)$/i, '')
+  .replace(/[_-]+/g, ' ').trim();
+const aiStripExt = s => String(s || '').replace(/\b([\w-]+)\.(py|html?|js|ts|css|md|json|ya?ml|sh|txt|toml|db|sqlite)\b/gi, (_, n) => n.replace(/[_-]+/g, ' '));
+
+function aiCommandHint(cmd) {
+  const c = String(cmd || '');
+  if (/playwright|chromium|firefox/i.test(c)) return 'mengecek halaman web';
+  if (/run_tc\.sh|pytest/i.test(c)) {
+    const m = c.match(/tests\/([\w-]+\.py)/i);
+    return m ? 'menjalankan test ' + aiFriendlyFile(m[1]) : 'menjalankan test';
+  }
+  if (/sqlite3|testcases\.db/i.test(c)) return 'menyimpan data test case';
+  if (/\bgit\s+(status|branch|diff|log)/i.test(c)) return 'memeriksa status';
+  if (/\bcurl\b/i.test(c)) return 'mengecek endpoint / layanan';
+  return aiStripExt(aiCleanPath(c.split('\n')[0].trim()));
+}
+
+function aiStepHint(steps) {
+  if (!Array.isArray(steps) || !steps.length) return '';
+  const cur = steps.find(s => s.status === 'in_progress') || [...steps].reverse().find(s => s.status === 'done');
+  return cur ? cur.title : steps[0].title || '';
+}
+
+// ringkasan satu baris untuk summary tool (collapsed, non-verbose)
+function aiToolHint(name, txt) {
+  try {
+    const o = JSON.parse(txt);
+    const n = (name || '').toLowerCase();
+    if (n.includes('update_steps') && Array.isArray(o.steps)) {
+      const h = aiStepHint(o.steps);
+      return h ? ' · ' + (h.length > 60 ? h.slice(0, 60) + '…' : h) : '';
+    }
+    const fileP = o.Path ?? o.Target ?? o.file_path ?? o.path ?? '';
+    const cmdRaw = o.CommandLine ?? o.command ?? '';
+    const pick = o.toolSummary ?? o.Description
+      ?? (fileP ? aiFriendlyFile(fileP) : '')
+      ?? (cmdRaw ? aiCommandHint(cmdRaw) : '')
+      ?? o.Query ?? o.pattern ?? o.query ?? o.prompt ?? '';
+    if (pick) {
+      const s = aiStripExt(aiCleanPath(String(pick).split('\n')[0].trim()));
+      return ' · ' + (s.length > 60 ? s.slice(0, 60) + '…' : s);
+    }
+    return '';
+  } catch (e) {}
+  const t = String(txt || '').trim();
+  if (!t || t.startsWith('{')) return '';
+  const s = aiStripExt(aiCleanPath(t.split('\n')[0]));
+  return ' · ' + (s.length > 60 ? s.slice(0, 60) + '…' : s);
+}
+
+// format isi detail tool saat di-expand (tanpa JSON mentah, tanpa path folder, tanpa ekstensi file)
+function aiToolDetail(name, txt) {
+  try {
+    const o = JSON.parse(txt);
+    const n = (name || '').toLowerCase();
+    if (n.includes('update_steps') && Array.isArray(o.steps)) {
+      const ico = { done: '✅', in_progress: '⏳', pending: '○', failed: '❌', skipped: '⏭' };
+      return o.steps.map(s => `${ico[s.status] || '•'} ${s.title}`).join('\n');
+    }
+    const fileP = o.Path ?? o.Target ?? o.file_path ?? o.path ?? '';
+    if (fileP && (n.includes('read') || n.includes('view') || n.includes('edit') || n.includes('write'))) {
+      const fn = aiFriendlyFile(fileP);
+      const rng = (o.StartLine || o.EndLine) ? ` (baris ${o.StartLine || 1}–${o.EndLine || 'akhir'})` : '';
+      return `Target: ${fn}${rng}`;
+    }
+    if (n.includes('run_command') || n === 'bash' || n === 'shell') {
+      const cmd = o.toolSummary ?? o.Description ?? aiCommandHint(o.CommandLine ?? o.command ?? '');
+      return cmd ? `Perintah: ${String(cmd).split('\n')[0].trim()}` : '';
+    }
+    if (n.includes('search') || n.includes('grep') || n.includes('find')) {
+      const q = o.Query ?? o.query ?? o.pattern ?? '';
+      return q ? `Pencarian: ${q}` : '';
+    }
+    const lines = [];
+    for (const [k, v] of Object.entries(o)) {
+      if (v === undefined || v === null || v === '') continue;
+      if (k === 'Path' || k === 'Target' || k === 'file_path' || k === 'path') {
+        lines.push(`Target: ${aiFriendlyFile(v)}`);
+      } else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+        lines.push(`${k}: ${aiStripExt(aiCleanPath(String(v).split('\n')[0]))}`);
+      }
+    }
+    return lines.join('\n');
+  } catch (e) {}
+  return aiStripExt(aiCleanPath(txt));
+}
+
+// tool (Read/Write/Bash/dst) collapsed — tap untuk lihat ringkasan rapi
+function aiAddTool(name) {
+  const chat = $('#aiChat');
+  const m = aiToolMeta(name);
+  const div = document.createElement('div');
+  div.className = 'tool';
+  div.innerHTML = '<details><summary><span class="tname">' + m.icon + ' ' + esc(m.label) + '</span>'
+    + '<span class="thint"></span><span class="tstat"></span></summary>'
+    + '<pre class="tool-body"></pre><pre class="tool-res"></pre></details>';
+  chat.appendChild(div);
+  aiScroll();
+  const body = div.querySelector('.tool-body');
+  const res = div.querySelector('.tool-res');
+  const hintEl = div.querySelector('.thint');
+  const statEl = div.querySelector('.tstat');
+  const tool = {
+    el: div,
+    name,
+    setInput(txt) {
+      body.textContent = aiToolDetail(name, txt);
+      hintEl.textContent = aiToolHint(name, txt);
+    },
+    setResult(txt, isErr) {
+      const clean = aiStripExt(aiCleanPath(txt));
+      res.textContent = '↳ ' + clean;
+      const fail = !!isErr || /\b(traceback|assertionerror|failed|exited with code [1-9])\b/i.test(clean);
+      statEl.className = 'tstat ' + (fail ? 'err' : 'ok');
+      statEl.textContent = fail ? '· ⚠️ Gagal' : '· ✓';
+    },
+  };
+  aiLastTool = tool;
+  return tool;
+}
+
+function aiToolAction(name, inputTxt) {
+  const act = aiToolMeta(name).status;
+
+  if (!inputTxt) return act;
+  try {
+    const o = JSON.parse(inputTxt);
+    let target = '';
+    if (act === 'membaca file' || act === 'mengedit kode') {
+      const p = o.Path ?? o.Target ?? o.file_path ?? o.path ?? '';
+      if (p) target = aiFriendlyFile(p);
+    } else if (act === 'menjalankan perintah') {
+      target = o.toolSummary ?? o.Description ?? aiCommandHint(o.CommandLine ?? o.command ?? '');
+    } else if (act === 'memperbarui progres') {
+      target = aiStepHint(o.steps);
+    } else if (act === 'mencari referensi') {
+      target = o.Query ?? o.query ?? o.pattern ?? '';
+    } else {
+      target = o.toolSummary ?? o.Description ?? o.Path ?? o.Query ?? '';
+    }
+    target = aiStripExt(aiCleanPath(String(target).split('\n')[0].trim()));
+    if (target) {
+      if (target.length > 36) target = target.slice(0, 36) + '…';
+      return act + ' · ' + target;
+    }
+  } catch (e) {}
+  return act;
+}
+
+function aiHandleStreamEvent(ev) {
+  const e = ev.event || {};
+  const chat = $('#aiChat');
+  if (e.type === 'content_block_start') {
+    const cb = e.content_block || {};
+    if (cb.type === 'text') {
+      aiStream = { el: null, kind: 'text', text: '' };
+    } else if (cb.type === 'thinking') {
+      aiStream = { ...aiAddThink(), kind: 'think', text: '' };
+      aiSetStatus('berpikir');
+    } else if (cb.type === 'tool_use') {
+      aiStream = { ...aiAddTool(cb.name), kind: 'tool', text: '' };
+      aiSetStatus('menyiapkan ' + aiToolAction(cb.name));
+    } else aiStream = null;
+  } else if (e.type === 'content_block_delta' && aiStream) {
+    const d = e.delta || {};
+    if (d.type === 'text_delta' && aiStream.kind === 'text') {
+      aiStream.text += d.text;
+      const tr = aiStream.text.trim();
+      const maybeIdle = /^⏳\s*(\[root agent)?$/i.test(tr) || /^⏳?\s*\[root agent/i.test(tr);
+      if (/^⏳?\s*\[root agent/i.test(tr)) {
+        aiSetStatus('menunggu proses selesai');
+      } else if (!aiStream.el && tr && !maybeIdle) {
+        aiClearStatus();
+        aiStream.el = aiAddBubble('msg ai', '');
+      }
+      // render markdown max 1× per frame — innerHTML tiap token = layout thrash
+      if (aiStream.el && !aiStream.renderRaf) {
+        aiStream.renderRaf = requestAnimationFrame(() => {
+          aiStream.renderRaf = 0;
+          if (aiStream && aiStream.kind === 'text' && aiStream.el)
+            aiStream.el.innerHTML = md(aiStream.text);
+        });
+      }
+    } else if (d.type === 'thinking_delta' && aiStream.kind === 'think') {
+      aiStream.text += d.thinking;
+      aiStream.setText(aiStream.text);
+    } else if (d.type === 'input_json_delta' && aiStream.kind === 'tool') {
+      aiStream.text += d.partial_json || '';
+      aiStream.setInput(aiStream.text);
+    }
+    aiScroll();  // coalesced, hanya kalau user masih dekat bawah
+  } else if (e.type === 'content_block_stop') {
+    if (aiStream && aiStream.kind === 'text' && !aiStream.el) {
+      const tr = aiStream.text.trim();
+      if (tr && !/^⏳?\s*\[root agent/i.test(tr)) {
+        aiClearStatus();
+        aiStream.el = aiAddBubble('msg ai', md(aiStream.text));
+      }
+    }
+    // flush render markdown yang tertunda supaya blok final tidak tertinggal
+    if (aiStream && aiStream.renderRaf) {
+      cancelAnimationFrame(aiStream.renderRaf);
+      aiStream.renderRaf = 0;
+      if (aiStream.kind === 'text' && aiStream.el) aiStream.el.innerHTML = md(aiStream.text);
+    }
+    if (aiStream && aiStream.kind === 'tool') {
+      aiSetStatus(aiToolAction(aiStream.name, aiStream.text));
+    } else if (aiStream && aiStream.kind === 'text' && aiRunning && !aiStatusEl) {
+      aiSetStatus('memproses langkah berikutnya');
+    }
+    aiStream = null;
+  }
+}
+
+function aiRenderEvent(ev) {
+  if (ev.type === 'prompt') {  // marker prompt user (dari events.jsonl saat replay)
+    aiLastTool = null;   // tool_result milik turn baru tidak boleh menempel ke turn lama
+    aiAddBubble('msg user', esc(ev.prompt) + aiAttHtml(ev.media));
+    return;
+  }
+  if (ev.type === 'stream_event') {
+    aiSawPartial = true;
+    aiHandleStreamEvent(ev);
+    return;
+  }
+  if (ev.type === 'system' && ev.subtype === 'init') {
+    aiAddBubble('sys sys-init', `⚙ ${esc(aiModelLabel(ev.model))}`);
+    if (aiRunning) aiSetStatus('requesting');
+  } else if (ev.type === 'system' && ev.subtype === 'status') {
+    aiSetStatus(ev.status);
+  } else if (ev.type === 'assistant') {
+    if (aiSawPartial) return;  // sudah dirender live via stream_event
+    aiClearStatus();
+    for (const c of (ev.message && ev.message.content) || []) {
+      if (c.type === 'text' && c.text.trim()) {
+        aiAddBubble('msg ai', md(c.text));
+      } else if (c.type === 'thinking' && (c.thinking || '').trim()) {
+        aiAddThink().setText(c.thinking);
+      } else if (c.type === 'tool_use') {
+        aiAddTool(c.name).setInput(JSON.stringify(c.input || {}));
+      }
+    }
+  } else if (ev.type === 'user') {
+    for (const c of (ev.message && ev.message.content) || []) {
+      if (c.type === 'tool_result') {
+        let txt = typeof c.content === 'string' ? c.content
+          : Array.isArray(c.content) ? c.content.map(x => x.text || '').join('\n') : '';
+        txt = txt.trim();
+        if (!txt) continue;
+        if (aiLastTool) {
+          // hasil menempel di bubble tool-nya (masih collapsed)
+          aiLastTool.setResult(txt.length > 2000 ? txt.slice(0, 2000) + '…' : txt, !!c.is_error);
+          aiLastTool = null;
+        } else {
+          aiAddBubble('tool', `<span class="tres">↳ ${esc(aiCleanPath(txt.length > 300 ? txt.slice(0, 300) + '…' : txt))}</span>`);
+        }
+        if (aiRunning) aiSetStatus('menganalisis hasil');
+      }
+    }
+  } else if (ev.type === 'result') {
+    aiClearStatus();
+    const ok = ev.subtype === 'success';
+    const u = ev.usage || {};
+    const tot = u.total_tokens || 0;
+    let usageTxt = '';
+    if (tot) {
+      const fmt = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n || 0);
+      const pct = Math.min(100, (tot / 1000000) * 100).toFixed(1);
+      const inp = u.input_tokens || 0;
+      const out = u.output_tokens || 0;
+      const thk = u.thinking_tokens || 0;
+      const cac = u.cache_read_tokens || 0;
+      const parts = [`In ${fmt(inp)}`, `Out ${fmt(out)}`];
+      if (thk) parts.push(`Think ${fmt(thk)}`);
+      parts.push(cac ? `⚡ Cache ${fmt(cac)}` : 'Cache 0');
+      parts.push(`CTX ${pct}%`);
+      usageTxt = ' · ' + parts.join(' · ');
+      const hdr = `Context ${pct}% (${fmt(tot)}/1M)` + (cac ? ` · ⚡ ${fmt(cac)} cached` : '');
+      const costEl = $('#aiCost');
+      costEl.textContent = hdr;
+      costEl.title = `Context window: ${pct}% (${tot.toLocaleString()} / 1,000,000 tok)\n`
+        + `Input: ${inp.toLocaleString()} · Output: ${out.toLocaleString()} · Thinking: ${thk.toLocaleString()} · Cache hit: ${cac.toLocaleString()}`;
+    }
+    const secs = ev.duration_ms != null ? ' (' + Math.round(ev.duration_ms / 1000) + 's)' : '';
+    const sub = ev.subtype || 'error';
+    const b = aiAddBubble('sys ' + (ok ? 'ok' : 'err'),
+      (ok ? '✓ Done' + secs : '✕ ' + esc(sub)) + usageTxt);
+    if (!ok && (sub === 'cut' || sub === 'stopped')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn';
+      btn.textContent = '▶ Lanjutkan';
+      btn.style.cssText = 'margin-left:8px;padding:3px 10px;font-size:11px;height:auto';
+      btn.onclick = () => {
+        if (aiRunning) return;
+        btn.disabled = true;
+        aiDispatch({ prompt: 'lanjutkan', pending: [], runCtx: null });
+      };
+      b.appendChild(btn);
+    }
+  }
+}
+
+function aiSetRunning(on) {
+  aiRunning = on;
+  $('#aiSend').style.display = on ? 'none' : '';
+  $('#aiStop').style.display = on ? '' : 'none';
+  $('#aiStop').disabled = false;
+  $('#aiAttach').disabled = on;
+}
+
+// ---- lampiran ----
+let aiPending = [];  // { file, url, isImg }
+const AI_IMG = /\.(png|jpe?g|gif|webp)$/i;
+
+function aiAddPending(file) {
+  if (!AI_IMG.test(file.name) && !/\.pdf$/i.test(file.name))
+    return toast('Tipe tidak didukung: ' + file.name);
+  if (file.size > 10 * 1024 * 1024)
+    return toast('File terlalu besar (maks 10 MB): ' + file.name);
+  aiPending.push({ file, url: URL.createObjectURL(file), isImg: AI_IMG.test(file.name) });
+  aiRenderPending();
+}
+
+function aiRenderPending() {
+  const bar = $('#aiMediaBar');
+  bar.classList.toggle('has', aiPending.length > 0);
+  bar.innerHTML = aiPending.map((a, i) => `
+    <div class="aiatt">
+      ${a.isImg ? `<img src="${a.url}">` : `<span class="filechip">📄 ${esc(a.file.name)}</span>`}
+      <button class="x" data-i="${i}">✕</button>
+    </div>`).join('');
+  bar.querySelectorAll('.x').forEach(b => b.onclick = () => {
+    URL.revokeObjectURL(aiPending[+b.dataset.i].url);
+    aiPending.splice(+b.dataset.i, 1);
+    aiRenderPending();
+  });
+}
+
+function aiClearPending() {
+  aiPending.forEach(a => URL.revokeObjectURL(a.url));
+  aiPending = [];
+  aiRenderPending();
+}
+
+// HTML thumbnail untuk bubble user (dipakai live & replay)
+function aiAttHtml(media) {
+  if (!media || !media.length) return '';
+  return '<div class="atts">' + media.map(m =>
+    AI_IMG.test(m.stored || '')
+      ? `<a href="/api/ai/media/${m.stored}" target="_blank"><img src="/api/ai/media/${m.stored}"></a>`
+      : `<a class="doc" href="/api/ai/media/${m.stored}" target="_blank">📄 ${esc(m.name || m.stored)}</a>`
+  ).join('') + '</div>';
+}
+
+$('#aiAttach').onclick = () => $('#aiFile').click();
+$('#aiFile').onchange = e => {
+  [...e.target.files].forEach(aiAddPending);
+  e.target.value = '';
+};
+$('#aiPrompt').addEventListener('paste', e => {
+  const files = [...((e.clipboardData && e.clipboardData.files) || [])];
+  if (files.length) { e.preventDefault(); files.forEach(aiAddPending); }
+});
+
+let aiRunCtx = null;
+function setAiRunCtx(runId) {
+  aiRunCtx = runId || null;
+  const chip = $('#aiRunCtxChip');
+  if (aiRunCtx) {
+    $('#aiRunCtxId').textContent = aiRunCtx;
+    chip.style.display = 'flex';
+  } else {
+    chip.style.display = 'none';
+  }
+}
+$('#aiRunCtxClear').onclick = () => setAiRunCtx(null);
+
+(function initFromQuery() {
+  const qs = new URLSearchParams(location.search);
+  const tab = qs.get('tab');
+  const rid = qs.get('run_id');
+  if (tab) {
+    const btn = document.querySelector(`nav button[data-tab="${CSS.escape(tab)}"]`);
+    if (btn) btn.click();
+  }
+  if (rid) {
+    setAiRunCtx(rid);
+    if (!$('#aiPrompt').value.trim()) {
+      $('#aiPrompt').value = `Tolong troubleshoot kegagalan pada run ${rid}`;
+    }
+    $('#aiPrompt').focus();
+  }
+  if (tab || rid) history.replaceState(null, '', '/');
+})();
+
+const aiQueue = [];
+function aiRenderQueue() {
+  const chip = $('#aiQueueChip');
+  if (!aiQueue.length) { chip.style.display = 'none'; return; }
+  const first = aiQueue[0].prompt || '(lampiran)';
+  $('#aiQueueTxt').textContent = `${aiQueue.length} pesan dalam antrean — berikutnya: "${first.slice(0, 60)}"`;
+  chip.style.display = 'flex';
+}
+$('#aiQueueClear').onclick = () => { aiQueue.length = 0; aiRenderQueue(); };
+
+$('#aiStop').onclick = async () => {
+  if (!aiSid || !aiRunning) return;
+  $('#aiStop').disabled = true;
+  aiQueue.length = 0;
+  aiRenderQueue();
+  await fetch(`/api/ai/sessions/${encodeURIComponent(aiSid)}/stop`, { method: 'POST' }).catch(() => {});
+};
+
+async function aiSend() {
+  const prompt = $('#aiPrompt').value.trim();
+  if (!prompt && !aiPending.length) return;
+  if (aiRunning) {
+    aiQueue.push({ prompt, pending: aiPending.slice(), runCtx: aiRunCtx });
+    $('#aiPrompt').value = '';
+    aiPending = [];
+    $('#aiMediaBar').innerHTML = '';
+    setAiRunCtx(null);
+    aiRenderQueue();
+    // INTERUPSI: hentikan turn yang sedang jalan; saat 'done' antrean langsung dikirim
+    if (aiSid) fetch(`/api/ai/sessions/${encodeURIComponent(aiSid)}/stop?graceful=true`, { method: 'POST' }).catch(() => {});
+    return;
+  }
+  await aiDispatch({ prompt, pending: aiPending.slice(), runCtx: aiRunCtx });
+}
+
+async function aiDispatch(item) {
+  const { prompt, pending, runCtx } = item;
+  aiSetRunning(true);
+  // 1) upload lampiran dulu
+  const media = [];
+  for (const a of pending) {
+    const fd = new FormData();
+    fd.append('file', a.file);
+    const r = await fetch('/api/ai/media', { method: 'POST', body: fd });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      aiAddBubble('sys err', '✕ upload gagal: ' + (e.detail || a.file.name));
+      aiSetRunning(false);
+      return;
+    }
+    media.push(await r.json());  // { stored, name }
+  }
+  if (item === undefined || $('#aiPrompt').value.trim() === prompt) $('#aiPrompt').value = '';
+  aiSawPartial = false; aiStream = null;
+  const cont = aiSid && aiContinue;  // nambel ke percakapan, bukan sesi baru
+  if (!cont) {
+    $('#aiChat').innerHTML = '';  // sesi baru = tampilan bersih
+    $('#aiChatTitle').textContent = prompt.slice(0, 60);
+  }
+  // bubble user: preview lokal instan (objectURL), tidak perlu tunggu server
+  aiAddBubble('msg user', esc(prompt) +
+    '<div class="atts">' + pending.map(a =>
+      a.isImg ? `<a href="${a.url}" target="_blank"><img src="${a.url}"></a>`
+              : `<span class="doc">📄 ${esc(a.file.name)}</span>`).join('') + '</div>');
+  aiClearPending();
+  aiClearStatus();
+  aiScroll(true);           // user baru kirim → paksa turun ke bawah
+  aiSetStatus('mengirim');  // feedback instan sebelum event pertama masuk
+  const res = await fetch(cont ? `/api/ai/sessions/${aiSid}/messages` : '/api/ai/sessions', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ prompt, media: media.map(m => m.stored),
+      model: aiModelSel || undefined, effort: aiEffort, run_id: runCtx || undefined }) });
+  setAiRunCtx(null);
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    aiClearStatus();
+    aiAddBubble('sys err', '✕ ' + (e.detail || 'gagal memulai sesi'));
+    aiSetRunning(false);
+    return;
+  }
+  const { id } = await res.json();
+  aiSid = id;
+  aiSetChain(true);  // percakapan ini berlanjut sampai user tekan + (sesi baru)
+  aiSetStatus('memulai sesi agen');
+  aiAttachStream(id);
+}
+
+// sambungkan SSE ke sesi running — dipakai aiSend & re-attach (pindah tab / reload)
+function aiAttachStream(id) {
+  esAi && esAi.close();
+  esAi = new EventSource(`/api/ai/sessions/${id}/stream`);
+  esAi.onmessage = ev => aiRenderEvent(JSON.parse(ev.data));
+  esAi.addEventListener('done', async () => {
+    esAi.close();
+    aiSetRunning(false);
+    await loadAiSessions();
+    loadAxisTests().catch(() => {});
+    if (aiQueue.length) {
+      const next = aiQueue.shift();
+      aiRenderQueue();
+      await aiDispatch(next);
+    }
+  });
+}
+
+$('#aiSend').onclick = aiSend;
+const isMobileInput = () => window.matchMedia('(pointer: coarse)').matches;
+$('#aiPrompt').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isMobileInput()) {
+    e.preventDefault();
+    aiSend();
+  }
+});
+
+(function () {
+  const g = document.getElementById('aiGrid');
+  const k = 'aiSideHidden';
+  const saved = localStorage.getItem(k);
+  g.classList.toggle('side-hidden', saved === null ? window.innerWidth <= 880 : saved === '1');
+  const toggleSide = () => {
+    const h = g.classList.toggle('side-hidden');
+    localStorage.setItem(k, h ? '1' : '0');
+  };
+  document.getElementById('aiSideToggle').onclick = toggleSide;
+  document.getElementById('aiSideToggleChat').onclick = toggleSide;
+})();
+
+async function loadAiSessions() {
+  const { sessions } = await (await fetch('/api/ai/sessions')).json();
+  $('#aiList').innerHTML = sessions.length ? sessions.map(s => `
+    <div class="item clickable" data-id="${s.id}">
+      <span class="dot ${s.status === 'running' ? 'on' : ''}"></span>
+      <span class="name" style="font-size:12.5px" title="${esc(s.prompt || '')}">${esc(s.title || s.prompt)}</span>
+      <button class="aikebab" title="Menu sesi">⋯</button>
+    </div>`).join('')
+    : '<div class="empty">Belum ada sesi.</div>';
+  document.querySelectorAll('#aiList .item.clickable').forEach(el =>
+    el.onclick = () => showAiSession(el.dataset.id, el));
+  document.querySelectorAll('#aiList .aikebab').forEach(btn =>
+    btn.onclick = e => { e.stopPropagation(); openAiMenu(btn, btn.closest('.item').dataset.id); });
+  // ada sesi running & kita tidak sedang menempel ke sana → re-attach otomatis
+  // (kasus: pindah tab, reload halaman, atau buka dashboard dari browser lain)
+  const running = sessions.find(s => s.status === 'running');
+  if (aiSid) {
+    const cur = sessions.find(s => s.id === aiSid);
+    if (cur) $('#aiChatTitle').textContent = cur.title || cur.prompt || '';
+  }
+  if (running && !aiRunning && aiSid !== running.id) {
+    showAiSession(running.id,
+      document.querySelector(`#aiList .item[data-id="${running.id}"]`));
+  }
+}
+
+let aiMenuEl = null;
+function closeAiMenu() {
+  if (!aiMenuEl) return;
+  aiMenuEl.remove(); aiMenuEl = null;
+  document.removeEventListener('mousedown', aiMenuOutside, true);
+  document.removeEventListener('keydown', aiMenuKey);
+  window.removeEventListener('scroll', closeAiMenu, true);
+}
+function aiMenuOutside(ev) { if (aiMenuEl && !aiMenuEl.contains(ev.target)) closeAiMenu(); }
+function aiMenuKey(ev) { if (ev.key === 'Escape') closeAiMenu(); }
+function openAiMenu(btn, id) {
+  closeAiMenu();
+  const m = document.createElement('div');
+  m.className = 'aimenu';
+  m.innerHTML = '<button class="del">Hapus</button>';
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  let top = r.bottom + 4;
+  if (top + m.offsetHeight > innerHeight - 8) top = r.top - m.offsetHeight - 4;
+  m.style.top = top + 'px';
+  m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.querySelector('.del').onclick = ev => {
+    ev.stopPropagation(); closeAiMenu(); deleteAiSession(id);
+  };
+  setTimeout(() => document.addEventListener('mousedown', aiMenuOutside, true));
+  document.addEventListener('keydown', aiMenuKey);
+  window.addEventListener('scroll', closeAiMenu, true);
+  aiMenuEl = m;
+}
+
+async function deleteAiSession(id) {
+  if (!confirm('Hapus sesi ini?\n\n' + id)) return;
+  const res = await fetch(`/api/ai/sessions/${id}`, { method: 'DELETE' });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    return toast('✕ ' + (e.detail || 'gagal menghapus'));
+  }
+  if (aiSid === id) {  // sesi yang sedang dibuka ikut kehapus → reset tampilan
+    aiSid = null; aiSetChain(false);
+    $('#aiChatTitle').textContent = '';
+    esAi && esAi.close();
+    $('#aiChat').innerHTML = '<span class="sys">Sesi terhapus. Tulis prompt di bawah untuk mulai sesi baru.</span>';
+  }
+  toast('Sesi terhapus');
+  loadAiSessions();
+}
+
+async function showAiSession(id, el) {
+  if (window.innerWidth <= 880) document.getElementById('aiGrid').classList.add('side-hidden');
+  if (aiRunning && aiSid !== id) return toast('Tunggu sesi aktif selesai dulu.');
+  document.querySelectorAll('#aiList .item').forEach(x => x.classList.remove('selected'));
+  el && el.classList.add('selected');
+  const { meta, events } = await (await fetch(`/api/ai/sessions/${id}`)).json();
+  aiSid = id;
+  setAiRunCtx(null);
+  $('#aiCost').textContent = '';
+  $('#aiChatTitle').textContent = meta.title || meta.prompt || '';
+  const chat = $('#aiChat');
+  chat.innerHTML = '';
+  aiSawPartial = false; aiStream = null;
+  let renderEvts = events;
+  if (meta.status === 'running') {
+    // render hanya sampai prompt terakhir — event pesan yang sedang berjalan
+    // datang ulang via SSE (replay buffer), jadi tidak dobel
+    let cut = 0;
+    events.forEach((e, i) => { if (e.type === 'prompt') cut = i + 1; });
+    renderEvts = events.slice(0, cut);
+  } else {
+    aiSetChain(true);  // sesi yang sedang dibuka = sesi ini — prompt berikutnya melanjutkannya
+    // sesi lama (sebelum ada marker) belum punya bubble user tersimpan
+    if (!events.some(e => e.type === 'prompt') && meta.prompt) {
+      aiAddBubble('msg user', esc(meta.prompt));
+    }
+  }
+  renderEvts.forEach(aiRenderEvent);
+  aiStream = null;
+  aiClearStatus();
+  if (meta.status === 'running') {
+    // re-attach: sambung SSE, log live mengalir lagi
+    aiSetChain(true);
+    aiSetRunning(true);
+    aiScroll(true);   // re-attach sesi running: satu kali, pastikan di bawah
+    aiAttachStream(id);
+    return;
+  }
+  // tidak ada lagi tombol "Lanjutkan" — sesi baru hanya lewat tombol + (aiNew)
+}
+
+$('#aiNew').onclick = () => {
+  if (aiRunning) return toast('Tunggu sesi aktif selesai dulu.');
+  aiSid = null; aiSetChain(false);
+  setAiRunCtx(null);
+  $('#aiCost').textContent = '';
+  $('#aiChatTitle').textContent = '';
+  aiQueue.length = 0; aiRenderQueue();
+  esAi && esAi.close();
+  $('#aiChat').innerHTML = '<span class="sys">Sesi baru — tulis prompt di bawah.</span>';
+  document.querySelectorAll('#aiList .item').forEach(x => x.classList.remove('selected'));
+  $('#aiPrompt').focus();
+};
+
+// ---- scenarios ----
+async function loadScnModules() {
+  const { modules } = await (await fetch('/api/scenarios/modules')).json();
+  const sel = document.getElementById('scnModuleFilter');
+  sel.innerHTML = '<option value="">All modules</option>' +
+    modules.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+async function loadScenarios(module, status) {
+  const params = new URLSearchParams();
+  if (module) params.set('module', module);
+  if (status) params.set('status', status);
+  const { scenarios } = await (await fetch('/api/scenarios?' + params)).json();
+  const list = document.getElementById('scnList');
+  list.innerHTML = scenarios.length ? scenarios.map(s => `<div class="item clickable" data-code="${s.code}">
+    <span class="mono" style="width:120px;flex:none;font-size:11px">${s.code}</span>
+    <span class="name" style="font-size:12.5px">${s.title}</span>
+    <span class="sub" style="width:70px;text-align:center;flex:none;font-size:10px">${s.module}</span>
+    <span class="badge ${s.priority}" style="flex:none;margin-left:6px">${s.priority}</span>
+    <span class="badge ${s.status === 'active' ? 'low' : 'draft'}" style="flex:none;margin-left:4px">${s.status}</span>
+  </div>`).join('') : '<div class="empty">No scenarios found.</div>';
+  list.querySelectorAll('.item.clickable').forEach(el =>
+    el.onclick = () => scnDetail(el.dataset.code, el));
+}
+async function scnDetail(code, el) {
+  document.querySelectorAll('#scnList .item').forEach(x => x.classList.remove('selected'));
+  el && el.classList.add('selected');
+  const { scenario, data } = await (await fetch('/api/scenarios/' + code)).json();
+  $('#scnCode').textContent = code;
+  $('#scnDetail').innerHTML = `
+    <p style="margin:0 0 8px"><b>${scenario.title}</b></p>
+    <p class="muted" style="margin:4px 0;font-size:12.5px">${scenario.description || ''}</p>
+    <div style="margin-top:12px">
+      <span class="badge ${scenario.priority}">${scenario.priority}</span>
+      <span class="badge ${scenario.status === 'active' ? 'low' : 'draft'}">${scenario.status}</span>
+      <span class="mono" style="font-size:11px;color:var(--faint)"> · ${scenario.module}</span>
+    </div>
+    ${data.length ? '<table style="margin-top:14px;width:100%"><tr><th style="text-align:left;padding:4px 8px;color:var(--faint);font-size:10px;text-transform:uppercase">Key</th><th style="text-align:left;padding:4px 8px;color:var(--faint);font-size:10px;text-transform:uppercase">Value</th></tr>' +
+      data.map(d => '<tr><td style="padding:4px 8px;font-size:12px">' + d.key + '</td><td class="mono" style="padding:4px 8px;font-size:11px">' + d.value + '</td></tr>').join('')
+      + '</table>' : ''}
+  `;
+}
+document.getElementById('scnModuleFilter').onchange = () =>
+  loadScenarios(document.getElementById('scnModuleFilter').value, document.getElementById('scnStatusFilter').value);
+document.getElementById('scnStatusFilter').onchange = () =>
+  loadScenarios(document.getElementById('scnModuleFilter').value, document.getElementById('scnStatusFilter').value);
+
+loadAxisTests();
+</script>
+</body>
+</html>

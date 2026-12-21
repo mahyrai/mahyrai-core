@@ -1,0 +1,19 @@
+<style>
+.lbx{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99999;align-items:center;justify-content:center;cursor:zoom-out}
+.lbx.on{display:flex}
+.lbx img{max-width:95vw;max-height:95vh;object-fit:contain;border-radius:6px}
+</style>
+<script>
+(function(){
+  var a=document.querySelectorAll('.gallery a');
+  for(var i=0;i<a.length;i++){(function(el){
+    el.onclick=function(e){e.preventDefault();
+      var bg=document.getElementById('lbx');
+      if(!bg){bg=document.createElement('div');bg.id='lbx';bg.className='lbx';bg.innerHTML='<img>';document.body.appendChild(bg)}
+      bg.querySelector('img').src=(el.querySelector('img')||{}).src||el.href;bg.className='lbx on';e.stopPropagation()
+    }
+  })(a[i])}
+  document.addEventListener('click',function(e){if(e.target.id==='lbx')e.target.className='lbx'})
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){var b=document.getElementById('lbx');if(b)b.className='lbx'}})
+})();
+</script>

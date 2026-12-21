@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/static/favicon.png?v=3">
+<title>mahyrAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f6f6f4; --card:#fff; --ink:#131316; --sub:#646468; --dim:#98989c;
+    --accent:#0f7a6b; --accent-hi:#10b095; --accent-bg:#ebf7f5;
+    --green:#1a7e4c; --green-bg:#ecf6f0;
+    --amber:#b87a14; --amber-bg:#fdf5e6;
+    --red:#e02444;
+    --border:#e6e6e2; --divider:#f0f0ec;
+    --shadow:0 1px 3px rgba(0,0,0,.04);
+    --mono:'JetBrains Mono',ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    /* alias dipakai blok CSS history (disalin dari index.html) */
+    --surface-2:#f7f7f5; --brand:var(--accent); --faint:var(--dim);
+    --muted:var(--sub); --ok:var(--green); --bad:var(--red);
+    --ok-soft:var(--green-bg); --bad-soft:#fdecef;
+  }
+  [data-theme="dark"] {
+    --bg:#0f1115; --card:#171a21; --ink:#eef1f6; --sub:#98a2b3; --dim:#667085;
+    --accent:#10b095; --accent-hi:#34d0c3; --accent-bg:rgba(16,176,149,.14);
+    --green:#3ecf8e; --green-bg:rgba(62,207,142,.14);
+    --amber:#f5b942; --amber-bg:rgba(245,185,66,.14);
+    --red:#ff6b81; --border:#2a303d; --divider:#242936;
+    --surface-2:#1f242e; --brand:var(--accent); --faint:var(--dim);
+    --muted:var(--sub); --ok:var(--green); --bad:var(--red);
+    --ok-soft:var(--green-bg); --bad-soft:rgba(224,36,68,.16);
+  }
+  [data-theme="dark"] header{background:rgba(23,26,33,.92)}
+  .theme-btn{border:1px solid var(--border);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:4px 9px;font-size:13px;cursor:pointer;line-height:1.2}
+  .theme-btn:hover{border-color:var(--accent)}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font:15px/1.6 'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  a{color:var(--accent);text-decoration:none}a:hover{color:var(--accent-hi)}
+
+  /* Glass nav */
+  header{position:sticky;top:0;z-index:30;background:rgba(246,246,244,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+  .nav-in{max-width:100%;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:14px;height:56px}
+  .logo{height:30px;width:auto;flex:none}
+  header h1{font-size:16px;font-weight:650;line-height:1.25}
+  .tagline{display:block;font-size:10px;letter-spacing:.02em;color:var(--sub);white-space:nowrap}
+  .copyright{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap}
+  .spacer{margin-left:auto}
+  .dev{position:relative;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin-left:auto}
+  .dev-dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+  .dev-dot.on{background:var(--green);box-shadow:0 0 6px rgba(26,126,76,.4)}
+  .dev-dot.checking{background:var(--amber);animation:pulse .9s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .spin{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .tc-loading{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--dim);padding:26px;font-size:13px}
+  .dev-pick-wrap{position:relative;display:inline-flex;align-items:center}
+  .dev-pick-btn{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:600;line-height:1.3;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .dev-pick-btn:hover{border-color:var(--accent)}
+  .dev-pick-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+  .dev-pick-chev{font-size:10px;color:var(--sub);transition:transform .15s}
+  .dev-pick-btn[aria-expanded="true"] .dev-pick-chev{transform:rotate(180deg)}
+  .dev-pick-menu{position:absolute;top:calc(100% + 6px);right:0;min-width:250px;background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.16);padding:5px;z-index:80;display:none;flex-direction:column;gap:2px}
+  .dev-pick-menu.open{display:flex}
+  .dev-pick-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:transparent;border:none;border-radius:7px;padding:7px 10px;color:var(--ink);cursor:pointer;transition:background .12s}
+  .dev-pick-item:hover{background:var(--surface-2)}
+  .dev-pick-item.active{background:var(--accent-bg);color:var(--accent)}
+  .dev-pick-meta{display:flex;flex-direction:column;min-width:0}
+  .dev-pick-model{font-size:12.5px;font-weight:600;line-height:1.25}
+  .dev-pick-serial{font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.25}
+  .dev-pick-item.active .dev-pick-serial{color:var(--accent);opacity:.85}
+  .dev-pick-chk{font-size:12px;font-weight:700;flex:none}
+  select{background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:inherit}
+  select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+  button{font-family:inherit;cursor:pointer}
+  .badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px}
+  .badge.g{background:var(--green-bg);color:var(--green)}
+  .badge.a{background:var(--amber-bg);color:var(--amber)}
+
+  /* Content - single column, console mengisi sisa tinggi viewport */
+  .wrap{max-width:100%;margin:0 auto;padding:12px 20px;width:100%;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+  .section{margin-bottom:10px}
+  .section:last-child{flex:1;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
+  .section h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:12px}
+
+  /* TC list - simple rows */
+  .tc-list{display:flex;flex-direction:column;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius,12px);overflow:hidden}
+  .tc-item{background:var(--card);padding:10px 16px;display:flex;align-items:center;gap:14px}
+  .tc-item:hover{background:#f9f9f7}
+  .tc-item .info{flex:1;min-width:0}
+  .tc-item .code{font-family:var(--mono);font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+  .tc-item .title{font-size:14px;font-weight:600}
+  .tc-item .tags{display:flex;gap:6px;margin-top:4px}
+  .btn-share{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--sub);cursor:pointer;transition:border-color .15s,color .15s}
+  .btn-share:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .btn-share:disabled{opacity:.35;cursor:not-allowed}
+  .btn-share.copied{border-color:#059669;color:#059669}
+  .btn-ack{display:inline-flex;align-items:center;gap:6px;padding:0 12px;height:30px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;transition:opacity .15s}
+  .btn-ack:hover{opacity:.9}
+  .ack-backdrop{position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:20px}
+  .ack-backdrop.open{display:flex}
+  .ack-modal{background:#fff;border-radius:12px;width:100%;max-width:780px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .ack-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--divider);background:var(--surface-2)}
+  .ack-mhead h3{margin:0;font-size:13px;font-weight:700;color:var(--ink)}
+  .ack-macts{display:flex;align-items:center;gap:8px}
+  .ack-btn{padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--ink);font-size:11.5px;font-weight:600;cursor:pointer}
+  .ack-btn.prim{background:var(--accent);border-color:var(--accent);color:#fff}
+  .ack-mbody{flex:1;min-height:0;overflow:auto;padding:18px;background:#fff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .btn-run{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;transition:background .15s;white-space:nowrap;flex:none}
+  .btn-run:hover{background:var(--accent-hi)}
+  .btn-run:disabled{opacity:.55;cursor:not-allowed}
+  .btn-run .bdot{width:7px;height:7px;border-radius:50%;background:#fff;display:none}
+  .btn-run.running{background:var(--amber);cursor:default}
+  .btn-run.running .bdot{display:inline-block;animation:blink 1s ease-in-out infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+  .dd{font-family:inherit;font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--ink)}
+  .tab-btn{border:none;background:none;padding:6px 14px;font-size:12px;font-family:inherit;font-weight:500;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .tab-btn:hover{color:var(--ink)}
+
+  /* Console */
+  .console{background:var(--card);border:1px solid var(--border);border-radius:var(--radius,12px);overflow:hidden;display:flex;flex-direction:column;flex:1;min-height:0}
+  .console .c-head{padding:8px 16px;border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:12px}
+  .console .c-head .c-title{font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;flex:1}
+  .console .c-head .c-status{font-family:var(--mono);font-size:12px;color:var(--sub)}
+  .console pre{font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--ink);white-space:pre-wrap;word-break:break-word;margin:0;padding:20px;min-height:0;flex:1;overflow:auto}
+  .console .pass{color:var(--green)}.console .fail{color:var(--red)}.console .dim{color:var(--dim)}
+
+  /* History per TC — bentuk sama dengan tab History di index (list run + log) */
+  .history-pane{display:none;flex:1;min-height:0;flex-direction:row}
+  .history-pane.on{display:flex}
+  .history-pane .h-side{flex:0 0 38%;max-width:360px;min-width:210px;display:flex;flex-direction:column;border-right:1px solid var(--divider)}
+  .history-pane .h-list{flex:1;min-height:0;overflow:auto}
+  .history-pane .h-pick{flex:none;padding:10px 12px;border-bottom:1px solid var(--divider)}
+  .history-pane .h-pick select{width:100%}
+  .history-pane .h-log{flex:1;min-width:0;display:flex;flex-direction:column}
+  .btn-ai{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:7px;border:1px solid var(--accent);background:var(--accent-soft,#ebf7f5);color:var(--accent);font-family:inherit;font-size:11.5px;font-weight:600;text-decoration:none;white-space:nowrap;flex:none;cursor:pointer}
+  .btn-ai:hover{background:var(--accent);color:#fff}
+  .console-body{display:flex;flex:1;min-height:0;overflow:hidden}
+  .console-main{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+  .suite-split{display:flex;flex:1;min-height:0;overflow:hidden}
+  .suite-tc-pane{display:none;flex:0 0 32%;min-width:240px;max-width:360px;flex-direction:column;border-right:1px solid var(--divider);background:var(--surface-2)}
+  .suite-split.is-suite .suite-tc-pane{display:flex}
+  .suite-tc-head{padding:0 12px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);border-bottom:1px solid var(--divider);display:flex;align-items:center;justify-content:space-between;height:34px}
+  .suite-tc-list{flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+  .suite-tc-item{padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--card);font-size:11.5px;display:flex;align-items:flex-start;gap:8px;line-height:1.35;cursor:pointer;transition:border-color .15s,background .15s}
+  .suite-tc-item:hover{border-color:var(--accent)}
+  .suite-tc-item.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg,rgba(13,148,136,.15))}
+  .suite-tc-item.running{border-color:var(--accent);background:var(--accent-bg,#ebf7f5)}
+  .suite-tc-item.passed{border-color:#059669}
+  .suite-tc-item.failed{border-color:var(--red)}
+  .suite-tc-ico{flex:none;font-family:var(--mono);font-size:11px;font-weight:700;margin-top:1px}
+  .suite-tc-item.passed .suite-tc-ico{color:#059669}
+  .suite-tc-item.failed .suite-tc-ico{color:var(--red)}
+  .suite-tc-item.running .suite-tc-ico{color:var(--accent)}
+  .suite-tc-fn{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink);word-break:break-word}
+  .suite-tc-meta{font-size:10.5px;color:var(--sub);margin-top:2px}
+  .suite-tc-main{flex:1;min-width:0}
+  .suite-tc-arrow{flex:none;font-size:9px;color:var(--faint);margin-left:auto}
+  .suite-tc-drawer{position:absolute;inset:0;z-index:5;background:var(--surface);display:none;flex-direction:column;overflow:hidden}
+  .suite-tc-drawer.open{display:flex}
+  .suite-tc-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-bottom:1px solid var(--divider);background:var(--surface-2);flex:none}
+  .suite-tc-drawer-title{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .suite-tc-drawer-close{border:1px solid var(--border);background:var(--card);color:var(--sub);border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;flex:none}
+  .suite-tc-drawer-close:hover{border-color:var(--accent);color:var(--ink)}
+  .suite-tc-drawer-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}
+  .suite-tc-drawer-body .std-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;height:100%}
+  .suite-tc-drawer-body .std-col{min-width:0;display:flex;flex-direction:column}
+  .suite-tc-drawer-body .std-col h4{margin:0 0 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+  .suite-tc-drawer-body .std-pop{margin:0;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);min-height:44px}
+  .suite-tc-drawer-body .std-poplist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.45;color:var(--ink)}
+  .suite-tc-drawer-body .std-poplist li{margin:0}
+  .suite-tc-drawer-body .std-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-family:var(--mono);font-size:11px}
+  .suite-tc-drawer-body .std-k{color:var(--sub);font-weight:600;text-transform:uppercase}
+  .suite-tc-drawer-body .std-v{color:var(--ink);word-break:break-all}
+  .suite-tc-drawer-body .dim{color:var(--faint);font-style:italic;font-size:11.5px}
+  .suite-console-wrap{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .h-report.min{flex:0 0 38px;min-width:38px;max-width:38px}
+  .h-report.min .hr-body,.h-report.min .hr-badge{display:none}
+  .h-report.min .hr-head{writing-mode:vertical-rl;padding:12px 8px;gap:6px}
+  .hr-toggle{margin-left:auto;border:none;background:none;color:var(--sub);cursor:pointer;font-size:14px;line-height:1;padding:2px 4px}
+  .ai-side{display:none;flex:0 0 380px;max-width:420px;min-width:280px;flex-direction:column;border-left:1px solid var(--divider);background:var(--card);min-height:0}
+  .ai-side.on{display:flex}
+  .ai-side-head{flex:none;display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--divider);background:var(--surface-2);font-size:12px;font-weight:600}
+  .ai-side-chat{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.5}
+  .ai-msg{padding:8px 11px;border-radius:10px;max-width:95%;white-space:pre-wrap;word-break:break-word;flex-shrink:0}
+  .ai-msg.u{align-self:flex-end;background:var(--accent);color:#fff}
+  .ai-msg.a{align-self:flex-start;background:var(--surface-2);border:1px solid var(--border);color:var(--ink)}
+  .ai-msg.s{align-self:center;font-family:var(--mono);font-size:11px;color:var(--sub);padding:2px 6px}
+  .ai-step{align-self:stretch;flex-shrink:0;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-family:var(--mono);font-size:11px;color:var(--sub);padding:5px 9px}
+  .ai-step summary{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ai-step pre{margin:5px 0 0;white-space:pre-wrap;word-break:break-word;max-height:140px;overflow:auto;font-size:10.5px;color:var(--ink)}
+  .ai-step pre:empty{display:none}
+  .ai-wait{display:flex;align-items:center;gap:8px;align-self:flex-start;padding:6px 10px;border-radius:10px;background:var(--surface-2);border:1px dashed var(--border);font-size:11.5px;color:var(--sub);flex-shrink:0}
+  .ai-dots{display:inline-flex;gap:3px}
+  .ai-dots span{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:aiPulse 1.1s ease-in-out infinite}
+  .ai-dots span:nth-child(2){animation-delay:.18s}
+  .ai-dots span:nth-child(3){animation-delay:.36s}
+  @keyframes aiPulse{0%,80%,100%{opacity:.25;transform:scale(.85)}40%{opacity:1;transform:scale(1.15)}}
+  .ai-side-foot{flex:none;display:flex;gap:6px;padding:10px;border-top:1px solid var(--divider)}
+  .ai-side-foot input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);font-size:12.5px}
+  .history-pane .h-meta{flex:none;padding:9px 20px;border-bottom:1px solid var(--divider);font-family:var(--mono);font-size:11.5px;color:var(--sub);display:flex;align-items:center;justify-content:space-between;gap:10px;overflow:hidden}
+  .history-pane .h-log pre{padding:16px 20px}
+  /* Report per run — panel preview di sebelah history/log */
+  .h-report{flex:0 0 340px;max-width:360px;min-width:250px;display:flex;
+    flex-direction:column;border-left:1px solid var(--divider);background:var(--surface-2);min-height:0}
+  .h-report .hr-head{flex:none;display:flex;align-items:center;gap:8px;padding:11px 16px;
+    border-bottom:1px solid var(--divider);font-size:11px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--dim)}
+  .h-report .hr-head .hr-badge{margin-left:auto;font-family:var(--mono);font-size:10px;
+    font-weight:600;color:var(--sub);background:var(--card);border:1px solid var(--border);
+    border-radius:99px;padding:1px 8px;text-transform:none;letter-spacing:0}
+  .h-report .hr-body{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;
+    flex-direction:column;gap:12px}
+  .h-report video{display:block;width:auto;height:auto;max-width:100%;max-height:360px;
+    margin:0 auto;border-radius:10px;background:#000;border:1px solid var(--border)}
+  .h-report .hr-label{font-size:10.5px;font-weight:700;text-transform:uppercase;
+    letter-spacing:.07em;color:var(--dim)}
+  .h-report .hr-open{display:block;text-align:center;font-size:11px;color:var(--accent);
+    text-decoration:none;margin-top:-4px}
+  .h-report .hr-open:hover{text-decoration:underline}
+  .h-report .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+  .h-report .gallery a{display:block;position:relative;line-height:0;border:1px solid var(--border);
+    border-radius:8px;overflow:hidden;background:var(--card);
+    transition:border-color .15s,box-shadow .15s}
+  .h-report .gallery a.is-val{border:2px solid #059669}
+  .h-report .gallery a .val-tag{position:absolute;top:4px;left:4px;background:#059669;color:#fff;
+    font-size:8.5px;font-weight:800;letter-spacing:.05em;padding:2px 5px;border-radius:4px;
+    line-height:1.2;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .h-report .gallery a .val-cap{position:absolute;bottom:0;left:0;right:0;
+    background:rgba(6,78,59,.88);color:#ecfdf5;font-size:8.5px;font-weight:600;
+    padding:3px 4px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-report .gallery a:hover{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+  .h-report .gallery img{width:100%;display:block;object-fit:cover;aspect-ratio:9/19}
+  .h-report.is-web .gallery{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+  .h-report.is-web .gallery img{aspect-ratio:16/10}
+  .hr-empty{color:var(--dim);font-size:12px;padding:26px 8px;text-align:center;line-height:1.6}
+  .hr-novid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    padding:22px 14px;text-align:center;border:1px dashed var(--border);border-radius:10px;
+    background:var(--card);color:var(--dim)}
+  .hr-novid-t{font-size:12.5px;font-weight:700;color:var(--sub)}
+  .hr-novid-s{font-size:11px;line-height:1.55;max-width:280px}
+  /* lightbox screenshot report */
+  .imgbox{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+    padding:24px;background:rgba(19,19,22,.82);backdrop-filter:blur(4px);cursor:zoom-out}
+  .imgbox.show{display:flex}
+  .imgbox img{max-width:94vw;max-height:90vh;border-radius:10px;background:#fff;
+    box-shadow:0 24px 80px rgba(0,0,0,.45)}
+  @media(max-width:1100px){
+    .console-body{flex-wrap:wrap;overflow:auto}
+    .console-main{flex:1 1 100%;min-height:280px}
+    .history-pane{flex-wrap:wrap}
+    .h-report{flex:1 1 100%;max-width:none;border-left:0;border-top:1px solid var(--divider);
+      max-height:320px}
+    .ai-side{flex:1 1 100%;max-width:none;min-width:0;border-left:0;border-top:1px solid var(--divider);max-height:420px}
+  }
+  .hi{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--divider);cursor:pointer;font-size:12px}
+  .hi:hover{background:var(--accent-bg)}
+  .hi.sel{background:var(--accent-bg)}
+  .hi .hid{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:11.5px}
+  .hi .hd{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+  .hi .hd.ok{background:var(--green)}.hi .hd.bad{background:var(--red)}.hi .hd.run{background:var(--amber);box-shadow:0 0 6px rgba(184,122,20,.4)}
+  .hi .hb{flex:none;font-size:10px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--divider);color:var(--sub)}
+  .hi .hb.passed{background:var(--green-bg);color:var(--green)}
+  .hi .hb.failed,.hi .hb.error{background:var(--bad-soft);color:var(--red)}
+  .hi .hb.running{background:var(--amber-bg);color:var(--amber)}
+  .hi-empty{padding:18px 16px;color:var(--dim);font-size:12px}
+
+  /* ===== beautified run log (history) — disalin dari index.html ===== */
+  .term { font-family: var(--mono); font-size: 12px; line-height: 1.6; }
+  .rl-ts { color: var(--faint); font-size: 10.5px; margin-right: 10px; user-select: none; }
+  .rl-row { display: flex; align-items: baseline; padding: 1px 0; }
+  .rl-step .rl-ico { color: var(--brand); margin-right: 6px; }
+  .rl-test { font-weight: 700; color: var(--brand); margin: 8px 0 4px; }
+  .rl-val { margin: 3px 0 3px 26px; padding: 5px 12px; background: var(--surface-2);
+    border: 1px solid var(--border); border-left: 3px solid var(--ok);
+    border-radius: 0 8px 8px 0; }
+  .rl-val .vn { font-weight: 700; color: var(--brand); }
+  .rl-val .vk { color: var(--muted); }
+  .rl-val.bad { border-left-color: var(--bad); }
+  .rl-json { margin: 5px 0 2px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+    max-height: 260px; overflow: auto; color: var(--ink); }
+  .rl-http { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700; }
+  .rl-http.ok { background: var(--ok-soft); color: var(--ok); }
+  .rl-http.bad { background: var(--bad-soft); color: var(--bad); }
+  .rl-ms { margin-left: 6px; font-size: 10.5px; color: var(--faint); }
+  .rl-plain { color: var(--ink); }
+  .rl-dim { color: var(--faint); }
+  .rl-env { margin: 0 0 8px; }
+  .rl-env summary { cursor: pointer; color: var(--faint); font-size: 11px; padding: 2px 0; }
+  .rl-env pre { margin: 4px 0 0; padding: 8px 10px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 8px; font-size: 10.5px;
+    color: var(--muted); max-height: 180px; overflow: auto; white-space: pre-wrap; }
+  .rl-banner { display: block; margin: 10px 0 4px; padding: 9px 14px; border-radius: 10px;
+    font-weight: 700; font-size: 12.5px; }
+  .rl-banner.ok { background: var(--ok-soft); color: var(--ok); }
+  .rl-banner.bad { background: var(--bad-soft); color: var(--bad); }
+
+  /* Test data per run */
+  .data-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius,12px);padding:8px 14px}
+  .data-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;align-items:center;max-height:140px;overflow-y:auto}
+  .data-fields label{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:11.5px;color:var(--sub);min-width:0}
+  .data-fields .df-lbl{width:72px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .data-fields .df-wrap{display:flex;flex:1;min-width:0;align-items:center;gap:4px}
+  .data-fields input:not([type="checkbox"]), .data-fields textarea{font-family:var(--mono);font-size:12.5px;padding:5px 9px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--ink);flex:1;min-width:0;width:100%}
+  .data-fields input:not([type="checkbox"]):focus, .data-fields textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+  .data-fields .df-exp{border:1px solid var(--border);background:var(--surface-2);color:var(--sub);border-radius:6px;width:26px;height:26px;font-size:12px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .data-fields .df-exp:hover{border-color:var(--accent);color:var(--accent)}
+  .data-fields label.expanded{grid-column:1 / -1;align-items:flex-start}
+  .data-fields label.expanded .df-lbl{padding-top:6px}
+  .data-fields label.expanded .df-wrap{align-items:flex-start}
+  .data-fields label.expanded textarea{min-height:60px;resize:vertical;line-height:1.45}
+  @media (max-width: 960px) { .data-fields{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .data-fields .vchecks{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px 14px}
+  .data-fields label.vcheck{flex-direction:row;align-items:center;gap:6px;font-size:12px;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .data-fields label.vcheck.fixed{color:var(--dim);cursor:default}
+  .data-fields input[type="checkbox"]{width:15px;height:15px;min-width:0;padding:0;margin:0;accent-color:var(--accent)}
+  /* ===== Mobile ===== */
+  @media (max-width: 768px) {
+    html { height: 100vh; height: 100dvh; max-height: 100dvh; width: 100%; max-width: 100vw; overflow: hidden !important; }
+    body { height: 100vh; height: 100dvh; max-height: 100dvh; width: 100%; max-width: 100vw; overflow: hidden !important; display: flex !important; flex-direction: column; }
+    header, .wrap, .section, .console { max-width: 100%; box-sizing: border-box; }
+    header { flex: none; padding: 0 !important; }
+    .nav-in { height: auto; min-height: 50px; padding: 8px 12px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1px 10px; }
+    .logo { height: 26px; }
+    header h1 { font-size: 15px; }
+    .tagline { white-space: normal; font-size: 9.5px; line-height: 1.25; }
+    .copyright { grid-column: 2; grid-row: 2; margin-left: 0; font-size: 10px; }
+    .dev { grid-column: 3; grid-row: 1; margin-left: 0 !important; font-size: 12px; gap: 6px; }
+    #devName { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .wrap { flex: 1; min-height: 0; overflow: hidden !important; padding: 10px 12px max(10px, env(safe-area-inset-bottom)) !important; display: flex !important; flex-direction: column; }
+    .section { flex: none; margin-bottom: 10px; }
+    .section:last-child { flex: 1; min-height: 0; display: flex !important; flex-direction: column; margin-bottom: 0; }
+
+    .tc-item { padding: 10px 12px; gap: 10px; }
+    .tc-item .title { font-size: 13.5px; line-height: 1.35; }
+    .btn-run { min-height: 38px; padding: 8px 12px; }
+
+    .data-box { padding: 10px 12px; }
+    .data-fields { grid-template-columns: 1fr; gap: 8px; }
+    .data-fields label:not(.vcheck) { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; }
+    .data-fields .df-lbl { width: auto; }
+    .data-fields input:not([type="checkbox"]), .data-fields textarea { min-width: 0; width: 100%; }
+    .data-fields .vchecks { gap: 8px 12px; }
+
+    .console { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .console .c-head { flex: none; flex-wrap: wrap; padding: 6px 10px; gap: 6px 8px; }
+    .tab-btn { padding: 6px 10px; min-height: 36px; }
+    .console-body { flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+    .console-body:has(.history-pane.on) { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .console-main { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
+    .console pre { flex: 1; min-height: 0; max-height: none; padding: 12px; overflow: auto; max-width: 100%; }
+
+    .history-pane { flex: none; max-width: 100%; overflow: visible; }
+    .history-pane.on { display: flex; flex-direction: column; }
+    .history-pane .h-side { flex: none; width: 100%; max-width: none; min-width: 0; border-right: 0; border-bottom: 1px solid var(--divider); max-height: 200px; }
+    .history-pane .h-log { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; min-width: 0; }
+    .history-pane .h-meta { flex: none; padding: 8px 12px; flex-wrap: wrap; gap: 6px; }
+    .history-pane .h-log pre { flex: none; min-height: 180px; max-height: 45vh; padding: 12px; overflow: auto; }
+
+    .ai-side { flex: none; width: 100%; max-width: none; min-width: 0; border-left: 0; border-top: 1px solid var(--divider); height: 60vh; max-height: 520px; }
+    .ai-side-foot { padding: 8px; gap: 6px; }
+
+    .suite-split.is-suite { flex-direction: column; }
+    .suite-tc-pane { flex: none; max-width: none; min-width: 0; max-height: 36vh; border-right: 0; border-bottom: 1px solid var(--divider); }
+    .suite-tc-drawer-body .std-grid { grid-template-columns: 1fr; height: auto; }
+
+    .h-report { flex: none !important; width: 100%; max-width: none !important; min-width: 0 !important; border-left: 0; border-top: 1px solid var(--divider); max-height: none; }
+    .h-report .hr-body { max-height: none; overflow: visible; padding: 12px; }
+    .h-report.min { flex: none !important; width: 100% !important; max-width: none !important; min-width: 0 !important; }
+    .h-report.min .hr-head { writing-mode: horizontal-tb; padding: 10px 14px; }
+
+    input, select, textarea { font-size: 16px !important; }
+    pre, .term { overflow-x: auto; max-width: 100%; }
+    img { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav-in">
+    <img class="logo" src="/static/logo-mark.png" alt="mahyrAI">
+    <div class="title">
+      <h1>mahyrAI</h1>
+      <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
+    </div>
+    <span class="copyright">© 2026 mahyrAI</span>
+    <div class="dev" style="margin-left:14px">
+      <span class="dev-dot checking" id="devDot"></span>
+      <span id="devName">Checking…</span>
+      <button onclick="refreshDevice()" style="background:none;border:none;color:var(--sub);font-size:14px;cursor:pointer;padding:0 4px" title="Reconnect device (adb server refresh → mDNS → udid caps → port scan)">↻</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="section">
+    <div class="tc-list" id="tcList"><div class="tc-loading"><span class="spin"></span><span>Loading test case…</span></div></div>
+  </div>
+
+  <div class="section" id="dataSection" style="display:none">
+    <div class="data-box">
+      <div class="data-fields" id="dataFields"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="console">
+      <div class="c-head">
+        <button class="tab-btn active" id="tabConsole">Console</button>
+        <button class="tab-btn" id="tabHistory">History</button>
+        <button type="button" class="btn-ai" id="consoleAiBtn" style="display:none;margin-left:auto">🧪 Troubleshoot with AI</button>
+        <span class="c-status" id="consoleStatus" style="margin-left:auto">—</span>
+      </div>
+      <div class="console-body">
+        <div class="console-main">
+          <div class="suite-split" id="suiteSplit">
+            <aside class="suite-tc-pane" id="suiteTcPane">
+              <div class="suite-tc-head"><span>Test Cases in Suite</span><span id="suiteTcCount">0</span></div>
+              <div class="suite-tc-list" id="suiteTcList"></div>
+            </aside>
+            <div class="suite-console-wrap">
+              <pre id="consoleLog"></pre>
+              <div class="suite-tc-drawer" id="suiteTcDrawer"></div>
+            </div>
+          </div>
+          <div class="history-pane" id="historyPane">
+            <div class="h-side">
+              <div class="h-pick" id="histPick" style="display:none"><select id="histTc"></select></div>
+              <div class="h-list" id="historyList"></div>
+            </div>
+            <div class="h-log">
+              <div class="h-meta" id="historyMeta">Select a run to view logs.</div>
+              <pre class="term" id="historyLog"><span class="dim">Select a run on the left to view its log.</span></pre>
+            </div>
+          </div>
+        </div>
+        <aside class="ai-side" id="runnerAiSide">
+          <div class="ai-side-head">
+            <span>🧪 Troubleshoot</span>
+            <span id="rAiUsage" style="font-family:var(--mono);font-size:10.5px;color:var(--sub);margin-left:auto"></span>
+            <a id="rAiFullLink" href="/?tab=ai" style="font-size:11px;color:var(--accent);text-decoration:none" title="Open in full AI Tab">↗</a>
+            <button type="button" id="rAiClose" style="border:none;background:none;color:var(--sub);cursor:pointer;font-size:15px;line-height:1" title="Close AI panel">×</button>
+          </div>
+          <div class="ai-side-chat" id="rAiChat"></div>
+          <div id="rAiQueueChip" style="display:none;flex:none;padding:5px 10px;border-top:1px solid var(--divider);background:var(--amber-bg);color:var(--sub);font-size:11px;align-items:center;gap:6px">
+            <span>📥</span><span id="rAiQueueTxt" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+            <button type="button" id="rAiQueueClear" style="border:none;background:none;color:var(--sub);cursor:pointer;font-size:13px;line-height:1">×</button>
+          </div>
+          <div class="ai-side-foot">
+            <input id="rAiInput" type="text" placeholder="Tanya lanjutan ke agy…">
+            <button type="button" class="btn-run" id="rAiSend" style="padding:6px 12px;font-size:12px">Kirim</button>
+            <button type="button" id="rAiStop" style="display:none;padding:6px 12px;font-size:12px;border-radius:8px;border:1px solid rgba(224,36,68,.35);background:var(--bad-soft);color:var(--red);font-weight:600">⏹ Stop</button>
+          </div>
+        </aside>
+        <aside class="h-report" id="historyReport" style="display:none">
+          <div class="hr-head">Report <span class="hr-badge" id="reportBadge">—</span><button type="button" class="hr-toggle" id="reportMinBtn" title="Minimize/Expand Report">−</button></div>
+          <div class="hr-body" id="historyEvidence">
+            <div class="hr-empty">Select a run to view evidence (video &amp; screenshots).</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="imgbox" id="imgBox"><img id="imgBoxImg" alt="evidence"></div>
+
+<div class="ack-backdrop" id="ackBackdrop" onclick="if(event.target===this)closeAckModal()">
+  <div class="ack-modal">
+    <div class="ack-mhead">
+      <h3>Preview Email ACK</h3>
+      <div class="ack-macts">
+        <button type="button" class="ack-btn" id="ackTestBtn">Test Send ACK</button>
+        <button type="button" class="ack-btn prim" id="ackMailBtn">Send ACK</button>
+        <button type="button" class="ack-btn" onclick="closeAckModal()">✕</button>
+      </div>
+    </div>
+    <div class="ack-mbody" id="ackMbody"></div>
+  </div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+function applyTheme(t){
+  const dark=t==='dark';
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  localStorage.setItem('mahyrai_theme',dark?'dark':'light');
+  const b=$('#themeToggle');if(b)b.textContent=dark?'☀️':'🌙';
+  const logo=$('header .logo');if(logo)logo.src=dark?'/static/mahyrAI-icon-mono-white.png':'/static/logo-mark.png';
+}
+applyTheme(localStorage.getItem('mahyrai_theme')||'light');
+  const _tb=$('#themeToggle');if(_tb)_tb.onclick=()=>applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+const _qsInit=new URLSearchParams(location.search);
+const _platParam=(_qsInit.get('platform')||'').toLowerCase();
+const _browserParam=(_qsInit.get('browser')||'chrome').toLowerCase();
+const _focusStr=_qsInit.get('focus')||'';
+const _isApiFocus=/-API-/i.test(_focusStr);
+const _isWebFocus=!_isApiFocus&&/-WEB-/i.test(_focusStr);
+const targetPlatform=(_platParam==='api'||_isApiFocus)?'api':((_platParam==='web'||_isWebFocus)?'web':(_platParam==='ios'?'ios':'android'));
+let tests=[],pollTimers={},capsKey=targetPlatform==='ios'?'ios_device':'android_device',devices=[],selectedUdid='',tcVars=null,histCode=null;
+
+const FIELD_LABELS={nomor:'MSISDN',nomor_intl:'MSISDN (format internasional)',otp:'OTP',otp_salah:'Kode OTP Salah',layanan:'Daftar Layanan',format_salah:'Nomor Format Salah',tidak_terdaftar:'Nomor Tidak Terdaftar',aktif:'Nomor Aktif',iccid:'ICCID Salah',iccid_last4:'4 Digit Terakhir ICCID',nik:'NIK Salah',kategori:'Kategori Paket',paket:'Paket Dipilih',nomor_tujuan:'Nomor Tujuan',nomor_pendek:'Nomor Tujuan (pendek)',nama:'Nama',alamat:'Alamat',kode_pos:'Kode Pos',catatan:'Catatan',email:'Email'};
+const fieldLabel=k=>FIELD_LABELS[k]||k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+
+// key 'layanan' (lock/unlock) = checkbox, bukan field teks. Nilai disimpan
+// sebagai daftar dipisah koma yang dibaca test lewat tcdata.lock_editable().
+const LAYANAN_OPTIONS=['Telepon','SMS','Data Internet','M-Banking'];
+const LAYANAN_ALWAYS='Data Internet';   // app selalu mengunci ini (checkbox disabled)
+const layananChecked=v=>{
+  const parts=String(v??'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const known=LAYANAN_OPTIONS.filter(o=>parts.includes(o.toLowerCase()));
+  const on=known.length?known:[...LAYANAN_OPTIONS];   // nilai lama ("4 layanan") = semua
+  if(!on.includes(LAYANAN_ALWAYS))on.push(LAYANAN_ALWAYS);
+  return on;
+};
+const layananField=(code,v)=>{
+  const on=layananChecked(v);
+  return '<div class="vchecks">'+LAYANAN_OPTIONS.map(o=>{
+    const fixed=o===LAYANAN_ALWAYS;
+    return '<label class="vcheck'+(fixed?' fixed':'')+'" title="'
+      +(fixed?'Selalu terkunci':escapeHtml(o))+'">'
+      +'<input type="checkbox" data-key="layanan" data-opt="'+escapeHtml(o)+'"'
+      +(on.includes(o)?' checked':'')+(fixed?' disabled':'')+'>'+escapeHtml(o)+'</label>';
+  }).join('')+'</div>';
+};
+
+/* Satu TC terlihat (mis. /runner?focus=…) → tampilkan test data-nya, bisa
+   diedit dan langsung dipakai run berikutnya. */
+async function loadDataBox(){
+  const t=tests.length===1?tests[0]:null;
+  if(!t)return;
+  try{
+    const d=await(await fetch('/api/scenarios/'+encodeURIComponent(t.code))).json();
+    tcVars=Object.fromEntries((d.vars||[]).map(v=>[v.key,v.value]));
+    const keys=Object.keys(tcVars).filter(k=>!k.startsWith('_'));
+    if(!keys.length)return;
+    $('#dataFields').innerHTML=keys.map(k=>k==='layanan'
+      ?layananField(t.code,tcVars[k])
+      :'<label><span class="df-lbl">'+escapeHtml(fieldLabel(k))+'</span>'
+        +'<span class="df-wrap"><input data-key="'+escapeHtml(k)+'" value="'+escapeHtml(tcVars[k]??'')+'">'
+        +'<button type="button" class="df-exp" title="Expand / Collapse">⤢</button></span></label>').join('');
+    $('#dataFields').querySelectorAll('.df-exp').forEach(btn=>{
+      btn.onclick=()=>{
+        const lbl=btn.closest('label');
+        const wrap=btn.closest('.df-wrap');
+        const cur=wrap.querySelector('[data-key]');
+        const expanding=!lbl.classList.contains('expanded');
+        const next=document.createElement(expanding?'textarea':'input');
+        next.dataset.key=cur.dataset.key;
+        next.value=cur.value;
+        cur.replaceWith(next);
+        lbl.classList.toggle('expanded',expanding);
+        btn.textContent=expanding?'⤡':'⤢';
+        next.focus();
+      };
+    });
+    $('#dataSection').style.display='';
+  }catch(e){}
+}
+
+function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function renderTCList(){
+  let h='';
+  const platLabel=targetPlatform==='api'?'API':(targetPlatform==='web'?'Web':(targetPlatform==='ios'?'iOS':'Android'));
+  const platBadge='<span style="margin-left:8px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.04em;background:var(--accent-bg);color:var(--brand);border:1px solid var(--border);vertical-align:middle">'+platLabel+'</span>';
+  const noDev=targetPlatform!=='web'&&targetPlatform!=='api'&&!selectedUdid;
+  const disAttr=noDev?' disabled':'';
+  for(const t of tests){
+    const tip=noDev?('No connected '+platLabel+' device'):('Run '+t.code+' ('+platLabel+')');
+    h+='<div class="tc-item" data-code="'+t.code+'">'
+      +'<div class="info">'
+        +'<div class="code">'+escapeHtml(t.code)+platBadge+'</div>'
+        +'<div class="title">'+escapeHtml(t.title)+'</div>'
+      +'</div>'
+      +(sharedRunId
+        ? '<button type="button" class="btn-ack" onclick="sendEmailAck(\''+t.code+'\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>Send Email ACK</span></button>'
+        : '<button class="btn-run" onclick="runTest(\''+t.code+'\',this)" title="'+escapeHtml(tip)+'"'+disAttr+'><span class="bdot"></span><span class="blab">RUN</span></button>'
+          +'<button type="button" class="btn-share" disabled onclick="shareRunnerUrl(\''+t.code+'\',this)" title="Pilih run di History untuk share"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>')
+      +'</div>';
+  }
+  return h||'<div class="tc-item" style="justify-content:center;color:var(--dim);padding:32px">Belum ada test siap run.</div>';
+}
+
+const sharedRunId=new URLSearchParams(location.search).get('run')||null;
+let selectedRunId=sharedRunId;
+function shareRunnerUrl(code,btn){
+  if(!selectedRunId)return;
+  const u=new URL(location.href);
+  if(code)u.searchParams.set('focus',code);
+  u.searchParams.set('run',selectedRunId);
+  navigator.clipboard?.writeText(u.toString()).catch(()=>{});
+  if(btn){btn.classList.add('copied');setTimeout(()=>btn.classList.remove('copied'),1200);}
+  window.open(u.toString(),'_blank');
+}
+let lastShownMeta=null;
+let lastShownLog='';
+function closeAckModal(){$('#ackBackdrop')?.classList.remove('open');}
+function getTcDurFromLog(tcCode){
+  if(!lastShownLog||!tcCode)return null;
+  const lines=lastShownLog.split('\n');
+  const tcLines=[];
+  let lastTs=null;
+  const toSec=t=>{const p=t.split(':').map(Number);return p[0]*3600+p[1]*60+p[2];};
+  for(const l of lines){
+    const tm=l.match(/^\[(\d{2}:\d{2}:\d{2})\]/);
+    if(tm)lastTs=toSec(tm[1]);
+    const cm=l.match(/\[TC\]\s+([A-Z]+-[A-Z0-9-]+)/i);
+    if(cm&&lastTs!=null)tcLines.push({code:cm[1].toUpperCase(),ts:lastTs});
+  }
+  const idx=tcLines.findIndex(x=>x.code===tcCode.toUpperCase());
+  if(idx<0)return null;
+  const start=tcLines[idx].ts;
+  const end=idx+1<tcLines.length?tcLines[idx+1].ts:(lastTs??start);
+  let diff=end-start;
+  if(diff<0)diff+=86400;
+  return Math.max(1,diff)+'s';
+}
+function sendEmailAck(code){
+  const m=lastShownMeta||{};
+  const st=String(m.status||'passed').toUpperCase();
+  const isPass=st==='PASSED';
+  const dt=m.started?new Date(m.started*1000):new Date();
+  const dateStr=dt.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric'})+', '+dt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' WIB';
+  const shortDate=dt.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  const dur=m.duration!=null?(m.duration+'s'):'-';
+  const total=suiteSubTests.length||1;
+  const passed=suiteSubTests.length?suiteSubTests.filter(x=>x.status==='passed').length:(isPass?1:0);
+  const failed=total-passed;
+  const pct=total?Math.round((passed/total)*100):0;
+  const tObj=tests.find(x=>x.code===code)||tests[0]||{};
+  const suiteName=tObj.title||code;
+  const hdrDev=($('#devName')?.textContent||'').trim();
+  const logDevMatch=lastShownLog.match(/\[device\][^\n]*?\bmodel=([^\s|\n]+)/i);
+  const logDev=logDevMatch?logDevMatch[1].trim():'';
+  const rawDev=m.device_model||m.device_name||logDev||(m.device&&!/^(myxl|axis|vivo_y29|ios)$/i.test(m.device)?m.device:'')||(hdrDev&&!/^(checking|no\b)/i.test(hdrDev)?hdrDev:'')||m.device||'';
+  const devLabel=(targetPlatform||'android').toUpperCase();
+  const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#0f766e';
+  const rows=suiteSubTests.length
+    ? suiteSubTests.map((x,i)=>{const d=getTcDurFromLog(x.code)||(total===1?dur:'-');return '<tr><td style="border:1px solid #e5e7eb;padding:7px 10px;text-align:center">'+(i+1)+'</td><td style="border:1px solid #e5e7eb;padding:7px 10px">'+escapeHtml(x.code+' — '+x.title)+'</td><td style="border:1px solid #e5e7eb;padding:7px 10px;text-align:center">'+escapeHtml(d)+'</td><td style="border:1px solid #e5e7eb;padding:7px 10px;text-align:center;font-weight:700;color:'+(x.status==='passed'?accent:'#dc2626')+'">'+escapeHtml(String(x.status||'done').toUpperCase())+'</td></tr>';}).join('')
+    : '<tr><td style="border:1px solid #e5e7eb;padding:7px 10px;text-align:center">1</td><td style="border:1px solid #e5e7eb;padding:7px 10px">'+escapeHtml(suiteName)+'</td><td style="border:1px solid #e5e7eb;padding:7px 10px;text-align:center">'+escapeHtml(dur)+'</td><td style="border:1px solid #e5e7eb;padding:7px 10px;text-align:center;font-weight:700;color:'+(isPass?accent:'#dc2626')+'">'+escapeHtml(st)+'</td></tr>';
+  const tbl='width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px';
+  const wrap='<div style="border:1.5px solid '+accent+';border-radius:8px;overflow:hidden;margin-bottom:14px">';
+  const th='background:'+accent+';color:#fff;text-align:left;padding:8px 12px;font-size:13px;font-weight:700';
+  const tdL='border:1px solid #e5e7eb;padding:7px 12px;color:#6b7280;font-weight:600;width:28%';
+  const tdV='border:1px solid #e5e7eb;padding:7px 12px;color:#111827';
+  const html=''
+    +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;border:1.5px solid '+accent+';border-radius:8px;padding:12px 14px">'
+    +'<div><div style="font-size:16px;font-weight:700;color:#111827">'+escapeHtml(devLabel)+' - '+escapeHtml(suiteName)+'</div><div style="font-size:12px;color:#6b7280;margin-top:2px">'+escapeHtml(dateStr)+'</div></div>'
+    +'<span style="padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:'+(isPass?accent:'#dc2626')+'">'+escapeHtml(st)+'</span></div>'
+    +wrap+'<table style="'+tbl+'"><thead><tr><th colspan="2" style="'+th+'">Project Information</th></tr></thead><tbody>'
+    +'<tr><td style="'+tdL+'">Report Date</td><td style="'+tdV+'">'+escapeHtml(shortDate)+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Status</td><td style="'+tdV+';font-weight:700;color:'+(isPass?accent:'#dc2626')+'">'+(isPass?'OK':escapeHtml(st))+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Report Automation</td><td style="'+tdV+'">mahyrAI Hybrid Runner</td></tr>'
+    +'<tr><td style="'+tdL+'">Run Type</td><td style="'+tdV+';font-weight:700">'+(suiteSubTests.length?'Test Suite Run':'Single Test Case Run')+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Total Testcase</td><td style="'+tdV+'">'+total+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Time Spent</td><td style="'+tdV+'">'+escapeHtml(dur)+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Tester</td><td style="'+tdV+'">QA Team</td></tr>'
+    +'<tr><td style="'+tdL+'">Reporter</td><td style="'+tdV+'">mahyrAI Dashboard</td></tr>'
+    +'</tbody></table></div>'
+    +wrap+'<table style="'+tbl+'"><thead><tr><th colspan="2" style="'+th+'">Test Suite</th></tr></thead><tbody>'
+    +'<tr><td style="'+tdL+'">Suite Name</td><td style="'+tdV+'">'+escapeHtml(suiteName)+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Total Test Cases</td><td style="'+tdV+'">'+total+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Passed</td><td style="'+tdV+';font-weight:700;color:'+accent+'">'+passed+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Failed</td><td style="'+tdV+'">'+failed+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Platform</td><td style="'+tdV+'">'+escapeHtml((targetPlatform||'android').toUpperCase())+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Device</td><td style="'+tdV+'">'+escapeHtml(rawDev||m.udid||m.caps||devLabel)+'</td></tr>'
+    +'<tr><td style="'+tdL+'">Executed At</td><td style="'+tdV+'">'+escapeHtml(dateStr)+'</td></tr>'
+    +'</tbody></table></div>'
+    +wrap+'<table style="'+tbl+'"><thead><tr><th colspan="3" style="'+th+'">Summary Report</th></tr></thead><tbody>'
+    +'<tr><td style="'+tdL+'">Executed</td><td style="'+tdV+';text-align:center">'+total+'</td><td style="'+tdV+';text-align:center">100%</td></tr>'
+    +'<tr><td style="'+tdL+'">Success</td><td style="'+tdV+';text-align:center">'+passed+'</td><td style="'+tdV+';text-align:center">'+pct+'%</td></tr>'
+    +'</tbody></table></div>'
+    +wrap+'<table style="'+tbl+'"><thead><tr><th style="'+th+';text-align:center">No</th><th style="'+th+'">Test Case</th><th style="'+th+';text-align:center">Duration</th><th style="'+th+';text-align:center">Result</th></tr></thead><tbody>'
+    +rows+'</tbody></table></div>';
+  $('#ackMbody').innerHTML=html;
+  const doSendAck=async(btn,label,recipients)=>{
+    const rid=sharedRunId||selectedRunId;
+    if(!rid){alert('Run ID tidak ditemukan.');return;}
+    btn.disabled=true;
+    btn.textContent='Sending…';
+    try{
+      const docClone=document.documentElement.cloneNode(true);
+      docClone.querySelectorAll('#ackBackdrop, #imgBox, #suiteTcDrawer, #dataSection, #historyList, .btn-ack, .btn-share, .btn-run, script').forEach(el=>el.remove());
+      const standaloneHtml='<!doctype html>\n'+docClone.outerHTML;
+      const payload={subject:devLabel+' - '+suiteName,html_body:html,standalone_html:standaloneHtml};
+      if(recipients)payload.recipients=recipients;
+      const res=await fetch('/api/runs/'+encodeURIComponent(rid)+'/ack',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok)throw new Error(data.detail||('HTTP '+res.status));
+      btn.textContent='Sent ✓';
+      setTimeout(()=>closeAckModal(),900);
+    }catch(err){
+      alert('Gagal kirim ACK: '+err.message);
+      btn.disabled=false;
+      btn.textContent=label;
+    }
+  };
+  const testBtn=$('#ackTestBtn');
+  testBtn.disabled=false;
+  testBtn.textContent='Test Send ACK';
+  testBtn.onclick=()=>doSendAck(testBtn,'Test Send ACK',['qa-team@example.internal']);
+  const mailBtn=$('#ackMailBtn');
+  mailBtn.disabled=false;
+  mailBtn.textContent='Send ACK';
+  mailBtn.onclick=()=>doSendAck(mailBtn,'Send ACK',null);
+  $('#ackBackdrop').classList.add('open');
+}
+function setRunBtn(btn,on){
+  if(!btn)return;
+  btn.classList.toggle('running',on);
+  btn.disabled=on||(targetPlatform!=='web'&&targetPlatform!=='api'&&!selectedUdid);
+  const l=btn.querySelector('.blab');if(l)l.textContent=on?'RUNNING':'RUN';
+}
+
+function setDeviceUI(){
+  const nameEl=$('#devName');
+  if(targetPlatform==='api'){
+    $('.dev-dot').className='dev-dot on';
+    selectedUdid='api:http';
+    nameEl.textContent='Python (API / HTTP)';
+    document.querySelectorAll('.btn-run:not(.running)').forEach(b=>{b.disabled=false;});
+    return;
+  }
+  const matching=targetPlatform==='web'
+    ?[{serial:'web:chrome',model:'Chrome (Web)'},{serial:'web:firefox',model:'Mozilla Firefox (Web)'}]
+    :devices.filter(d=>(d.platform||'android')===targetPlatform);
+  if(targetPlatform==='web'&&!selectedUdid){
+    selectedUdid='web:'+(_browserParam==='firefox'?'firefox':'chrome');
+  }
+  if(matching.length>1){
+    $('.dev-dot').className='dev-dot on';
+    if(!matching.some(d=>d.serial===selectedUdid))selectedUdid=matching[0].serial;
+    const cur=matching.find(d=>d.serial===selectedUdid)||matching[0];
+    nameEl.innerHTML='<div class="dev-pick-wrap">'
+      +'<button type="button" class="dev-pick-btn" id="devPickBtn" aria-expanded="false">'
+        +'<span>'+escapeHtml(cur.model||cur.serial)+'</span>'
+        +'<span class="dev-pick-chev">▾</span>'
+      +'</button>'
+      +'<div class="dev-pick-menu" id="devPickMenu">'
+        +matching.map(d=>{
+          const act=d.serial===selectedUdid;
+          return '<button type="button" class="dev-pick-item'+(act?' active':'')+'" data-serial="'+escapeHtml(d.serial)+'">'
+            +'<span class="dev-pick-meta">'
+              +'<span class="dev-pick-model">'+escapeHtml(d.model||d.serial)+'</span>'
+              +'<span class="dev-pick-serial">'+escapeHtml(d.serial)+'</span>'
+            +'</span>'
+            +(act?'<span class="dev-pick-chk">✓</span>':'')
+            +'</button>';
+        }).join('')
+      +'</div></div>';
+    const btn=$('#devPickBtn'),menu=$('#devPickMenu');
+    if(btn&&menu){
+      btn.onclick=e=>{
+        e.stopPropagation();
+        const open=!menu.classList.contains('open');
+        menu.classList.toggle('open',open);
+        btn.setAttribute('aria-expanded',open?'true':'false');
+      };
+      menu.querySelectorAll('.dev-pick-item').forEach(item=>{
+        item.onclick=e=>{
+          e.stopPropagation();
+          selectedUdid=item.dataset.serial;
+          setDeviceUI();
+        };
+      });
+      if(!window._devPickDocBound){
+        window._devPickDocBound=true;
+        document.addEventListener('click',()=>{
+          const m=$('#devPickMenu'),b=$('#devPickBtn');
+          if(m)m.classList.remove('open');
+          if(b)b.setAttribute('aria-expanded','false');
+        });
+      }
+    }
+  }else if(matching.length===1){
+    $('.dev-dot').className='dev-dot on';
+    selectedUdid=matching[0].serial;
+    nameEl.textContent=(matching[0].model||matching[0].serial)+(targetPlatform==='ios'?' (iOS)':'');
+  }else{
+    $('.dev-dot').className='dev-dot';
+    selectedUdid='';
+    nameEl.textContent=targetPlatform==='ios'?'no iOS device':'no device';
+  }
+  document.querySelectorAll('.btn-run:not(.running)').forEach(b=>{
+    b.disabled=!selectedUdid;
+  });
+}
+
+(async function(){
+  // Jalankan fetch devices, capabilities, dan scenarios secara paralel agar UI langsung tampil
+  const devPromise=(targetPlatform==='web'||targetPlatform==='api'
+    ?Promise.resolve({devices:[]})
+    :fetch('/api/devices?platform='+encodeURIComponent(targetPlatform)).then(r=>r.json()))
+    .then(r=>{devices=(r.devices||[]).filter(d=>d.state==='device');setDeviceUI();})
+    .catch(()=>{devices=[];setDeviceUI();});
+
+  const [capsRes,scenRes]=await Promise.all([
+    fetch('/api/capabilities').then(r=>r.json()).catch(()=>({})),
+    fetch('/api/scenarios?status=active').then(r=>r.json()).catch(()=>({scenarios:[]})),
+  ]);
+  const keys=Object.keys(capsRes||{});
+  if(keys.length){
+    if(targetPlatform==='ios'){capsKey=keys.find(k=>k==='ios_device')||keys.find(k=>k.startsWith('ios'))||'ios_device';}
+    else{capsKey=keys.find(k=>!k.startsWith('ios'))||capsKey;}
+  }
+  const scenarios=(scenRes&&scenRes.scenarios)||[];
+  tests=scenarios.filter(s=>s.pytest_path);
+  // ?focus=<kode> dari dashboard: hanya tampilkan TC itu (bukan semua list)
+  const qs=new URLSearchParams(location.search),focus=qs.get('focus');
+  if(focus) tests=tests.filter(t=>t.code===focus);
+  initSuiteSplit(scenarios);
+  if(targetPlatform!=='ios'&&capsRes&&capsRes.myxl&&tests.length===1){
+    const m=(tests[0].module||'').toLowerCase(),p=(tests[0].pytest_path||'').toLowerCase();
+    if(m.includes('myxl')||p.includes('myxl'))capsKey='myxl';
+  }
+  // ?tests=<path1,path2> dari dashboard (multi): filter berdasarkan pytest_path
+  const testsParam=qs.get('tests');
+  if(testsParam){const set=new Set(testsParam.split(','));tests=tests.filter(t=>set.has(t.pytest_path));}
+  histCode=(focus&&tests.some(t=>t.code===focus))?focus:(tests[0]?tests[0].code:null);
+  initHistPick();
+  $('#tcList').innerHTML=renderTCList();
+  if($('#historyPane').classList.contains('on'))loadHistory();
+  await loadDataBox();
+  // ?focus=<kode> dari dashboard: sorot baris. Run HANYA lewat klik tombol RUN manual.
+  if(focus){
+    const el=document.querySelector('.tc-item[data-code="'+CSS.escape(focus)+'"]');
+    if(el) el.style.background='var(--accent-bg)';
+  }
+  // RE-ATTACH: habis refresh di tengah run → tombol kembali RUNNING + console
+  // menyambung log yang sedang jalan (bukan reset).
+  await reattachIfRunning(focus||null);
+})();
+
+// Polling log+meta satu run — dipakai runTest() DAN re-attach setelah refresh
+// (state run cuma di server; halaman yang di-refresh harus menyambung lagi,
+// bukan mereset tombol RUN + mengosongkan console).
+function attachToRun(run_id, code, btn){
+  const pre=$('#consoleLog');
+  if(pollTimers[code])clearInterval(pollTimers[code]);
+  return new Promise(resolve=>{
+    pollTimers[code]=setInterval(async()=>{
+      const{meta,log}=await(await fetch('/api/runs/'+run_id)).json();
+      if(log){pre.innerHTML=log.split('\n').map(l=>{let c='';if(/PASSED|passed/.test(l))c='pass';else if(/FAILED|ERROR|failed/.test(l))c='fail';else if(/^=+ |^collecting|^platform|^rootdir|^plugins/i.test(l))c='dim';return c?'<span class="'+c+'">'+l+'</span>':l}).join('\n');pre.scrollTop=pre.scrollHeight;updateSuiteProgressFromLog(log);}
+      if(meta.status!=='running'){clearInterval(pollTimers[code]);setRunBtn(btn,false);const suiteScore=suiteSubTests.length?(' · '+suiteSubTests.filter(x=>x.status==='passed').length+'/'+suiteSubTests.length+' TC passed'):'';$('#consoleStatus').textContent=String(meta.status||'').toUpperCase()+suiteScore+' · '+(meta.duration??'?')+'s';const aiBtn=$('#consoleAiBtn');if(meta.status==='failed'||meta.status==='error'){aiBtn.dataset.runId=run_id;aiBtn.onclick=()=>openRunnerAi(run_id);if(!$('#historyPane').classList.contains('on')){aiBtn.style.display='inline-flex';$('#consoleStatus').style.marginLeft='0'}}else{aiBtn.dataset.runId='';aiBtn.style.display='none';$('#consoleStatus').style.marginLeft='auto'}if($('#historyPane').classList.contains('on'))loadHistory();resolve()}
+    },800);
+  });
+}
+
+// Kalau server masih punya run "running", sambungkan UI ke run itu.
+// Dipakai saat init (habis refresh) dan saat klik RUN ketika masih ada
+// run aktif (409) — supaya tombol RUNNING + console ikut lagi.
+async function reattachIfRunning(preferredCode){
+  try{
+    const{runs}=await(await fetch('/api/runs')).json();
+    const live=(runs||[]).find(r=>r.status==='running');
+    if(!live)return false;
+    const path=(live.tests||[])[0]||'';
+    const t=tests.find(x=>{
+      const paths=[x.pytest_path,x.ios_pytest_path].filter(Boolean);
+      return paths.some(p=>path===p||path.startsWith(p)||p.startsWith(path));
+    })||(preferredCode?tests.find(x=>x.code===preferredCode):null);
+    if(!t)return false;
+    const btn=document.querySelector('.tc-item[data-code="'+CSS.escape(t.code)+'"] .btn-run');
+    setRunBtn(btn,true);
+    $('#consoleStatus').textContent=t.code+' — running…';
+    attachToRun(live.id,t.code,btn);
+    return true;
+  }catch(e){return false}
+}
+
+async function runTest(code,btn){
+  const t=tests.find(x=>x.code===code);if(!t)return;
+  if(!btn)btn=document.querySelector('.tc-item[data-code="'+CSS.escape(code)+'"] .btn-run');
+  const pre=$('#consoleLog');pre.innerHTML='';$('#consoleStatus').textContent=t.code+' — running…';
+  $('#consoleAiBtn').dataset.runId='';$('#consoleAiBtn').style.display='none';$('#consoleStatus').style.marginLeft='auto';
+  setRunBtn(btn,true);
+  // test data yang sedang tampil di form = data run ini (dan disimpan utk halaman Axis)
+  const vars={};
+  document.querySelectorAll('#dataFields [data-key]').forEach(i=>{vars[i.dataset.key]=i.value});
+  const checks=[...document.querySelectorAll('#dataFields input[data-opt]')];
+  if(checks.length)vars.layanan=checks.filter(c=>c.checked).map(c=>c.dataset.opt).join(', ');
+  if(Object.keys(vars).length){
+    tcVars={...(tcVars||{}),...vars};
+    fetch('/api/scenarios/'+encodeURIComponent(t.code),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({vars:tcVars})}).catch(()=>{});
+  }
+  const testPath=(targetPlatform==='ios'&&t.ios_pytest_path)?t.ios_pytest_path:t.pytest_path;
+  const body={tests:[testPath],caps:capsKey,code:t.code};
+  if(selectedUdid)body.udid=selectedUdid;
+  if(Object.keys(vars).length)body.vars=vars;
+  const res=await fetch('/api/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!res.ok){
+    if(res.status===409){
+      // masih ada run aktif → sambung ke run itu, jangan error
+      pre.innerHTML='';
+      if(await reattachIfRunning(code))return;
+    }
+    alert('Gagal: '+res.status);setRunBtn(btn,false);return
+  }
+  const{run_id}=await res.json();
+  await attachToRun(run_id,code,btn);
+}
+
+// tab switching — Console vs History (History = run untuk TC di halaman ini)
+function switchTab(name){
+  const hist=name==='history';
+  $('#suiteSplit').style.display=hist?'none':'flex';
+  $('#historyPane').classList.toggle('on',hist);
+  $('#historyReport').style.display=hist?'flex':'none';
+  $('#tabHistory').classList.toggle('active',hist);
+  $('#tabConsole').classList.toggle('active',!hist);
+  const aiBtn=$('#consoleAiBtn');
+  if(hist){aiBtn.style.display='none';$('#consoleStatus').style.marginLeft='auto';}
+  else if(aiBtn.dataset.runId){aiBtn.style.display='inline-flex';$('#consoleStatus').style.marginLeft='0';}
+  if(hist)loadHistory();
+}
+$('#tabConsole').onclick=()=>switchTab('console');
+$('#tabHistory').onclick=()=>switchTab('history');
+if(sharedRunId){
+  const devEl=$('#devDot')?.closest('.dev');
+  if(devEl)devEl.style.display='none';
+  const tc=$('#tabConsole');
+  if(tc)tc.style.display='none';
+  const th=$('#tabHistory');
+  if(th)th.textContent='Runner';
+  switchTab('history');
+}
+
+// ---- history per TC (bentukan = tab History di index) ----
+/* Satu TC terpilih → satu daftar run (riwayat TC itu saja). Bila halaman
+   memuat beberapa TC, selector di atas daftar memilih TC-nya. */
+let suiteSubTests=[];
+async function initSuiteSplit(allScenarios){
+  const split=$('#suiteSplit');
+  const suiteFile=(tests[0]?.pytest_path||'').split('::')[0];
+  const matched=suiteFile?(allScenarios||[])
+    .filter(s=>s.code!==tests[0]?.code&&!/-SUITE-/i.test(s.code||'')&&(s.pytest_path||'').split('::')[0]===suiteFile)
+    .sort((a,b)=>(a.code||'').localeCompare(b.code||'')):[];
+  const hasNode=!!(tests[0]?.pytest_path||'').includes('::');
+  const isSuite=tests.length===1&&(/-SUITE-/i.test(tests[0].code||'')||(!hasNode&&matched.length>0));
+  split.classList.toggle('is-suite',isSuite);
+  if(!isSuite){suiteSubTests=[];return;}
+  suiteSubTests=matched.map(s=>({
+    code:s.code,
+    title:(s.title||'').replace(/^\[PREPAID XL GO - EN SUBS\]\s*-\s*/i,''),
+    nodeid:s.pytest_path,
+    status:'pending',
+  }));
+  renderSuiteSubTests();
+}
+const suiteTcDetails = {};
+let suiteSelectedCode = null;
+function closeSuiteDrawer() {
+  suiteSelectedCode = null;
+  const d = $('#suiteTcDrawer');
+  if (d) { d.classList.remove('open'); d.innerHTML = ''; }
+  renderSuiteSubTests();
+}
+function toggleStdTc(code) {
+  if (suiteSelectedCode === code) {
+    closeSuiteDrawer();
+    return;
+  }
+  suiteSelectedCode = code;
+  renderSuiteSubTests();
+  renderSuiteDrawer(code);
+  if (!suiteTcDetails[code]) {
+    (async () => {
+      try {
+        const r = await fetch('/api/scenarios/' + encodeURIComponent(code));
+        if (r.ok) suiteTcDetails[code] = await r.json();
+      } catch (_) {}
+      if (suiteSelectedCode === code) renderSuiteDrawer(code);
+    })();
+  }
+}
+function renderSuiteDrawer(code) {
+  const drawer = $('#suiteTcDrawer');
+  if (!drawer) return;
+  const item = suiteSubTests.find(x => x.code === code);
+  const title = item ? (code + ' — ' + item.title) : code;
+  const d = suiteTcDetails[code];
+  let bodyHtml = '<div class="dim">Loading…</div>';
+  if (d) {
+    const steps = d.steps || [];
+    const vars = (d.vars || []).filter(v => !String(v.key || '').startsWith('_'));
+    bodyHtml = '<div class="std-grid">' +
+      '<div class="std-col"><h4>Test Steps</h4><div class="std-pop"><ol class="std-poplist">' +
+      (steps.length ? steps.map(s => '<li>' + escapeHtml(s.action || '') + '</li>').join('') : '<span class="dim">No steps</span>') + '</ol></div></div>' +
+      '<div class="std-col"><h4>Test Data</h4><div class="std-pop"><div class="std-kv">' +
+      (vars.length ? vars.map(v => {
+        const k = /^(nomor|nomor_?telepon|phone|phone_?number|no_?hp|msisdn)$/i.test(String(v.key || '').trim()) ? 'MSISDN' : v.key;
+        return '<span class="std-k">' + escapeHtml(k) + '</span><span class="std-v">' + escapeHtml(v.value || '') + '</span>';
+      }).join('') : '<span class="dim">No test data</span>') + '</div></div></div>' +
+      '<div class="std-col"><h4>Expected Result</h4><div class="std-pop"><ol class="std-poplist">' +
+      (steps.length ? steps.map(s => '<li>' + escapeHtml(s.expected || '') + '</li>').join('') : '<span class="dim">No expected result</span>') + '</ol></div></div>' +
+      '</div>';
+  }
+  drawer.innerHTML =
+    '<div class="suite-tc-drawer-head">' +
+      '<span class="suite-tc-drawer-title">' + escapeHtml(title) + '</span>' +
+      '<button type="button" class="suite-tc-drawer-close" onclick="closeSuiteDrawer()">✕</button>' +
+    '</div>' +
+    '<div class="suite-tc-drawer-body">' + bodyHtml + '</div>';
+  drawer.classList.add('open');
+}
+
+function renderSuiteSubTests(){
+  const box=$('#suiteTcList');
+  if(!box)return;
+  $('#suiteTcCount').textContent=suiteSubTests.length;
+  box.innerHTML=suiteSubTests.map(item=>{
+    const ico=item.status==='passed'?'✓':item.status==='failed'?'✕':item.status==='running'?'▶':'○';
+    const sel=suiteSelectedCode===item.code;
+    return '<div class="suite-tc-item '+item.status+(sel?' sel':'')+'" data-code="'+escapeHtml(item.code)+'">'
+      +'<span class="suite-tc-ico">'+ico+'</span>'
+      +'<div class="suite-tc-main"><div class="suite-tc-fn">'+escapeHtml(item.code)+'</div>'
+      +'<div class="suite-tc-meta">'+escapeHtml(item.title)+'</div></div>'
+      +'<span class="suite-tc-arrow">▸</span></div>';
+  }).join('');
+  box.querySelectorAll('.suite-tc-item').forEach(el=>{
+    el.onclick=()=>toggleStdTc(el.dataset.code);
+  });
+}
+function updateSuiteProgressFromLog(log){
+  if(!suiteSubTests.length||!log)return;
+  let changed=false;
+  for(const item of suiteSubTests){
+    const escNode=item.nodeid.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const escCode=(item.code||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const reTcPass=escCode?new RegExp('\\[TC\\]\\s+'+escCode+'\\s+\\|.*Result:\\s+PASS'):null;
+    const rePass=new RegExp(escNode+'[\\s\\S]*?PASSED');
+    const reFail=new RegExp(escNode+'[\\s\\S]*?(FAILED|ERROR)');
+    let next='pending';
+    if(reTcPass&&reTcPass.test(log))next='passed';
+    else if(reFail.test(log))next='failed';
+    else if(rePass.test(log))next='passed';
+    else if(log.includes(item.nodeid))next='running';
+    if(item.status!==next){item.status=next;changed=true;}
+  }
+  if(changed)renderSuiteSubTests();
+}
+
+function initHistPick(){
+  const sel=$('#histTc');
+  $('#histPick').style.display=tests.length>1?'':'none';
+  sel.innerHTML=tests.map(t=>'<option value="'+escapeHtml(t.code)+'">'
+    +escapeHtml(t.code)+' — '+escapeHtml(t.title)+'</option>').join('');
+  sel.value=histCode||'';
+  sel.onchange=()=>{histCode=sel.value;loadHistory()};
+}
+
+async function loadHistory(){
+  const t=tests.find(x=>x.code===histCode)||tests[0];
+  const activePath=t?((targetPlatform==='ios'&&t.ios_pytest_path)?t.ios_pytest_path:t.pytest_path):'';
+  if(!t||!activePath){
+    $('#historyList').innerHTML='<div class="hi-empty">Tidak ada TC di halaman ini.</div>';
+    return;
+  }
+  const {runs:all}=await(await fetch('/api/runs?tests='+encodeURIComponent(activePath))).json();
+  // filter ulang di client: tetap benar walau server lama mengabaikan ?tests.
+  // pytest_path di DB berupa nodeid lengkap (…::test_x); run.meta.tests juga
+  // nodeid → bandingkan bagian file-nya saja (sama seperti filter server).
+  const hasNode=activePath.includes('::');
+  const base=activePath.split('::')[0];
+  let runs=all.filter(r=>hasNode
+    ?((r.tests||[]).includes(activePath)||r.code===t.code)
+    :(r.tests||[]).some(x=>x.split('::')[0]===base));
+  if(sharedRunId)runs=runs.filter(r=>r.id===sharedRunId);
+  $('#historyList').innerHTML=runs.length?runs.map(r=>{
+    const st=r.status||'?';
+    const dot=st==='passed'?'ok':st==='running'?'run':(st==='failed'||st==='error')?'bad':'';
+    return '<div class="hi" data-id="'+escapeHtml(r.id)+'">'
+      +'<span class="hd '+dot+'"></span>'
+      +'<span class="hid">'+escapeHtml(r.id)+'</span>'
+      +'<span class="hb '+escapeHtml(st)+'">'+escapeHtml(st.toUpperCase())+'</span></div>';
+  }).join(''):'<div class="hi-empty">Belum ada run untuk TC ini.</div>';
+  document.querySelectorAll('#historyList .hi').forEach(el=>el.onclick=()=>showRun(el.dataset.id,el));
+  if(sharedRunId){
+    const first=$('#historyList .hi');
+    if(first)showRun(sharedRunId,first);
+  }
+}
+
+// ---- beautified run log renderer (sama dengan index.html) ----
+function renderRunLog(term,log){
+  term.innerHTML='';
+  const tsRe=/^\[(\d{2}:\d{2}:\d{2})\]\s?(.*)$/;
+  const junkRe=/^(=+|\s*platform\s|metadata:|\s*rootdir:|\s*plugins:|collecting\b|warnings summary|\.venv\/|-- Docs:|- generated xml|\s+NotOpenSSLWarning|\s+warnings\.warn|\s+\S*urllib3|\s*$)/i;
+  const frag=document.createDocumentFragment();
+  const envLines=[];
+  const mk=(cls,txt)=>{const s=document.createElement('span');s.className=cls;s.textContent=txt;return s};
+  const row=(ts,...kids)=>{const d=document.createElement('div');d.className='rl-row';d.appendChild(mk('rl-ts',ts||''));kids.forEach(k=>d.appendChild(k));return d};
+  let testNode=null;
+  for(const raw of (log||'').split('\n')){
+    const m=raw.match(tsRe);
+    const ts=m?m[1]:'';
+    const line=m?m[2]:raw;
+
+    if(junkRe.test(line)){envLines.push(raw);continue}
+
+    const node=line.match(/^(tests\/\S+::\S+)/);
+    const step=line.match(/^(?:tests\/\S+::\S+\s+)?\[step\]\s*(.*)$/);
+    const apiReq=line.match(/^\[api-req\]\s*(.*)$/);
+    const apiRes=line.match(/^\[api-res\]\s*(.*)$/);
+    const val=line.match(/^\[validasi\]\s*(.*)$/);
+	    const tcLine=line.match(/^(?:tests\/\S+::\S+\s+)?\[TC\]\s+([A-Z][A-Z0-9-]+)\s*\|\s*Expected:\s*(.+?)\s*\|\s*Result:\s*(.+)$/);
+	    const sumOk=line.match(/^(?:=+\s*)?(\d+\s+passed[^=]*)/i);
+    const sumBad=line.match(/^(?:=+\s*)?(\d+\s+(?:failed|error)[^=]*)/i);
+    const bareOk=/^PASSED\s*$/.test(line);
+    const bareBad=/^FAILED\s*$/.test(line);
+
+    if(tcLine){
+      const pretty=s=>{try{return JSON.stringify(JSON.parse(s),null,2);}catch(_){return null;}};
+      const card=document.createElement('div');card.className='rl-row';card.appendChild(mk('rl-ts',ts));
+      const box=document.createElement('div');box.className='rl-val';box.style.flex='1';box.style.minWidth='0';
+      box.appendChild(mk('vn',tcLine[1]));
+      const e1=document.createElement('div');e1.appendChild(mk('vk','EXPECTED: '));e1.appendChild(mk('rl-plain',tcLine[2].trim()));
+      const e2=document.createElement('div');e2.appendChild(mk('vk','RESULT: '));
+      const resTxt=tcLine[3].trim();
+      const jm=resTxt.match(/^([A-Z]+\s*\()(\{.*\}|\[.*\])(\))$/);
+      if(jm&&pretty(jm[2])){
+        e2.appendChild(mk('rl-plain',jm[1].replace(/\s*\($/,'')));
+        const pre=document.createElement('pre');pre.className='rl-json';pre.textContent=pretty(jm[2]);
+        e2.appendChild(pre);
+      }else{
+        e2.appendChild(mk('rl-plain',resTxt));
+      }
+      box.appendChild(e1);box.appendChild(e2);card.appendChild(box);frag.appendChild(card);
+    }else if(apiReq||apiRes){
+      const pretty=s=>{try{return JSON.stringify(JSON.parse(s),null,2);}catch(_){return s;}};
+      const card=document.createElement('div');card.className='rl-row';card.appendChild(mk('rl-ts',ts));
+      const box=document.createElement('div');box.className='rl-val';box.style.flex='1';box.style.minWidth='0';
+      if(apiReq){
+        box.appendChild(mk('vk','REQUEST PAYLOAD'));
+        const pre=document.createElement('pre');pre.className='rl-json';pre.textContent=pretty(apiReq[1]);
+        box.appendChild(pre);
+      }else{
+        const rm=apiRes[1].match(/^HTTP\s+(\d+)\s*\(([^)]+)\)\s*\|\s*(.*)$/);
+        box.appendChild(mk('vk','RESPONSE PAYLOAD'));
+        if(rm){
+          const code=Number(rm[1]);
+          const pill=mk('rl-http '+(code>=200&&code<400?'ok':'bad'),'HTTP '+rm[1]);
+          if(code>=400)box.classList.add('bad');
+          box.appendChild(pill);
+          box.appendChild(mk('rl-ms',rm[2]));
+          const pre=document.createElement('pre');pre.className='rl-json';pre.textContent=pretty(rm[3]);
+          box.appendChild(pre);
+        }else{
+          const pre=document.createElement('pre');pre.className='rl-json';pre.textContent=pretty(apiRes[1]);
+          box.appendChild(pre);
+        }
+      }
+      card.appendChild(box);frag.appendChild(card);
+    }else if(step){
+      frag.appendChild(row(ts,mk('rl-ico','›'),mk('rl-plain',step[1])));
+    }else if(val){
+      const pm=val[1].match(/^(.*?)\s*:\s*EXPECT=(.*?)\s*\|\s*RESULT=(.*)$/);
+      const card=document.createElement('div');
+      card.className='rl-row';
+      card.appendChild(mk('rl-ts',ts));
+      const box=document.createElement('div');
+      box.className='rl-val';
+      if(pm){
+        const exp=pm[2].replace(/^"|"$/g,'');
+        const got=pm[3].replace(/^"|"$/g,'');
+        const hit=got===exp||got.includes(exp)||exp.includes(got);
+        if(!hit)box.classList.add('bad');
+        box.appendChild(mk('vn',pm[1].trim()+' '));
+        const e1=document.createElement('div');e1.appendChild(mk('vk','expect: '));e1.appendChild(mk('rl-plain',exp));
+        const e2=document.createElement('div');e2.appendChild(mk('vk','result: '));e2.appendChild(mk('rl-plain',got));
+        if(!hit){e2.style.color='var(--bad)';e2.style.fontWeight=700}
+        box.appendChild(e1);box.appendChild(e2);
+      }else{
+        box.appendChild(mk('rl-plain',val[1]));
+      }
+      card.appendChild(box);
+      frag.appendChild(card);
+    }else if(sumOk){
+      frag.appendChild(mk('rl-banner ok','✓ '+sumOk[1].trim()));
+    }else if(sumBad){
+      frag.appendChild(mk('rl-banner bad','✕ '+sumBad[1].trim()));
+    }else{
+      frag.appendChild(row(ts,mk(/error|exception/i.test(line)?'rl-dim':'rl-plain',line)));
+    }
+  }
+  if(envLines.length){
+    const det=document.createElement('details');
+    det.className='rl-env';
+    const sum=document.createElement('summary');
+    sum.textContent='⚙ environment & pytest header ('+envLines.length+' baris)';
+    const pre=document.createElement('pre');
+    pre.textContent=envLines.join('\n');
+    det.appendChild(sum);det.appendChild(pre);
+    term.appendChild(det);
+  }
+  term.appendChild(frag);
+}
+
+async function showRun(id,el){
+  selectedRunId=id;
+  document.querySelectorAll('.btn-share').forEach(b=>{b.disabled=false;b.title='Share link run '+id;});
+  document.querySelectorAll('#historyList .hi').forEach(x=>x.classList.remove('sel'));
+  el&&el.classList.add('sel');
+  const {meta,log}=await(await fetch('/api/runs/'+encodeURIComponent(id))).json();
+  lastShownMeta=meta;
+  lastShownLog=log||'';
+  if(log)updateSuiteProgressFromLog(log);
+  const metaTxt=(()=>{
+    const when=new Date(meta.started*1000).toLocaleString('id-ID');
+    if(meta.status==='running')return 'running…';
+    let score='';
+    if (suiteSubTests.length && log) {
+      const tcPassed = suiteSubTests.filter(tc => {
+        const escCode = (tc.code||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+        return new RegExp('\\[TC\\]\\s+'+escCode+'\\s+\\|.*Result:\\s+PASS','i').test(log);
+      }).length;
+      score = ' · '+tcPassed+'/'+suiteSubTests.length+' TC passed · '+(meta.duration??'?')+'s';
+    } else {
+      score = meta.total!=null?' · '+meta.passed+'/'+meta.total+' passed · '+(meta.duration??'?')+'s':'';
+    }
+    return meta.status+score+' · '+when;
+  })();
+  const metaEl=$('#historyMeta');
+  metaEl.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escapeHtml(metaTxt)+'</span>'
+    +((meta.status==='failed'||meta.status==='error')?'<button type="button" class="btn-ai" id="histAiBtn">🧪 Troubleshoot with AI</button>':'');
+  const hBtn=$('#histAiBtn');
+  if(hBtn)hBtn.onclick=()=>openRunnerAi(id);
+  renderRunLog($('#historyLog'),log);
+  loadReport(id);
+}
+
+// Report per run: video screenrecord (resolusi native, bitrate kecil) +
+// galeri screenshot dari conftest → runs/<id>/evidence/. Tema mengikuti
+// panel lain (card putih, border, aksen hijau). Klik gambar → lightbox.
+async function loadReport(id){
+  const box=$('#historyEvidence'),badge=$('#reportBadge');
+  $('#historyReport')?.classList.toggle('is-web',targetPlatform==='web');
+  badge.textContent='—';
+  box.innerHTML='<div class="hr-empty">Memuat report…</div>';
+  let files=[];
+  try{
+    const res=await fetch('/api/runs/'+encodeURIComponent(id)+'/evidence');
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    files=(await res.json()).files||[];
+  }catch(e){
+    box.innerHTML='<div class="hr-empty">Gagal memuat report.<br>'
+      +(String(e.message||e).includes('404')
+        ? 'Server dashboard :8000 masih proses lama — restart server supaya '
+          +'endpoint report/video aktif.'
+        : 'Coba buka ulang run ini.')+'</div>';
+    return;
+  }
+  const vids=files.filter(f=>f.kind==='video');
+  const pics=files.filter(f=>f.kind==='image');
+  const novideo='<div class="hr-novid">'
+    +'<div class="hr-novid-t">🎥 Video unavailable</div>'
+    +'<div class="hr-novid-s">Video recording is only captured on newer runs (or when screenrecord succeeds).</div></div>';
+  if(!files.length){
+    box.innerHTML=novideo
+      +'<div class="hr-empty">No other evidence files for this run.</div>';
+    return;
+  }
+  badge.textContent=files.length+' file';
+  let html='';
+  if(vids.length){
+    const src=encodeURI(vids[0].url);
+    html+='<video controls autoplay muted playsinline preload="metadata" src="'
+      +src+'"></video>'
+      +'<a class="hr-open" href="'+src+'" target="_blank" rel="noopener">Buka video ↗</a>';
+  }else{
+    html+=novideo;
+  }
+  if(pics.length){
+    html+='<div class="hr-label">Screenshot ('+pics.length+')</div><div class="gallery">'
+      +pics.map(f=>{
+        const src=encodeURI(f.url);
+        const isVal=f.name.startsWith('VAL_');
+        const cap=isVal?f.name.replace(/^VAL_/,'').replace(/\.png$/i,''):'';
+        return '<a class="'+(isVal?'is-val':'')+'" href="'+src+'" data-full="'+src+'" title="'+escapeHtml(f.name)+'">'
+          +(isVal?'<span class="val-tag">VALIDASI</span>':'')
+          +'<img loading="lazy" src="'+src+'" alt="'+escapeHtml(f.name)+'">'
+          +(isVal?'<span class="val-cap">'+escapeHtml(cap)+'</span>':'')
+          +'</a>';
+      }).join('')
+      +'</div>';
+  }
+  box.innerHTML=html;
+}
+
+// Lightbox screenshot report — klik gambar, Esc / klik overlay untuk tutup.
+(function(){
+  const box=$('#imgBox'),img=$('#imgBoxImg');
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('#historyEvidence .gallery a');
+    if(a){e.preventDefault();img.src=a.dataset.full;box.classList.add('show');return}
+    if(e.target.closest('#imgBox')){box.classList.remove('show');img.src=''}
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&box.classList.contains('show')){box.classList.remove('show');img.src=''}
+  });
+})();
+async function refreshDevice(){
+  const name=$('#devName');
+  $('.dev-dot').className='dev-dot checking';
+  name.textContent=targetPlatform==='ios'?'checking iOS…':'reconnecting…';
+  try{
+    const url=targetPlatform==='ios'?'/api/devices?platform=ios':'/api/devices/reconnect';
+    const opts=targetPlatform==='ios'?{}:{method:'POST'};
+    const r=await(await fetch(url,opts)).json();
+    devices=(r.devices||[]).filter(d=>d.state==='device');
+    setDeviceUI();
+    // sengaja TIDAK re-render list TC: tombol RUN/RUNNING yang sedang jalan jadi reset
+  }catch(e){$('.dev-dot').className='dev-dot';name.textContent='error'}
+}
+
+// ---- AI Troubleshoot side panel (minimize report agar konteks log + AI pas) ----
+let rAiSid=null, rAiEs=null, rAiBusy=false, rAiRunId=null;
+const rAiQueue=[];
+function setRunnerAiBusy(on){
+  rAiBusy=on;
+  $('#rAiSend').style.display=on?'none':'';
+  $('#rAiStop').style.display=on?'':'none';
+  $('#rAiStop').disabled=false;
+}
+function renderRunnerQueue(){
+  const c=$('#rAiQueueChip');
+  if(!rAiQueue.length){c.style.display='none';return;}
+  $('#rAiQueueTxt').textContent=`${rAiQueue.length} antrean — "${rAiQueue[0].text.slice(0,40)}"`;
+  c.style.display='flex';
+}
+$('#rAiQueueClear').onclick=()=>{rAiQueue.length=0;renderRunnerQueue();};
+$('#rAiStop').onclick=async()=>{
+  if(!rAiSid||!rAiBusy)return;
+  $('#rAiStop').disabled=true;
+  rAiQueue.length=0;renderRunnerQueue();
+  await fetch('/api/ai/sessions/'+encodeURIComponent(rAiSid)+'/stop',{method:'POST'}).catch(()=>{});
+};
+function setReportMin(min){
+  const rep=$('#historyReport');
+  if(!rep)return;
+  rep.classList.toggle('min',!!min);
+  const b=$('#reportMinBtn');
+  if(b)b.textContent=min?'+':'−';
+}
+$('#reportMinBtn').onclick=()=>setReportMin(!$('#historyReport').classList.contains('min'));
+$('#rAiClose').onclick=()=>{
+  $('#runnerAiSide').classList.remove('on');
+  setReportMin(false);
+  if(rAiEs){rAiEs.close();rAiEs=null;}
+};
+
+async function attachRunnerAi(id, replayEvents){
+  rAiSid=id;
+  setRunnerAiBusy(true);
+  const chat=$('#rAiChat');
+  let curStream=null, lastTool=null;
+  const wDiv=document.createElement('div');wDiv.className='ai-wait';
+  wDiv.innerHTML='<span class="ai-dots"><span></span><span></span><span></span></span><span class="wtxt">terhubung ke sesi berjalan…</span>';
+  const setWait=t=>{if(wDiv.parentNode){wDiv.querySelector('.wtxt').textContent=t;chat.appendChild(wDiv);chat.scrollTop=chat.scrollHeight;}};
+  const rmWait=()=>{if(wDiv.parentNode)wDiv.remove()};
+
+  const renderEv=ev=>{
+    if(ev.type==='prompt'){
+      const uDiv=document.createElement('div');uDiv.className='ai-msg u';uDiv.textContent=ev.prompt||'(lampiran)';chat.appendChild(uDiv);
+      return;
+    }
+    if(ev.type==='stream_event'){
+      const e=ev.event||{};
+      if(e.type==='content_block_start'){
+        const cb=e.content_block||{};
+        if(cb.type==='text'){
+          curStream={kind:'text',text:'',el:null};
+          setWait('menyiapkan jawaban…');
+        }else if(cb.type==='thinking'){
+          const det=document.createElement('details');det.className='ai-step';
+          det.innerHTML='<summary>🧠 thinking…</summary><pre></pre>';
+          chat.insertBefore(det,wDiv.parentNode?wDiv:null);
+          curStream={kind:'think',text:'',det,sum:det.querySelector('summary'),pre:det.querySelector('pre')};
+          setWait('berpikir…');
+        }else if(cb.type==='tool_use'){
+          const det=document.createElement('details');det.className='ai-step';
+          det.innerHTML='<summary>🔧 '+escapeHtml(cb.name||'tool')+'</summary><pre></pre>';
+          chat.insertBefore(det,wDiv.parentNode?wDiv:null);
+          lastTool=det.querySelector('pre');
+          curStream={kind:'tool',name:cb.name||'tool',text:'',sum:det.querySelector('summary'),pre:lastTool};
+          setWait('menjalankan '+(cb.name||'tool')+'…');
+        }else{curStream=null;}
+      }else if(e.type==='content_block_delta'&&curStream){
+        const d=e.delta||{};
+        if(d.type==='text_delta'&&curStream.kind==='text'){
+          curStream.text+=d.text||'';
+          if(!curStream.el&&curStream.text.trim()){
+            curStream.el=document.createElement('div');curStream.el.className='ai-msg a';
+            chat.insertBefore(curStream.el,wDiv.parentNode?wDiv:null);
+          }
+          if(curStream.el)curStream.el.textContent=curStream.text;
+        }else if(d.type==='thinking_delta'&&curStream.kind==='think'){
+          curStream.text+=d.thinking||'';
+          curStream.sum.textContent='🧠 thinking · '+curStream.text.length+' karakter';
+          curStream.pre.textContent=curStream.text;
+        }else if(d.type==='input_json_delta'&&curStream.kind==='tool'){
+          curStream.text+=d.partial_json||'';
+          let hint=curStream.text.split('\n')[0];
+          try{const o=JSON.parse(curStream.text);hint=o.CommandLine||o.command||o.Path||o.path||o.file_path||o.query||hint}catch(ex){}
+          curStream.sum.textContent='🔧 '+curStream.name+' · '+String(hint).slice(0,55);
+          curStream.pre.textContent=curStream.text;
+        }
+      }else if(e.type==='content_block_stop'){
+        if(curStream&&curStream.kind==='tool')setWait('menganalisis hasil…');
+        curStream=null;
+      }
+    }else if(ev.type==='user'){
+      for(const c of (ev.message&&ev.message.content)||[]){
+        if(c.type==='tool_result'&&lastTool){
+          const txt=typeof c.content==='string'?c.content:JSON.stringify(c.content||'');
+          if(txt.trim())lastTool.textContent+=(lastTool.textContent?'\n':'')+'↳ '+txt.slice(0,1000);
+          lastTool=null;
+        }
+      }
+    }else if(ev.type==='result'){
+      rmWait();
+      const u=ev.usage||{};const tot=u.total_tokens||0;
+      if(tot){
+        const pct=Math.min(100,(tot/1000000)*100).toFixed(1);
+        const tok=tot>=1000?(tot/1000).toFixed(1)+'k':String(tot);
+        $('#rAiUsage').textContent='Ctx '+pct+'% ('+tok+')';
+      }
+      const d=document.createElement('div');d.className='ai-msg s';
+      d.textContent=(ev.subtype==='success'?'✓ done':'✕ '+(ev.subtype||'error'));
+      chat.appendChild(d);
+    }
+    chat.scrollTop=chat.scrollHeight;
+  };
+
+  if(replayEvents){
+    chat.innerHTML='';
+    let cut=0;
+    replayEvents.forEach((e,i)=>{if(e.type==='prompt')cut=i+1;});
+    replayEvents.slice(0,cut).forEach(renderEv);
+  }
+  chat.appendChild(wDiv);
+  chat.scrollTop=chat.scrollHeight;
+
+  if(rAiEs)rAiEs.close();
+  rAiEs=new EventSource('/api/ai/sessions/'+encodeURIComponent(id)+'/stream');
+  rAiEs.onmessage=msg=>{
+    const ev=JSON.parse(msg.data);
+    if(ev.type==='done'){
+      rmWait();rAiEs.close();rAiEs=null;setRunnerAiBusy(false);
+      if(rAiQueue.length){const nxt=rAiQueue.shift();renderRunnerQueue();sendRunnerAi(nxt.text,nxt.runId);}
+      return;
+    }
+    renderEv(ev);
+  };
+  rAiEs.onerror=()=>{rmWait();if(rAiEs){rAiEs.close();rAiEs=null;}setRunnerAiBusy(false);};
+}
+
+async function connectRunningAiIfAny(){
+  try{
+    const {sessions}=await(await fetch('/api/ai/sessions')).json();
+    const run=(sessions||[]).find(s=>s.status==='running');
+    if(!run)return false;
+    const {events}=await(await fetch('/api/ai/sessions/'+encodeURIComponent(run.id))).json();
+    await attachRunnerAi(run.id, events||[]);
+    return true;
+  }catch(e){return false;}
+}
+
+async function openRunnerAi(runId){
+  rAiRunId=runId;
+  setReportMin(true);
+  $('#runnerAiSide').classList.add('on');
+  $('#rAiFullLink').href='/?tab=ai&run_id='+encodeURIComponent(runId);
+  $('#rAiUsage').textContent='';
+  rAiQueue.length=0;renderRunnerQueue();
+  const inp=$('#rAiInput');
+  inp.value='Tolong troubleshoot kegagalan pada run '+runId;
+  inp.focus();
+  if(await connectRunningAiIfAny())return;
+  rAiSid=null;
+  setRunnerAiBusy(false);
+  $('#rAiChat').innerHTML='<div class="ai-msg s">Siap troubleshoot run '+escapeHtml(runId)+' — tekan Kirim atau edit prompt di bawah.</div>';
+}
+
+async function sendRunnerAi(promptText, runId){
+  if(!promptText||rAiBusy)return;
+  setRunnerAiBusy(true);
+  const chat=$('#rAiChat');
+  const uDiv=document.createElement('div');uDiv.className='ai-msg u';uDiv.textContent=promptText;chat.appendChild(uDiv);
+  chat.scrollTop=chat.scrollHeight;
+  const url=rAiSid?'/api/ai/sessions/'+encodeURIComponent(rAiSid)+'/messages':'/api/ai/sessions';
+  const res=await fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({prompt:promptText,model:'gemini-4-hydrogen-low',effort:'low',run_id:runId||undefined})
+  });
+  if(runId)rAiRunId=null;
+  if(res.status===409){
+    if(await connectRunningAiIfAny()){
+      rAiQueue.push({text:promptText,runId:runId||null});
+      renderRunnerQueue();
+      return;
+    }
+  }
+  if(!res.ok){
+    const e=await res.json().catch(()=>({}));
+    const err=document.createElement('div');err.className='ai-msg s';err.textContent='✕ '+(e.detail||'gagal memulai sesi AI');
+    chat.appendChild(err);
+    setRunnerAiBusy(false);return;
+  }
+  const {id}=await res.json();
+  await attachRunnerAi(id, null);
+}
+
+function submitRunnerAi(){
+  const v=$('#rAiInput').value.trim();if(!v)return;
+  $('#rAiInput').value='';
+  if(rAiBusy){
+    rAiQueue.push({text:v,runId:rAiRunId});
+    rAiRunId=null;
+    renderRunnerQueue();
+    // INTERUPSI: stop turn berjalan; saat 'done' antrean langsung dikirim
+    if(rAiSid)fetch('/api/ai/sessions/'+encodeURIComponent(rAiSid)+'/stop?graceful=true',{method:'POST'}).catch(()=>{});
+    return;
+  }
+  sendRunnerAi(v,rAiRunId);
+}
+$('#rAiSend').onclick=submitRunnerAi;
+$('#rAiInput').addEventListener('keydown',e=>{if(e.key==='Enter')submitRunnerAi()});
+</script>
+</body>
+</html>

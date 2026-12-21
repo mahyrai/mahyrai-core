@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+report.html
+dashboard/runs/
+dashboard/ai/
+sideload/*.apk
+sideload/*.ipa
+data/known_devices.json
+*.log

@@ -1,0 +1,12 @@
+{
+  "web": {
+    "platformName": "Web",
+    "browserName": "chrome"
+  },
+  "android_device": {
+    "platformName": "Android",
+    "appium:automationName": "UiAutomator2",
+    "appium:udid": "",
+    "appium:noReset": true
+  }
+}
