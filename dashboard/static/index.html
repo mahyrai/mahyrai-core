@@ -184,9 +184,11 @@
   body.split-mod-open .composer #aiSend, body.split-mod-open .composer #aiStop { white-space: nowrap; flex: none; }
   #scnCloseSplit { display: none; }
   body.split-mod-open #scnCloseSplit { display: inline-flex; }
-  .side-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
+  .side-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 28px; width: 28px; padding: 0;
     cursor: pointer; color: var(--brand); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; outline: none; }
-  .side-toggle:focus-visible { border-color: var(--brand); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .side-toggle:hover { border-color: var(--brand); }
+  #modRailToggle svg { transition: transform .16s ease; }
+  #modRail:not(.open) #modRailToggle svg { transform: rotate(180deg); }
   /* baris tool & thinking = bubble kecil ber-background, bukan teks telanjang */
   .chat .tool details, .chat .think details { background: var(--surface-2);
     border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
@@ -599,7 +601,7 @@
   <div class="card open" id="modRail">
     <div class="card-head">
       <h2 class="mod-open-only" style="margin:0">Application</h2>
-      <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize application">«</button>
+      <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize application"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg></button>
     </div>
     <div class="mod-closed-only" onclick="document.getElementById('modRailToggle').click()" title="Expand Application">Application</div>
     <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No applications yet.</div></div>
@@ -776,7 +778,7 @@
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px">
-            <button type="button" class="side-toggle" id="aiSideToggle" title="Hide session history">☰</button>
+            <button type="button" class="side-toggle" id="aiSideToggle" title="Hide session history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
             <h2>AI Sessions</h2>
           </div>
           <button class="btn ghost" id="aiNew" title="New session" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
@@ -786,7 +788,7 @@
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
-            <button type="button" class="side-toggle side-toggle-chat" id="aiSideToggleChat" title="Show session history">☰</button>
+            <button type="button" class="side-toggle side-toggle-chat" id="aiSideToggleChat" title="Show session history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
             <h2>Chat</h2>
             <span id="aiChatTitle" style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </div>
@@ -2363,7 +2365,6 @@ if (initModQs) openModuleSplit(initModQs, initFileQs);
 $('#modRailToggle').onclick = () => {
   const rail = $('#modRail');
   const open = rail.classList.toggle('open');
-  $('#modRailToggle').textContent = open ? '«' : '»';
   $('#modRailToggle').style.margin = open ? '0' : '0 auto';
 };
 

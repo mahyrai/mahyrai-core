@@ -82,4 +82,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 01:43 | `[UI]` | `feat/orchestrator-router` | Renamed `#modRail` header from `MODULES` to `APPLICATION` (and empty state to `No applications yet.`) in `index.html`. |
 | 01:44 | `[UI]` | `feat/orchestrator-router` | Added vertical/sideways `APPLICATION` label (`.mod-closed-only`) inside collapsed `#modRail` that also expands the rail on click. |
 | 01:46 | `[UI]` | `feat/orchestrator-router` | Collapsed `AI SESSIONS` into a matching `48px` vertical rail with sideways `AI SESSIONS` label when burger button is tapped (preserving floating drawer in 30% split & mobile). |
+| 01:48 | `[UI]` | `feat/orchestrator-router` | Unified `.side-toggle` buttons (`#modRailToggle`, `#aiSideToggle`, `#aiSideToggleChat`) to identical `28×28` size with `14×14` SVG icons and removed persistent click focus glow. |
 | 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |
