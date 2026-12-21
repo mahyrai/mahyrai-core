@@ -26,6 +26,10 @@ def _log(tc: str, msg: str) -> None:
     print(f"[{tc}] {msg}", flush=True)
 
 
+def _log_result(tc: str, expected: str, result: str) -> None:
+    print(f"[TC] {tc.replace('_', '-')} | Expected: {expected} | Result: {result}", flush=True)
+
+
 def _find_login_fields(page):
     """Locate email/username input, password input, and submit button."""
     email_sel = (
@@ -94,7 +98,7 @@ def test_tc_donor_01_valid_login(page):
     assert "login" not in current_url.lower() or page.locator("text=/dashboard|logout|keluar|admin/i").count() > 0, (
         f"Expected redirect or authenticated view, got URL={current_url}"
     )
-    print(f"[TC] {tc.replace('_', '-')} | Expected: User authenticated & redirected | Result: PASSED ({current_url})", flush=True)
+    _log_result(tc, "User authenticated & redirected", f"PASSED ({current_url})")
 
 
 def test_tc_donor_02_wrong_password(page):
@@ -116,6 +120,7 @@ def test_tc_donor_02_wrong_password(page):
     assert any(k in body_text for k in ("salah", "invalid", "incorrect", "gagal", "error", "unauthorized", "login")), (
         "Expected error message or remaining on login page for wrong password"
     )
+    _log_result(tc, "Login rejected for wrong password", "PASSED (rejected)")
 
 
 def test_tc_donor_03_unregistered_email(page):
@@ -137,6 +142,7 @@ def test_tc_donor_03_unregistered_email(page):
     assert any(k in body_text for k in ("salah", "invalid", "not found", "gagal", "error", "login")), (
         "Expected authentication rejection for unregistered email"
     )
+    _log_result(tc, "Login rejected for unregistered email", "PASSED (rejected)")
 
 
 def test_tc_donor_04_empty_fields(page):
@@ -157,6 +163,7 @@ def test_tc_donor_04_empty_fields(page):
     is_pwd_invalid = pwd_in.evaluate("el => !el.checkValidity()")
     has_err_text = bool(re.search(r"required|wajib|kosong|isi|field", page.locator("body").inner_text(), re.I))
     assert is_email_invalid or is_pwd_invalid or has_err_text or "admin" in page.url.lower()
+    _log_result(tc, "Validation prevents empty submission", "PASSED (blocked)")
 
 
 def test_tc_donor_05_invalid_email_format(page):
@@ -177,6 +184,7 @@ def test_tc_donor_05_invalid_email_format(page):
     is_email_invalid = email_in.evaluate("el => !el.checkValidity()")
     has_err_text = bool(re.search(r"email|valid|format|salah", page.locator("body").inner_text(), re.I))
     assert is_email_invalid or has_err_text or "login" in page.url.lower()
+    _log_result(tc, "Validation blocks invalid email format", "PASSED (blocked)")
 
 
 def test_tc_donor_06_password_masking_and_log_encryption(page):
@@ -194,3 +202,4 @@ def test_tc_donor_06_password_masking_and_log_encryption(page):
     assert input_type == "password", f"Expected type='password', got {input_type}"
     assert VALID_PASSWORD not in masked, "Plaintext password must not appear in masked log"
     assert masked.startswith("[ENCRYPTED:sha256:")
+    _log_result(tc, "Password masked in input & encrypted in log", f"PASSED ({masked})")
