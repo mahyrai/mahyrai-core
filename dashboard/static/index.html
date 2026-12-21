@@ -118,13 +118,19 @@
 
   .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
   @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
-  /* tab AI: sidebar sesi sempit kiri, chat luas (kaya layout Gemini) */
-  #tab-ai .grid { grid-template-columns: 250px minmax(0, 1fr); }
-  @media (max-width: 880px) { #tab-ai .grid { grid-template-columns: 1fr; } }
+  /* tab AI: rail modul kiri (minimize/maximize) + sidebar sesi + chat luas */
+  #tab-ai .grid { grid-template-columns: auto 250px minmax(0, 1fr); }
+  @media (max-width: 880px) { #tab-ai .grid { grid-template-columns: 1fr; } #modRail { display: none !important; } }
   /* sidebar riwayat sesi bisa di-hide (chat jadi selayar) */
-  #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
-  #tab-ai .grid.side-hidden > .card:first-child { display: none; }
+  #tab-ai .grid.side-hidden { grid-template-columns: auto minmax(0, 1fr) !important; }
+  #tab-ai .grid.side-hidden > .card:nth-child(2) { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
+  #modRail { width: 38px; transition: width .16s ease; }
+  #modRail.open { width: 200px; }
+  #modRail:not(.open) .mod-open-only { display: none; }
+  .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px;
+    color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; }
+  .mod-link:hover { background: var(--accent-soft); color: var(--brand); }
   .side-toggle { flex: none; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
     cursor: pointer; color: var(--brand); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
   /* baris tool & thinking = bubble kecil ber-background, bukan teks telanjang */
@@ -703,19 +709,21 @@
 
   <section id="tab-ai" class="tab active">
     <div class="grid" id="aiGrid">
+      <div class="card" id="modRail">
+        <div class="card-head" style="padding:10px 8px;justify-content:space-between">
+          <h2 class="mod-open-only" style="font-size:12.5px;margin:0">Modules</h2>
+          <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize modules" style="margin:0 auto">»</button>
+        </div>
+        <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No modules yet.</div></div>
+      </div>
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px">
             <button type="button" class="side-toggle" id="aiSideToggle" title="Hide session history">☰</button>
-            <h2 id="sideTitle">AI Sessions</h2>
+            <h2>AI Sessions</h2>
           </div>
           <button class="btn ghost" id="aiNew" title="New session" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
-        <div style="display:flex;gap:4px;padding:6px 10px;border-bottom:1px solid var(--border);background:var(--surface-2)">
-          <button type="button" id="sideTabSess" class="btn" style="flex:1;height:26px;padding:0 8px;font-size:11.5px;justify-content:center">Sessions</button>
-          <button type="button" id="sideTabSuites" class="btn ghost" style="flex:1;height:26px;padding:0 8px;font-size:11.5px;justify-content:center">Suites</button>
-        </div>
         <div class="list" id="aiList"><div class="empty">No sessions yet.</div></div>
-        <div class="list" id="aiSuitesList" style="display:none"><div class="empty">No test suites yet.</div></div>
       </div>
       <div class="card">
         <div class="card-head">
@@ -2173,62 +2181,38 @@ $('#aiPrompt').addEventListener('keydown', e => {
   document.getElementById('aiSideToggleChat').onclick = toggleSide;
 })();
 
-async function loadSidebarSuites() {
+async function loadModRail() {
   try {
     const r = await fetch('/api/scenarios');
     if (!r.ok) return;
     const { scenarios } = await r.json();
-    const list = $('#aiSuitesList');
+    const list = $('#modRailList');
     if (!list) return;
     if (!scenarios || !scenarios.length) {
-      list.innerHTML = '<div class="empty">No test suites yet.</div>';
+      list.innerHTML = '<div class="empty">No modules yet.</div>';
       return;
     }
-    const groups = {};
+    const counts = {};
     for (const s of scenarios) {
-      const mod = s.module || 'general';
-      (groups[mod] = groups[mod] || []).push(s);
+      const m = s.module || 'general';
+      counts[m] = (counts[m] || 0) + 1;
     }
-    list.innerHTML = Object.entries(groups).map(([mod, items]) => {
-      const firstPath = (items.find(x => x.pytest_path) || {}).pytest_path || '';
-      return `
-        <div class="item clickable" data-mod="${esc(mod)}" data-path="${esc(firstPath)}" style="flex-direction:column;align-items:stretch;gap:3px;padding:9px 10px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-            <span class="name" style="font-size:12.5px;font-weight:700">${esc(mod)}</span>
-            <span class="hint" style="font-size:10.5px;flex:none">${items.length} TC</span>
-          </div>
-          <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(items.map(i => i.code).join(', '))}</div>
-        </div>`;
-    }).join('');
-    list.querySelectorAll('.item.clickable').forEach(el => {
-      el.onclick = () => {
-        const p = el.dataset.path;
-        const mod = el.dataset.mod;
-        $('#aiPrompt').value = p
-          ? `Run ${p} using sh run_tc.sh and summarize the report.`
-          : `Run module ${mod} tests via sh run_tc.sh and summarize the report.`;
-        $('#aiPrompt').focus();
-        toast(`Ready to run ${mod}`);
-      };
-    });
+    list.innerHTML = Object.entries(counts).map(([m, c]) =>
+      `<a class="mod-link" href="/m/${encodeURIComponent(m)}" title="/m/${esc(m)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m)}</span><span class="hint">${c}</span></a>`
+    ).join('');
   } catch (_) {}
 }
 
-function setSideTab(tab) {
-  const isSess = tab !== 'suites';
-  $('#aiList').style.display = isSess ? '' : 'none';
-  $('#aiSuitesList').style.display = isSess ? 'none' : '';
-  $('#aiNew').style.display = isSess ? '' : 'none';
-  $('#sideTitle').textContent = isSess ? 'AI Sessions' : 'Test Suites';
-  $('#sideTabSess').className = isSess ? 'btn' : 'btn ghost';
-  $('#sideTabSuites').className = isSess ? 'btn ghost' : 'btn';
-  if (!isSess) loadSidebarSuites();
-}
-$('#sideTabSess').onclick = () => setSideTab('sessions');
-$('#sideTabSuites').onclick = () => setSideTab('suites');
+$('#modRailToggle').onclick = () => {
+  const rail = $('#modRail');
+  const open = rail.classList.toggle('open');
+  $('#modRailToggle').textContent = open ? '«' : '»';
+  $('#modRailToggle').style.margin = open ? '0' : '0 auto';
+  if (open) loadModRail();
+};
 
 async function loadAiSessions() {
-  loadSidebarSuites();
+  loadModRail();
   const { sessions } = await (await fetch('/api/ai/sessions')).json();
   $('#aiList').innerHTML = sessions.length ? sessions.map(s => `
     <div class="item clickable" data-id="${s.id}">

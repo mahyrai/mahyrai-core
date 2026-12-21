@@ -216,6 +216,13 @@ def runner_legacy():
     return FileResponse(STATIC / "runner.html")
 
 
+@app.get("/m/{module_name}")
+def module_page(module_name: str, request: Request):
+    if auth.auth_required() and not auth.workspace_from_request(request):
+        return RedirectResponse(f"/login?next=/m/{module_name}", status_code=302)
+    return FileResponse(STATIC / "module.html")
+
+
 TASKBOARD_DIR = ROOT.parent / "mahyrai-taskboard"
 JOURNEY_DIR = ROOT.parent / "mahyrai-journey"
 

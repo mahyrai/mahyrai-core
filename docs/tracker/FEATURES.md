@@ -1,6 +1,6 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-22 00:18 WIB*
+*Last updated: 2026-12-22 00:36 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
@@ -11,6 +11,7 @@
 | `CORE-04` | Subscription Tiers & Token Quota | `db.py`, `dashboard/subscription.py`, `app.py`, `index.html` | Done | `free` / `bronze` / `pro` / `enterprise` tier gating (models, effort, token quota) enforced server-side & shown in UI (`#aiTierBadge`); unit-tested (`4/4`). |
 | `UI-06` | Super-User CMS Master Dashboard | `dashboard/static/admin.html`, `dashboard/cms.py`, `app.py` | Done | `/admin` CMS controlling workspaces/quotas, users/roles, model registry, Mahyra system prompt, and global AI sessions (`unit_tests/test_cms.py` `2/2`). |
 | `UI-07` | Standalone Database Viewer | `dashboard/static/db.html`, `app.py` | Done | `/db` (`GET /api/admin/db`) standalone SQLite table & row inspector with 4s live refresh & secret redaction. |
+| `UI-08` | Left Module Rail & Module Page | `dashboard/static/index.html`, `module.html`, `app.py` | Done | Minimizable/maximizable Left Module Rail (`#modRail`) on `/` + standalone 1-URL-per-module view (`/m/{module_name}`). |
 
 ## 2. Dashboard, Runner & Reporting UI
 | ID | Feature | Location | Status | Notes |
