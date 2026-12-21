@@ -188,3 +188,29 @@ def test_build_run_context(tmp_path):
 
     ctx_latest = ai_harness.build_run_context(runs, "latest")
     assert "20261214-110000-bbb" in ctx_latest
+
+
+def test_slim_harness_context_and_session_handoff(tmp_path):
+    # Harness context harus tetap ringkas (< 900 chars) namun merujuk AGENTS.md & tracker
+    assert len(ai_harness.AI_HARNESS_CONTEXT) < 900
+    assert "AGENTS.md" in ai_harness.AI_HARNESS_CONTEXT
+    assert "docs/tracker/" in ai_harness.AI_HARNESS_CONTEXT
+
+    sdir = tmp_path / "20261221-224500-abc123"
+    sdir.mkdir()
+    (sdir / "meta.json").write_text(json.dumps({
+        "id": sdir.name,
+        "title": "Fix login timeout",
+        "messages": 2,
+        "total_tokens": 14500,
+    }))
+    (sdir / "events.jsonl").write_text("\n".join([
+        json.dumps({"type": "prompt", "prompt": "cek kenapa login timeout"}),
+        json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Timeout terjadi di selector #login-btn."}}}),
+        json.dumps({"type": "result", "subtype": "success"}),
+    ]))
+    handoff = ai_harness.build_session_handoff(sdir)
+    assert "Fix login timeout" in handoff
+    assert "14500" in handoff
+    assert "cek kenapa login timeout" in handoff
+    assert "Timeout terjadi di selector #login-btn." in handoff

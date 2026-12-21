@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 22:39 WIB*
+*Last updated: 2026-12-21 22:47 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/test_ai_harness.py` (5/5 passed) + `tests/test_dummy_db.py` (6/6 passed).
+- **Test Baseline:** `unit_tests/test_ai_harness.py` (6/6 passed) + `tests/test_dummy_db.py` (6/6 passed).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -22,3 +22,4 @@
 | 22:30 | `[PROCESS]` | Added `FEATURES.md` and `PROGRESS.md` backfilled with full history; updated `AGENTS.md` & `HANDOFF.md`. |
 | 22:36 | `[UI]` | Removed all non-AI tabs (`Scenarios`, `Config`, dynamic product tabs) in `index.html`; `AI` is now the only active tab. |
 | 22:39 | `[UI]` | Removed `<nav>` tab bar completely (including `AI` tab button) so `index.html` is pure AI CLI + chat session/history. |
+| 22:47 | `[AI]` | Slimmed `AI_HARNESS_CONTEXT`, added 0-token `build_session_handoff()` + `/api/ai/sessions/{sid}/handoff` + `↻ Handoff` button in `index.html`. |
