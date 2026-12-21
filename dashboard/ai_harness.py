@@ -12,7 +12,14 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
 
-AGY_BIN = shutil.which("agy") or str(Path.home() / ".local" / "bin" / "agy")
+AGY_BIN = (
+    os.getenv("AGY_BIN")
+    or shutil.which("agy")
+    or next((str(p) for p in (
+        Path.home() / ".gemini" / "bin" / "agy",
+        Path.home() / ".local" / "bin" / "agy",
+    ) if p.is_file()), str(Path.home() / ".gemini" / "bin" / "agy"))
+)
 
 AI_MODELS = {
     "gemini-4-hydrogen-low",
@@ -498,16 +505,27 @@ def run_session(
             "media": [{"stored": m} for m in media],
         }, ensure_ascii=False) + "\n")
         ef.flush()
-        proc = subprocess.Popen(
-            cmd,
-            cwd=root_dir,
-            env={**os.environ, "WORKSPACE_ID": workspace_id},
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-            start_new_session=True,
-        )
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                cwd=root_dir,
+                env={**os.environ, "WORKSPACE_ID": workspace_id},
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+                start_new_session=True,
+            )
+        except OSError as exc:
+            err_ev = {"type": "result", "subtype": "error", "error": f"Failed to start {AGY_BIN}: {exc}"}
+            buf["lines"].append(err_ev)
+            ef.write(json.dumps(err_ev, ensure_ascii=False) + "\n")
+            ef.flush()
+            old = load_meta(sdir) or {}
+            old.update({"status": "error", "error_detail": str(exc), "last_active": time.time()})
+            (sdir / "meta.json").write_text(json.dumps(old, indent=2))
+            buf["done"] = True
+            return
         buf["proc"] = proc
         buf["last"] = time.time()
 
