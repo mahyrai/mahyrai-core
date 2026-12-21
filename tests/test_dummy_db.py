@@ -5,7 +5,9 @@ import sqlite3
 
 import pytest
 
-from tests.mobile_helpers import log_tc
+def log_tc(tc_id: str, expected: str, actual: str):
+    """Log test case validation step to console."""
+    print(f"[TC] {tc_id} | Expected: {expected} | Actual: {actual}")
 
 
 def _init_db() -> sqlite3.Connection:
