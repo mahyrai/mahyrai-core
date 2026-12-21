@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-22 01:22 WIB*
+*Last updated: 2026-12-22 01:24 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -67,4 +67,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 01:18 | `[UI]` | `feat/orchestrator-router` | Aligned `#aiSideToggleChat` (`☰`) and wrapped `#tab-ai .card-head` cleanly in 30% split view (`index.html`). |
 | 01:20 | `[UI]` | `feat/orchestrator-router` | Stacked `.composer` into 2 clean rows in 30% split view (full-width `#aiPrompt` on top, controls below) in `index.html`. |
 | 01:22 | `[UI]` | `feat/orchestrator-router` | Added 2-level Module → Journey tree in left sidebar (`#modRailList`): clicking a module expands journeys downward; clicking a journey opens its 70/30 split view. |
+| 01:24 | `[UI]` | `feat/orchestrator-router` | Made both `AI Sessions` and `Modules` full flexible panels in the left sidebar (`#sessHeadToggle` + `#modSecToggle`). |
 | 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |

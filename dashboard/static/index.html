@@ -125,8 +125,11 @@
   #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
   #tab-ai .grid.side-hidden > .card:first-child { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
-  .mod-sec { flex: none; border-top: 1px solid var(--border); display: flex; flex-direction: column; max-height: 38%; }
+  .mod-sec { flex: 1 1 auto; min-height: 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
+  .mod-sec.collapsed { flex: none; }
   .mod-sec.collapsed #modRailList { display: none; }
+  .sess-collapsed #aiList { display: none; }
+  .sess-collapsed #aiNew { display: none; }
   .mod-head { padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: var(--surface-2); user-select: none; }
   .mod-head h3 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
@@ -735,20 +738,20 @@
 
   <section id="tab-ai" class="tab active">
     <div class="grid" id="aiGrid">
-      <div class="card">
+      <div class="card" id="leftSideCard">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px">
             <button type="button" class="side-toggle" id="aiSideToggle" title="Hide sidebar">☰</button>
-            <h2>AI Sessions</h2>
+            <h2 id="sessHeadToggle" style="cursor:pointer;user-select:none" title="Collapse / Expand AI Sessions">AI Sessions ▾</h2>
           </div>
           <button class="btn ghost" id="aiNew" title="New session" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
-        <div class="list" id="aiList"><div class="empty">No sessions yet.</div></div>
+        <div class="list" id="aiList" style="flex:1 1 auto"><div class="empty">No sessions yet.</div></div>
         <div class="mod-sec" id="modSec">
           <div class="mod-head" id="modSecToggle" title="Collapse / Expand modules">
             <h3>Modules</h3>
             <span id="modCaret" style="font-size:11px;color:var(--muted)">▾</span>
           </div>
-          <div class="list" id="modRailList" style="padding:6px;flex:none;max-height:180px"><div class="empty" style="padding:14px">No modules yet.</div></div>
+          <div class="list" id="modRailList" style="padding:6px;flex:1 1 auto"><div class="empty" style="padding:14px">No modules yet.</div></div>
         </div>
       </div>
       <div class="card">
@@ -2304,6 +2307,11 @@ const initModQs = new URLSearchParams(location.search).get('module');
 const initFileQs = new URLSearchParams(location.search).get('file');
 if (initModQs) openModuleSplit(initModQs, initFileQs);
 
+$('#sessHeadToggle').onclick = () => {
+  const card = $('#leftSideCard');
+  const col = card.classList.toggle('sess-collapsed');
+  $('#sessHeadToggle').textContent = col ? 'AI Sessions ▸' : 'AI Sessions ▾';
+};
 $('#modSecToggle').onclick = () => {
   const sec = $('#modSec');
   const col = sec.classList.toggle('collapsed');
