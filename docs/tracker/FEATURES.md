@@ -1,6 +1,6 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-21 22:30 WIB*
+*Last updated: 2026-12-21 22:39 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
@@ -13,7 +13,7 @@
 | ID | Feature | Location | Status | Notes |
 |---|---|---|---|---|
 | `UI-01` | FastAPI + Uvicorn Server | `dashboard/app.py` | Done | Serves web UI and REST endpoints on port `8000`. |
-| `UI-02` | Main Dashboard & Runner UI | `dashboard/static/index.html`, `runner.html`, `lightbox.html` | Done | Test case management, live runner, and evidence lightbox viewer. |
+| `UI-02` | Main Dashboard & Runner UI | `dashboard/static/index.html`, `runner.html`, `lightbox.html` | Done | Pure AI CLI mode active in `index.html` (`<nav>` tab bar removed; chat session sidebar & history intact); runner & lightbox intact. |
 | `UI-03` | DB/SQL Cylinder Icon Detection | `dashboard/static/index.html` | Done | Dedicated SVG cylinder icon (`dbBtn`) for `DUMMY-DB-*` / `dummy_db_web` rows (`c32d9ae`). |
 | `UI-04` | Cross-OS Inline SVG Icons | `dashboard/static/index.html`, `runner.html` | Done | Replaced pictographic Unicode emojis with inline SVGs (`0823a43`). |
 | `UI-05` | HTML Run Report Template | `dashboard/report_template.py` | Done | Generates run reports stored under `dashboard/runs/`. |
