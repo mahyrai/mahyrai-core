@@ -128,6 +128,13 @@
   #modRail { flex: none; width: 48px; height: 100%; transition: width .16s ease; }
   #modRail.open { width: 225px; }
   #modRail:not(.open) .mod-open-only { display: none; }
+  #modRail.open .mod-closed-only { display: none; }
+  #modRail:not(.open) .mod-closed-only {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--faint); user-select: none; cursor: pointer;
+  }
   #modRail:not(.open) .card-head { padding: 8px 0; justify-content: center; }
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px;
     color: var(--text); text-decoration: none; font-size: 12.5px; font-weight: 700; text-transform: uppercase; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
@@ -577,6 +584,7 @@
       <h2 class="mod-open-only" style="margin:0">Application</h2>
       <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize application">«</button>
     </div>
+    <div class="mod-closed-only" onclick="document.getElementById('modRailToggle').click()" title="Expand Application">Application</div>
     <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No applications yet.</div></div>
   </div>
 
