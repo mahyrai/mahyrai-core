@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 23:49 WIB*
+*Last updated: 2026-12-21 23:54 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -37,3 +37,4 @@
 | 23:45 | `[AI]` | Added real `/login` page (`login.html`), PBKDF2-SHA256 `users` & `user_sessions` tables, `mahyrai_session` cookies, and Users & Roles CRUD in `/admin` (`unit_tests/test_auth.py` 3/3). |
 | 23:47 | `[UI]` | Added standalone Database Viewer page (`/db`, `dashboard/static/db.html`, `GET /api/admin/db`) linked from `/admin`. |
 | 23:49 | `[AI]` | Added `bronze` tier (`500k` tokens, `hydrogen-high`, `carbon-*`, `high` effort) in `subscription.py`, `cms.py`, `admin.html`, `index.html` (`test_subscription.py` 4/4). |
+| 23:54 | `[UI]` | Hid `CMS` button & tier-switch click on `/` for non-superadmin users (`index.html`). |

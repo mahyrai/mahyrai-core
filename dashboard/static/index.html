@@ -527,7 +527,7 @@
       <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
     </div>
     <span class="copyright">© 2026 mahyrAI</span>
-    <a href="/admin" class="btn ghost" style="height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:10px" title="Super-User CMS">CMS</a>
+    <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:10px" title="Super-User CMS">CMS</a>
     <button type="button" class="btn ghost" id="logoutBtn" style="display:none;height:28px;padding:0 10px;font-size:11.5px;margin-left:6px" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
   </div>
@@ -1479,11 +1479,18 @@ let aiModelSel = 'gemini-4-hydrogen-low';   // default ringan & hemat kuota Clau
 let aiEffort = 'low';       // default low — user bisa naikkan ke High utk tugas kompleks
 let aiSub = { tier: 'free', label: 'Free', tokens_used: 0, tokens_limit: 100000, allowed_models: [], allowed_efforts: ['low', 'medium'] };
 
+let aiMe = { auth_required: false, user: null, admin_authorized: false };
 async function loadSubscription() {
   try {
     const me = await (await fetch('/api/auth/me')).json().catch(() => ({}));
+    aiMe = me;
     const lb = $('#logoutBtn');
     if (lb) lb.style.display = me.authenticated ? 'inline-flex' : 'none';
+    const cl = $('#cmsLink');
+    if (cl) {
+      const isSuper = (me.user && me.user.role === 'superadmin') || (!me.auth_required && me.admin_authorized);
+      cl.style.display = isSuper ? 'inline-flex' : 'none';
+    }
     const r = await fetch('/api/subscription');
     if (r.status === 401) {
       location.href = '/login?next=/';
@@ -1499,6 +1506,8 @@ async function loadSubscription() {
 }
 
 $('#aiTierBadge').onclick = async () => {
+  const isSuper = (aiMe.user && aiMe.user.role === 'superadmin') || (!aiMe.auth_required && aiMe.admin_authorized);
+  if (!isSuper) return toast(`Current tier: ${aiSub.label}`);
   const order = ['free', 'bronze', 'pro', 'enterprise'];
   const next = order[(order.indexOf(aiSub.tier) + 1) % order.length];
   const r = await fetch('/api/subscription', {
