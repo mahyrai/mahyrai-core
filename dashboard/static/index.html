@@ -130,8 +130,11 @@
   .mod-head { padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: var(--surface-2); user-select: none; }
   .mod-head h3 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
-    color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+    color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
   .mod-link:hover, .mod-link.active { background: var(--accent-soft); color: var(--brand); }
+  .mod-children { padding-left: 14px; display: none; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+  .mod-grp.open > .mod-children { display: flex; }
+  .mod-sub { font-size: 11.5px; font-weight: 500; padding: 5px 10px; }
   /* Split view saat module diklik: 70% Suite Table (Chrome/Mozilla) kiri, 30% AI Chat kanan + floating history drawer */
   body.split-mod-open .layout { gap: 16px; }
   body.split-mod-open .tab.split-mod-pane { display: flex; flex: 0 0 70%; min-width: 0; }
@@ -2211,28 +2214,41 @@ $('#aiPrompt').addEventListener('keydown', e => {
 })();
 
 let activeSplitMod = null;
-async function openModuleSplit(mod) {
+let activeSplitFile = null;
+async function openModuleSplit(mod, filePath) {
   activeSplitMod = mod;
+  activeSplitFile = filePath || null;
   const key = ensureDynamicProductTab(mod);
-  if (!SUITES[key].rows.length) await loadAxisTests();
+  SUITES[key].filter = s => (s.module || '') === mod && (!activeSplitFile || (s.pytest_path || '').split('::')[0] === activeSplitFile);
+  await loadAxisTests();
   document.querySelectorAll('.tab.split-mod-pane').forEach(x => x.classList.remove('split-mod-pane'));
   const sec = document.getElementById('tab-' + key);
   if (sec) sec.classList.add('split-mod-pane');
   document.body.classList.add('split-mod-open');
   $('#aiGrid').classList.add('side-hidden');
-  document.querySelectorAll('.mod-link').forEach(a => a.classList.toggle('active', a.dataset.mod === mod));
+  document.querySelectorAll('.mod-sub').forEach(a => a.classList.toggle('active', a.dataset.mod === mod && (a.dataset.file || '') === (activeSplitFile || '')));
   renderSuiteTable(key);
-  history.replaceState(null, '', '/?module=' + encodeURIComponent(mod));
+  const qs = '?module=' + encodeURIComponent(mod) + (activeSplitFile ? '&file=' + encodeURIComponent(activeSplitFile) : '');
+  history.replaceState(null, '', '/' + qs);
 }
 
 function closeModuleSplit() {
   activeSplitMod = null;
+  activeSplitFile = null;
   document.body.classList.remove('split-mod-open');
   document.querySelectorAll('.tab.split-mod-pane').forEach(x => x.classList.remove('split-mod-pane'));
-  document.querySelectorAll('.mod-link').forEach(a => a.classList.remove('active'));
+  document.querySelectorAll('.mod-sub').forEach(a => a.classList.remove('active'));
   const saved = localStorage.getItem('aiSideHidden');
   $('#aiGrid').classList.toggle('side-hidden', saved === null ? window.innerWidth <= 880 : saved === '1');
   history.replaceState(null, '', '/');
+}
+
+function journeyLabel(mod, filePath) {
+  if (!filePath) return 'General';
+  let stem = filePath.split('/').pop().replace(/\.py$/i, '').replace(/^test_/, '');
+  const prefix = mod.replace(/_(web|api|mobile)$/i, '').replace(/_+/g, '_');
+  if (stem.startsWith(prefix + '_')) stem = stem.slice(prefix.length + 1);
+  return stem.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'General';
 }
 
 async function loadModRail() {
@@ -2246,25 +2262,47 @@ async function loadModRail() {
       list.innerHTML = '<div class="empty" style="padding:14px">No modules yet.</div>';
       return;
     }
-    const counts = {};
+    const tree = {};
     for (const s of scenarios) {
       const m = s.module || 'general';
-      counts[m] = (counts[m] || 0) + 1;
+      const f = (s.pytest_path || '').split('::')[0];
+      if (!tree[m]) tree[m] = { total: 0, files: {} };
+      tree[m].total += 1;
+      tree[m].files[f] = (tree[m].files[f] || 0) + 1;
     }
-    list.innerHTML = Object.entries(counts).map(([m, c]) =>
-      `<a class="mod-link ${activeSplitMod === m ? 'active' : ''}" data-mod="${esc(m)}" href="/?module=${encodeURIComponent(m)}" title="Open ${esc(m)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m)}</span><span class="hint">${c}</span></a>`
-    ).join('');
-    list.querySelectorAll('.mod-link').forEach(a => {
+    list.innerHTML = Object.entries(tree).map(([m, info]) => {
+      const isOpen = activeSplitMod === m ? ' open' : '';
+      const children = Object.entries(info.files).map(([f, cnt]) => {
+        const lbl = journeyLabel(m, f);
+        const isAct = activeSplitMod === m && (activeSplitFile || '') === f ? ' active' : '';
+        return `<a class="mod-link mod-sub${isAct}" data-mod="${esc(m)}" data-file="${esc(f)}" href="/?module=${encodeURIComponent(m)}&file=${encodeURIComponent(f)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ ${esc(lbl)}</span><span class="hint">${cnt}</span></a>`;
+      }).join('');
+      return `
+        <div class="mod-grp${isOpen}" data-mod="${esc(m)}">
+          <button type="button" class="mod-link mod-parent"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="m-arr">${isOpen ? '▾' : '▸'}</span> ${esc(m)}</span><span class="hint">${info.total}</span></button>
+          <div class="mod-children">${children}</div>
+        </div>`;
+    }).join('');
+
+    list.querySelectorAll('.mod-parent').forEach(btn => {
+      btn.onclick = () => {
+        const grp = btn.closest('.mod-grp');
+        const open = grp.classList.toggle('open');
+        btn.querySelector('.m-arr').textContent = open ? '▾' : '▸';
+      };
+    });
+    list.querySelectorAll('.mod-sub').forEach(a => {
       a.onclick = e => {
         e.preventDefault();
-        openModuleSplit(a.dataset.mod);
+        openModuleSplit(a.dataset.mod, a.dataset.file);
       };
     });
   } catch (_) {}
 }
 
 const initModQs = new URLSearchParams(location.search).get('module');
-if (initModQs) openModuleSplit(initModQs);
+const initFileQs = new URLSearchParams(location.search).get('file');
+if (initModQs) openModuleSplit(initModQs, initFileQs);
 
 $('#modSecToggle').onclick = () => {
   const sec = $('#modSec');
