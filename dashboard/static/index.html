@@ -1222,12 +1222,13 @@ function renderSuiteTable(suite) {
       </tr>` : ''}`;
   };
 
+  const hasSuiteRows = cfg.rows.some(s => /-SUITE-/i.test(s.code || ''));
   if (!cfg.visible.length) {
     $(cfg.bodyId).innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--faint);padding:24px">No matching TCs — create a test file first, run it, and it will appear here.</td></tr>';
-  } else if (suite === 'myxl') {
+  } else if (suite === 'myxl' || hasSuiteRows) {
     const allRows = cfg.rows;
-    const suiteRows = allRows.filter(s => /^MYXL-SUITE-/i.test(s.code || ''));
-    const tcRows = allRows.filter(s => !/^MYXL-SUITE-/i.test(s.code || ''));
+    const suiteRows = allRows.filter(s => /-SUITE-/i.test(s.code || ''));
+    const tcRows = allRows.filter(s => !/-SUITE-/i.test(s.code || ''));
     const bySuiteFile = {};
     for (const tc of tcRows) {
       const file = (tc.pytest_path || '').split('::')[0];
