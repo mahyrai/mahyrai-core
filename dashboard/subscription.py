@@ -5,8 +5,10 @@ import time
 from typing import Optional
 
 import db as tc_db
+from dashboard import cms
 
 TIER_ORDER = ("free", "pro", "enterprise")
+TIER_RANK = {"free": 0, "pro": 1, "enterprise": 2}
 
 FREE_MODELS = {
     None,
@@ -88,14 +90,20 @@ def get_subscription(workspace_id: Optional[str] = None) -> dict:
 
     tier = row[1] if row[1] in TIER_POLICIES else "free"
     policy = TIER_POLICIES[tier]
+    cms_models = cms.list_models(include_disabled=False)
+    allowed_models = sorted(
+        m["id"] for m in cms_models
+        if TIER_RANK.get(m["required_tier"], 2) <= TIER_RANK[tier]
+    )
     return {
         "workspace_id": row[0],
         "tier": tier,
         "label": policy["label"],
         "tokens_used": int(row[2] or 0),
         "tokens_limit": int(row[3] or policy["tokens_limit"]),
-        "allowed_models": sorted(m for m in policy["allowed_models"] if m),
+        "allowed_models": allowed_models,
         "allowed_efforts": sorted(e for e in policy["allowed_efforts"] if e),
+        "models": cms_models,
         "updated_at": row[4],
     }
 
@@ -142,13 +150,25 @@ def check_tier_access(
         )
 
     norm_model = model or None
-    if norm_model not in policy["allowed_models"]:
-        req_tier = required_tier_for_model(norm_model).capitalize()
-        return (
-            False,
-            403,
-            f"Model '{norm_model}' requires {req_tier} tier (current tier: {policy['label']}).",
-        )
+    if norm_model is not None:
+        all_cms = {m["id"]: m for m in cms.list_models(include_disabled=True)}
+        if norm_model in all_cms:
+            cm = all_cms[norm_model]
+            if not cm["enabled"]:
+                return False, 403, f"Model '{norm_model}' is currently disabled by Super-User CMS."
+            if TIER_RANK.get(cm["required_tier"], 2) > TIER_RANK[sub["tier"]]:
+                return (
+                    False,
+                    403,
+                    f"Model '{norm_model}' requires {cm['required_tier'].capitalize()} tier (current tier: {policy['label']}).",
+                )
+        elif norm_model not in policy["allowed_models"]:
+            req_tier = required_tier_for_model(norm_model).capitalize()
+            return (
+                False,
+                403,
+                f"Model '{norm_model}' requires {req_tier} tier (current tier: {policy['label']}).",
+            )
 
     norm_effort = effort or None
     if norm_effort not in policy["allowed_efforts"]:

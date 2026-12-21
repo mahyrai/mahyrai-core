@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-21 23:10 WIB*
+*Last updated: 2026-12-21 23:16 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -32,3 +32,4 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 22:58 | `[FIX]` | `feat/english-ui` | Fixed `AGY_BIN` lookup (`~/.gemini/bin/agy` fallback) + `OSError` guard in `run_session()` so missing binary never leaves sessions stuck in `running`; added `~/.gemini/bin` to `mahyrai-core.service` `PATH`. |
 | 23:01 | `[UI]` | `feat/english-ui` | Branded assistant identity as **Mahyra** in `dashboard/static/index.html` and `AI_HARNESS_CONTEXT`. |
 | 23:10 | `[AI]` | `feat/subscription-tiers` | Added subscription tier & token quota guard (`subscriptions` table in `db.py`, `dashboard/subscription.py`, `GET/PUT /api/subscription`, server-side enforcement in `app.py`, token accounting in `ai_harness.py`, `#aiTierBadge` & model tier locks in `index.html`, plus `unit_tests/test_subscription.py`). |
+| 23:16 | `[UI]` | `feat/superuser-cms` | Added Super-User CMS Master Dashboard (`/admin` + `/api/admin/*`, `dashboard/cms.py`, `cms_models` & `cms_settings` in `db.py`) for live management of workspaces/quotas, model registry, system prompt, and global sessions, plus `unit_tests/test_cms.py`. |

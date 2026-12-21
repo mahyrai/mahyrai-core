@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 23:10 WIB*
+*Last updated: 2026-12-21 23:16 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/test_ai_harness.py` (6/6 passed) + `unit_tests/test_subscription.py` (3/3 passed) + `tests/test_dummy_db.py` (6/6 passed).
+- **Test Baseline:** `unit_tests/test_ai_harness.py` (6/6 passed) + `unit_tests/test_subscription.py` (3/3 passed) + `unit_tests/test_cms.py` (2/2 passed) + `tests/test_dummy_db.py` (6/6 passed).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -29,3 +29,4 @@
 | 22:58 | `[FIX]` | Fixed `AGY_BIN` lookup (`~/.gemini/bin/agy`) + `OSError` guard in `run_session()` and added `~/.gemini/bin` to `mahyrai-core.service` `PATH`. |
 | 23:01 | `[UI]` | Branded assistant identity as **Mahyra** in `index.html` and `AI_HARNESS_CONTEXT`. |
 | 23:10 | `[AI]` | Added subscription tier & token quota guard (`free` / `pro` / `enterprise`) tested with `agy` (`dashboard/subscription.py`, `db.py`, `app.py`, `index.html`, `unit_tests/test_subscription.py`). |
+| 23:16 | `[UI]` | Added Super-User CMS (`/admin`, `dashboard/cms.py`, `dashboard/static/admin.html`, `/api/admin/*`) for workspaces/quotas, model registry, system prompt, and global session monitor (`unit_tests/test_cms.py` 2/2). |
