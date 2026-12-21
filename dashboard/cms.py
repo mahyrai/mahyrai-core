@@ -192,7 +192,7 @@ def upsert_workspace(
     if not clean_id:
         raise ValueError("Workspace ID is required")
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    default_limits = {"free": 100_000, "bronze": 500_000, "pro": 2_000_000, "enterprise": 20_000_000}
+    default_limits = {"free": 250_000, "bronze": 2_000_000, "pro": 10_000_000, "enterprise": 50_000_000}
     if tier is not None and tier not in default_limits:
         raise ValueError(f"Invalid tier: {tier}")
 

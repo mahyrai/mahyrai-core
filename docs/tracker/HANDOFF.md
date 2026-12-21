@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 23:56 WIB*
+*Last updated: 2026-12-22 00:02 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -39,3 +39,4 @@
 | 23:49 | `[AI]` | Added `bronze` tier (`500k` tokens, `hydrogen-high`, `carbon-*`, `high` effort) in `subscription.py`, `cms.py`, `admin.html`, `index.html` (`test_subscription.py` 4/4). |
 | 23:54 | `[UI]` | Hid `CMS` button & tier-switch click on `/` for non-superadmin users (`index.html`). |
 | 23:56 | `[FIX]` | Fixed dark-mode `.aimodel-item` text color (`--ink` → `--text`) and added scrollable `max-height: 52vh` on `#aiModelList`. |
+| 00:02 | `[AI]` | Updated default tier token quotas (`Free: 250k`, `Bronze: 2M`, `Pro: 10M`, `Enterprise: 50M`). |

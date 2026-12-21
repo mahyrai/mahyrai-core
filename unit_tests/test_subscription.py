@@ -20,7 +20,7 @@ def test_default_free_tier_and_model_gating(tmp_path, monkeypatch):
     ws = _setup_tmp_db(tmp_path, monkeypatch)
     sub = subscription.get_subscription(ws)
     assert sub["tier"] == "free"
-    assert sub["tokens_limit"] == 100_000
+    assert sub["tokens_limit"] == 250_000
     assert sub["tokens_used"] == 0
 
     # Allowed on free
@@ -54,14 +54,14 @@ def test_pro_and_enterprise_upgrades(tmp_path, monkeypatch):
 
 def test_token_quota_enforcement(tmp_path, monkeypatch):
     ws = _setup_tmp_db(tmp_path, monkeypatch)
-    subscription.record_token_usage(ws, 100_000)
+    subscription.record_token_usage(ws, 250_000)
 
     ok, code, msg = subscription.check_tier_access(ws, "gemini-4-hydrogen-low", "low")
     assert ok is False and code == 429 and "quota exceeded" in msg.lower()
 
     # Upgrading to Pro lifts the quota
     sub = subscription.set_workspace_tier(ws, "pro")
-    assert sub["tokens_limit"] == 2_000_000
+    assert sub["tokens_limit"] == 10_000_000
     ok, code, _ = subscription.check_tier_access(ws, "gemini-4-hydrogen-low", "low")
     assert ok is True and code == 200
 
@@ -70,7 +70,7 @@ def test_bronze_tier_gating_and_limit(tmp_path, monkeypatch):
     ws = _setup_tmp_db(tmp_path, monkeypatch)
     sub = subscription.set_workspace_tier(ws, "bronze")
     assert sub["tier"] == "bronze"
-    assert sub["tokens_limit"] == 500_000
+    assert sub["tokens_limit"] == 2_000_000
 
     # Carbon & high effort allowed on Bronze
     ok, code, _ = subscription.check_tier_access(ws, "gemini-4-carbon-low", "high")

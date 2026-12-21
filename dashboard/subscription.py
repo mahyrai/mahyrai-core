@@ -40,25 +40,25 @@ ENTERPRISE_MODELS = PRO_MODELS | {
 TIER_POLICIES = {
     "free": {
         "label": "Free",
-        "tokens_limit": 100_000,
+        "tokens_limit": 250_000,
         "allowed_models": FREE_MODELS,
         "allowed_efforts": {None, "", "low", "medium"},
     },
     "bronze": {
         "label": "Bronze",
-        "tokens_limit": 500_000,
+        "tokens_limit": 2_000_000,
         "allowed_models": BRONZE_MODELS,
         "allowed_efforts": {None, "", "low", "medium", "high"},
     },
     "pro": {
         "label": "Pro",
-        "tokens_limit": 2_000_000,
+        "tokens_limit": 10_000_000,
         "allowed_models": PRO_MODELS,
         "allowed_efforts": {None, "", "low", "medium", "high"},
     },
     "enterprise": {
         "label": "Enterprise",
-        "tokens_limit": 20_000_000,
+        "tokens_limit": 50_000_000,
         "allowed_models": ENTERPRISE_MODELS,
         "allowed_efforts": {None, "", "low", "medium", "high"},
     },
