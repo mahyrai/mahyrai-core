@@ -828,25 +828,7 @@ document.querySelector('nav').addEventListener('click', e => {
   if (b.dataset.tab === 'scenarios') { loadScnModules(); loadScenarios(); }
   if (b.dataset.tab === 'config') { loadCaps(); loadApks(); }
   if (b.dataset.tab === 'ai') loadAiSessions();
-  if (b.dataset.tab === 'tasks') { const f = $('#tasksFrame'); if (!f.src) f.src = f.dataset.src; }
-  if (b.dataset.tab === 'journey') { const f = $('#journeyFrame'); if (!f.src) f.src = f.dataset.src; }
-  if (b.dataset.tab === 'portfolio') { const f = $('#portfolioFrame'); if (!f.src) f.src = f.dataset.src; }
-  if (b.dataset.tab === 'spl') { const f = $('#splFrame'); if (!f.src) f.src = f.dataset.src; }
 });
-$('#portoResumeBtn').onclick = () => {
-  $('#portfolioFrame').src = '/static/resume-updated.html';
-  $('#portoResumeBtn').classList.add('primary');
-  $('#portoLiveBtn').classList.remove('primary');
-};
-$('#portoLiveBtn').onclick = () => {
-  $('#portfolioFrame').src = 'about:blank';
-  $('#portoLiveBtn').classList.add('primary');
-  $('#portoResumeBtn').classList.remove('primary');
-};
-$('#portoPrintBtn').onclick = () => {
-  const f = $('#portfolioFrame');
-  try { if (f.contentWindow) f.contentWindow.print(); } catch (e) { window.open('/static/resume-updated.html', '_blank'); }
-};
 
 // ---- capabilities ----
 async function loadCaps() {
