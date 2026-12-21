@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 23:45 WIB*
+*Last updated: 2026-12-21 23:47 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -35,3 +35,4 @@
 | 23:28 | `[AI]` | Implemented `CORE-03` Workspace Access Key auth & `MAHYRAI_ADMIN_KEY` guard (`dashboard/auth.py`, `db.py` ContextVar, `app.py`, `admin.html`, `index.html`, `unit_tests/test_auth.py` 2/2). |
 | 23:40 | `[UI]` | Added smart 4s live auto-refresh in `admin.html` (skips refresh while focused in any input/select/textarea). |
 | 23:45 | `[AI]` | Added real `/login` page (`login.html`), PBKDF2-SHA256 `users` & `user_sessions` tables, `mahyrai_session` cookies, and Users & Roles CRUD in `/admin` (`unit_tests/test_auth.py` 3/3). |
+| 23:47 | `[UI]` | Added standalone Database Viewer page (`/db`, `dashboard/static/db.html`, `GET /api/admin/db`) linked from `/admin`. |

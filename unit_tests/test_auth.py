@@ -138,3 +138,10 @@ def test_real_user_password_login_and_session(tmp_path, monkeypatch):
         _make_request("/api/admin/overview", cookies={"mahyrai_session": tok2}), ok_next
     ))
     assert r_adm2.status_code == 200
+
+    # Standalone DB inspector endpoint lists tables & redacts password_hash
+    db_res = dash_app.admin_db_inspect(table="users")
+    assert db_res["selected"] == "users"
+    assert "email" in db_res["columns"]
+    pw_idx = db_res["columns"].index("password_hash")
+    assert all(str(row[pw_idx]).endswith("…") for row in db_res["rows"])

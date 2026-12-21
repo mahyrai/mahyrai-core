@@ -194,6 +194,13 @@ def admin_cms(request: Request):
     return FileResponse(STATIC / "admin.html")
 
 
+@app.get("/db")
+def db_viewer(request: Request):
+    if not auth.is_admin_authorized(request):
+        return RedirectResponse("/login?next=/db", status_code=302)
+    return FileResponse(STATIC / "db.html")
+
+
 @app.get("/axis")
 def axis_runner():
     return FileResponse(STATIC / "axis.html")
@@ -1045,6 +1052,47 @@ def admin_delete_user(user_id: int):
     if not auth.delete_user(user_id):
         raise HTTPException(404, "User not found")
     return {"ok": True}
+
+
+@app.get("/api/admin/db")
+def admin_db_inspect(table: Optional[str] = None, limit: int = 200):
+    conn = get_connection()
+    try:
+        tbls = [
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            ).fetchall()
+        ]
+        counts = {
+            t: conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+            for t in tbls
+        }
+        selected = table or ("users" if "users" in tbls else (tbls[0] if tbls else None))
+        if selected and selected not in tbls:
+            raise HTTPException(400, f"Unknown table: {selected}")
+        cols, rows = [], []
+        if selected:
+            cur = conn.execute(f'SELECT * FROM "{selected}" LIMIT ?', (max(1, min(limit, 500)),))
+            cols = [d[0] for d in cur.description]
+            for r in cur.fetchall():
+                row_out = []
+                for col_name, val in zip(cols, r):
+                    if col_name == "password_hash" and isinstance(val, str):
+                        row_out.append(val[:22] + "…")
+                    elif col_name == "token" and isinstance(val, str):
+                        row_out.append(val[:12] + "…")
+                    else:
+                        row_out.append(val)
+                rows.append(row_out)
+        return {
+            "tables": [{"name": t, "count": counts[t]} for t in tbls],
+            "selected": selected,
+            "columns": cols,
+            "rows": rows,
+        }
+    finally:
+        conn.close()
 
 
 @app.put("/api/admin/models/{model_id}")
