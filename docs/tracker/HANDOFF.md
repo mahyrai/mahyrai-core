@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 23:21 WIB*
+*Last updated: 2026-12-21 23:22 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -31,3 +31,4 @@
 | 23:10 | `[AI]` | Added subscription tier & token quota guard (`free` / `pro` / `enterprise`) tested with `agy` (`dashboard/subscription.py`, `db.py`, `app.py`, `index.html`, `unit_tests/test_subscription.py`). |
 | 23:16 | `[UI]` | Added Super-User CMS (`/admin`, `dashboard/cms.py`, `dashboard/static/admin.html`, `/api/admin/*`) for workspaces/quotas, model registry, system prompt, and global session monitor (`unit_tests/test_cms.py` 2/2). |
 | 23:21 | `[UI]` | Added inline Test Run & HTML Report card in Mahyra chat (`_collect_turn_runs()` in `ai_harness.py`, card UI in `index.html`, `test_collect_turn_runs`). |
+| 23:22 | `[UI]` | Unified `admin.html` theme/tone (`#0f7a6b` / `#10b095` teal, `Inter` + `JetBrains Mono`, synced `mahyrai_theme` light/dark toggle) with `index.html`. |
