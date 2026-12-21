@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -205,12 +206,12 @@ class AgyStreamAdapter:
 
 def _extract_root_cause_from_log(log_text: str) -> str:
     """Extract concise root-cause error line from a failed run's output.log."""
-    lines = [ln.strip() for ln in (log_text or "").splitlines() if ln.strip()]
+    lines = [re.sub(r"^\[\d{2}:\d{2}:\d{2}\]\s*", "", ln.strip()) for ln in (log_text or "").splitlines() if ln.strip()]
     for ln in lines:
         if ln.startswith("E ") or ln.startswith("E\t"):
             return ln[1:].strip()[:70]
     for ln in lines:
-        if any(k in ln for k in ("AssertionError:", "TimeoutError:", "OperationalError:", "Exception:", "Error:")):
+        if any(k in ln for k in ("AssertionError:", "TimeoutError:", "OperationalError:", "ModuleNotFoundError:", "Exception:", "Error:")):
             return ln[:70]
     for ln in lines:
         if "[TC]" in ln and "FAIL" in ln.upper():
