@@ -146,8 +146,11 @@
     box-shadow: 0 12px 32px rgba(0,0,0,.28);
   }
   body.split-mod-open #aiSideToggleChat { display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
-  body.split-mod-open #tab-ai .card-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px 8px; }
-  body.split-mod-open #tab-ai .card-head h2 { margin: 0; font-size: 14px; white-space: nowrap; }
+  body.split-mod-open #tab-ai .card-head,
+  #modRail .card-head { min-height: 46px; padding: 10px 14px; }
+  body.split-mod-open .axis-table th { height: 46px; padding: 10px 12px; }
+  body.split-mod-open #tab-ai .card-head { flex-wrap: wrap; gap: 6px 8px; }
+  body.split-mod-open #tab-ai .card-head h2 { margin: 0; white-space: nowrap; }
   body.split-mod-open #aiCost { display: none; }
   body.split-mod-open .composer { flex-wrap: wrap; position: relative; padding: 10px 12px; }
   body.split-mod-open .composer textarea { order: -1; flex: 1 1 100%; min-width: 0; height: 56px; }
@@ -568,8 +571,8 @@
 
 <div class="layout">
   <div class="card open" id="modRail">
-    <div class="card-head" style="padding:12px 10px;justify-content:space-between">
-      <h2 class="mod-open-only" style="font-size:14px;margin:0">Modules</h2>
+    <div class="card-head" style="padding:10px 12px;justify-content:space-between">
+      <h2 class="mod-open-only" style="margin:0">Modules</h2>
       <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize modules">«</button>
     </div>
     <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No modules yet.</div></div>
