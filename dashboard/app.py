@@ -29,7 +29,7 @@ from db import (  # noqa: E402
     get_connection, reset_request_workspace, resolve_workspace,
     set_request_workspace, vars_for_run,
 )
-from dashboard import ai_harness, auth, cms, subscription  # noqa: E402
+from dashboard import ai_harness, auth, cms, orchestrator, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = DASH / "runs"
 RUNS.mkdir(exist_ok=True)
@@ -995,6 +995,7 @@ def admin_overview():
         "sessions": sessions[:30],
         "system_prompt": cms.get_setting("system_prompt", ""),
         "default_system_prompt": ai_harness.AI_HARNESS_CONTEXT,
+        "role_routes": orchestrator.get_role_routes(),
     }
 
 
@@ -1114,10 +1115,19 @@ def admin_update_model(model_id: str, body: dict):
 
 @app.put("/api/admin/settings")
 def admin_update_settings(body: dict):
+    out = {}
     if "system_prompt" in body:
         saved = cms.set_setting("system_prompt", body.get("system_prompt"))
-        return {"system_prompt": saved, "effective_prompt": cms.get_system_prompt(ai_harness.AI_HARNESS_CONTEXT)}
-    return {"system_prompt": cms.get_setting("system_prompt", "")}
+        out["system_prompt"] = saved
+        out["effective_prompt"] = cms.get_system_prompt(ai_harness.AI_HARNESS_CONTEXT)
+    if "role_routes" in body and isinstance(body["role_routes"], dict):
+        out["role_routes"] = orchestrator.set_role_routes(body["role_routes"])
+    return out or {"system_prompt": cms.get_setting("system_prompt", ""), "role_routes": orchestrator.get_role_routes()}
+
+
+@app.post("/api/ai/route-preview")
+def preview_ai_route(body: dict):
+    return orchestrator.build_route_plan(body.get("prompt") or "", resolve_workspace())
 
 
 @app.post("/api/ai/sessions", status_code=201)
@@ -1126,7 +1136,15 @@ def start_ai_session(req: AIRequest):
         raise HTTPException(400, "Prompt is empty")
     _check_media(req.media)
     ws = resolve_workspace()
-    req_model = req.model if req.model in ai_harness.AI_MODELS else None
+    prompt_to_run = req.prompt
+    if req.model == "auto":
+        plan = orchestrator.build_route_plan(req.prompt, ws)
+        req_model = plan["primary_model"]
+        if plan["mode"] == "orchestrated":
+            slice_txt = "\n".join(f"  - [{s['role']}] {s['task']}" for s in plan["slices"])
+            prompt_to_run = f"{req.prompt}\n\n[Orchestrator Slice Plan:\n{slice_txt}]"
+    else:
+        req_model = req.model if req.model in ai_harness.AI_MODELS else None
     req_effort = req.effort if req.effort in ai_harness.AI_EFFORTS else None
     allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
     if not allowed:
@@ -1145,7 +1163,7 @@ def start_ai_session(req: AIRequest):
     threading.Thread(
         target=ai_harness.run_session,
         args=(
-            sid, req.prompt, sdir, None, req.media,
+            sid, prompt_to_run, sdir, None, req.media,
             req_model, req_effort,
             ROOT, MEDIA, ws, ai_live, req.run_id, RUNS,
         ),
@@ -1171,7 +1189,11 @@ def continue_ai_session(sid: str, req: AIRequest):
         raise HTTPException(409, "Session is already running")
     if ai_harness.any_running(AI_DIR, except_sid=sid):
         raise HTTPException(409, "Another AI session is currently running")
-    req_model = req.model if req.model in ai_harness.AI_MODELS else None
+    if req.model == "auto":
+        plan = orchestrator.build_route_plan(req.prompt, ws)
+        req_model = plan["primary_model"]
+    else:
+        req_model = req.model if req.model in ai_harness.AI_MODELS else None
     req_effort = req.effort if req.effort in ai_harness.AI_EFFORTS else None
     allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
     if not allowed:

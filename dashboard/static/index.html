@@ -1523,20 +1523,21 @@ $('#aiTierBadge').onclick = async () => {
 };
 
 function isModelAllowed(o) {
-  if (!o.v) return true;
+  if (!o.v || o.v === 'auto') return true;
   if (!aiSub.allowed_models || !aiSub.allowed_models.length) return o.req === 'free';
   return aiSub.allowed_models.includes(o.v);
 }
 
 function getActiveModelOpts() {
+  const autoOpt = { v: 'auto', t: 'Auto (Smart Router)', d: '⚡ Picks optimal tier-allowed model by task', req: 'free' };
   const cmsList = Array.isArray(aiSub.models) && aiSub.models.length ? aiSub.models : null;
-  if (!cmsList) return AI_MODEL_OPTS;
-  const opts = cmsList.map(m => ({
+  if (!cmsList) return [autoOpt, ...AI_MODEL_OPTS];
+  const opts = [autoOpt, ...cmsList.map(m => ({
     v: m.id,
     t: m.label,
     d: `${m.description || m.id} (${String(m.required_tier || 'free').toUpperCase()}+)`,
     req: m.required_tier || 'free',
-  }));
+  }))];
   opts.push({ v: '', t: 'Default', d: 'Default Mahyra CLI model (Free+)', req: 'free' });
   return opts;
 }

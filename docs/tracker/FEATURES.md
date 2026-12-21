@@ -1,6 +1,6 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-21 23:49 WIB*
+*Last updated: 2026-12-22 00:18 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
@@ -26,6 +26,7 @@
 |---|---|---|---|---|
 | `AI-01` | AI Harness Core & Sessions | `dashboard/ai_harness.py`, `dashboard/ai/` | Done | Slim on-demand `AI_HARNESS_CONTEXT`, deterministic `generate_title`, `total_tokens` tracking; unit-tested (`6/6` in `unit_tests/test_ai_harness.py`). |
 | `AI-03` | Zero-Token Session Handoff & Token Meter | `dashboard/ai_harness.py`, `dashboard/app.py`, `index.html` | Done | `build_session_handoff()` + `POST /api/ai/sessions/{sid}/handoff` + `↻ Handoff` UI button + sidebar/header `total_tokens` meter. |
+| `AI-04` | Tier-Aware Orchestrator & Model Router | `dashboard/orchestrator.py`, `app.py`, `index.html`, `admin.html` | Done | `classify_and_slice()` (fast path vs. orchestrated slices), role→LLM routing clamped by tier, `Auto (Smart Router)` UI option, and CMS `Model Router Rules` (`unit_tests/test_orchestrator.py` `3/3`). |
 | `AI-02` | Root-Cause Extraction & Session Titles | `dashboard/ai_harness.py`, `dashboard/static/index.html` | Done | Extracts failed-run root cause (stripping `[HH:MM:SS]` & `E ` prefixes) for Troubleshoot header, context chip, and AI tab titles (`7852901`, `fd14fd0`, `7484633`). |
 
 ## 4. Test Automation & CLI
