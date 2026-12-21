@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mahyrAI — Sign In</title>
+<link rel="icon" type="image/png" href="/static/favicon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f3f3f0; --border: #e6e6e2;
+    --text: #131316; --muted: #646468; --faint: #98989c;
+    --brand: #0f7a6b; --accent-soft: #ebf7f5; --bad: #e02444; --bad-soft: rgba(224,36,68,.10);
+    --sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115; --surface: #171a21; --surface-2: #1f242e; --border: #2a303d;
+    --text: #eef1f6; --muted: #98a2b3; --faint: #667085;
+    --brand: #10b095; --accent-soft: rgba(16, 176, 149, 0.14); --bad: #ff6b81; --bad-soft: rgba(224, 36, 68, 0.16);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+    padding: 20px; font-family: var(--sans); background: var(--bg); color: var(--text); }
+  .box { width: 100%; max-width: 390px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 26px 24px; box-shadow: 0 12px 32px rgba(0,0,0,.06); }
+  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .logo { height: 30px; width: auto; }
+  h1 { margin: 0; font-size: 18px; font-weight: 750; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 10px; margin-bottom: 16px; }
+  .tabs button { flex: 1; border: none; background: none; color: var(--muted); font: inherit; font-size: 12.5px;
+    font-weight: 600; padding: 7px; border-radius: 8px; cursor: pointer; }
+  .tabs button.active { background: var(--surface); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 10px 0 5px; }
+  input { width: 100%; height: 38px; padding: 0 12px; font: inherit; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 9px; }
+  input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn { width: 100%; height: 40px; margin-top: 16px; border: none; border-radius: 9px;
+    background: var(--brand); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .btn:hover { filter: brightness(1.08); }
+  .err { display: none; margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px;
+    background: var(--bad-soft); color: var(--bad); }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="head">
+    <img class="logo" id="logoImg" src="/static/logo-mark.png" alt="mahyrAI">
+    <div>
+      <h1>Sign in to Mahyra</h1>
+      <div class="sub">QA Harness &amp; Super-User CMS</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" id="tabPw" class="active">Email &amp; Password</button>
+    <button type="button" id="tabKey">Workspace Key</button>
+  </div>
+
+  <form id="loginForm">
+    <div id="pwFields">
+      <label for="email">Email / Username</label>
+      <input id="email" type="text" autocomplete="username" placeholder="admin@mahyrai.local" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+    </div>
+    <div id="keyFields" style="display:none">
+      <label for="accessKey">Workspace Access Key</label>
+      <input id="accessKey" type="text" class="mono" placeholder="mhr_...">
+    </div>
+    <button class="btn" type="submit">Sign In</button>
+    <div class="err" id="errBox"></div>
+  </form>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const dark = (localStorage.getItem('mahyrai_theme') || 'light') === 'dark';
+document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+if (dark) $('#logoImg').src = '/static/mahyrAI-icon-mono-white.png';
+
+let mode = 'pw';
+$('#tabPw').onclick = () => {
+  mode = 'pw';
+  $('#tabPw').classList.add('active'); $('#tabKey').classList.remove('active');
+  $('#pwFields').style.display = 'block'; $('#keyFields').style.display = 'none';
+  $('#email').required = true; $('#password').required = true; $('#accessKey').required = false;
+};
+$('#tabKey').onclick = () => {
+  mode = 'key';
+  $('#tabKey').classList.add('active'); $('#tabPw').classList.remove('active');
+  $('#pwFields').style.display = 'none'; $('#keyFields').style.display = 'block';
+  $('#email').required = false; $('#password').required = false; $('#accessKey').required = true;
+};
+
+const nextUrl = new URLSearchParams(location.search).get('next') || '/';
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const err = $('#errBox'); err.style.display = 'none';
+  const body = mode === 'pw'
+    ? { email: $('#email').value.trim(), password: $('#password').value }
+    : { access_key: $('#accessKey').value.trim() };
+  const r = await fetch('/api/auth/login', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    err.textContent = d.detail || 'Invalid credentials';
+    err.style.display = 'block';
+    return;
+  }
+  location.href = (d.role === 'superadmin' && nextUrl === '/admin') ? '/admin' : nextUrl;
+};
+</script>
+</body>
+</html>

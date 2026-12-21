@@ -528,6 +528,7 @@
     </div>
     <span class="copyright">© 2026 mahyrAI</span>
     <a href="/admin" class="btn ghost" style="height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:10px" title="Super-User CMS">CMS</a>
+    <button type="button" class="btn ghost" id="logoutBtn" style="display:none;height:28px;padding:0 10px;font-size:11.5px;margin-left:6px" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
   </div>
 </header>
@@ -1480,16 +1481,12 @@ let aiSub = { tier: 'free', label: 'Free', tokens_used: 0, tokens_limit: 100000,
 
 async function loadSubscription() {
   try {
+    const me = await (await fetch('/api/auth/me')).json().catch(() => ({}));
+    const lb = $('#logoutBtn');
+    if (lb) lb.style.display = me.authenticated ? 'inline-flex' : 'none';
     const r = await fetch('/api/subscription');
     if (r.status === 401) {
-      const key = prompt('Workspace Access Key required (get it from /admin):');
-      if (!key) return;
-      const lr = await fetch('/api/auth/login', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ access_key: key }),
-      });
-      if (!lr.ok) return toast('Invalid workspace access key');
-      location.reload();
+      location.href = '/login?next=/';
       return;
     }
     if (!r.ok) return;
@@ -2347,6 +2344,10 @@ document.getElementById('scnStatusFilter').onchange = () =>
   loadScenarios(document.getElementById('scnModuleFilter').value, document.getElementById('scnStatusFilter').value);
 
 document.body.classList.add('tab-ai-active');
+$('#logoutBtn').onclick = async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  location.href = '/login?next=/';
+};
 loadSubscription();
 loadAiSessions();
 loadAxisTests();

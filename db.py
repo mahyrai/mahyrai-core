@@ -115,6 +115,23 @@ CREATE TABLE IF NOT EXISTS cms_settings (
     value      TEXT NOT NULL,
     updated_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    email         TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'user',
+    workspace_id  TEXT NOT NULL DEFAULT 'default',
+    created_at    TEXT
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+    token        TEXT PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    workspace_id TEXT NOT NULL,
+    role         TEXT NOT NULL,
+    expires_at   REAL NOT NULL
+);
 """
 
 
