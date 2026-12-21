@@ -145,6 +145,8 @@
     overflow: hidden; text-overflow: ellipsis; }
 
   .list { flex: 1; min-height: 0; overflow: auto; }
+  .list:has(> .empty) { display: flex; align-items: center; justify-content: center; }
+  .list .empty { text-align: center; color: var(--faint); font-size: 12.5px; padding: 24px 14px; }
   .item { display: flex; align-items: center; gap: 10px; padding: 10px 16px;
     font-family: inherit; font-size: 13px;
     color: var(--text); border-bottom: 1px solid var(--border); cursor: default; }
