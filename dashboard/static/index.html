@@ -1913,7 +1913,15 @@ function setAiRunCtx(runId) {
       const cause = (lines.find(l => /^E\s+/.test(l)) || '').replace(/^E\s+/, '')
         || lines.find(l => /(AssertionError|TimeoutError|OperationalError|Exception|Error):/i.test(l))
         || lines.find(l => /\[TC\].*Result:\s*FAIL/i.test(l)) || '';
-      if (cause && aiRunCtx === runId) $('#aiRunCtxId').textContent = `${runId} — ${cause.slice(0, 90)}`;
+      if (cause && aiRunCtx === runId) {
+        $('#aiRunCtxId').textContent = `${runId} — ${cause.slice(0, 90)}`;
+        const chatTitle = $('#aiChatTitle');
+        if (chatTitle && !chatTitle.textContent.trim()) chatTitle.textContent = cause.slice(0, 70);
+        const inp = $('#aiPrompt');
+        if (inp && inp.value.startsWith('Tolong troubleshoot kegagalan pada run ')) {
+          inp.value = `Tolong troubleshoot root cause: ${cause.slice(0, 110)} (run ${runId})`;
+        }
+      }
     }).catch(() => {});
   } else {
     chip.style.display = 'none';

@@ -203,8 +203,39 @@ class AgyStreamAdapter:
         return out, turn_done, result_ev
 
 
+def _extract_root_cause_from_log(log_text: str) -> str:
+    """Extract concise root-cause error line from a failed run's output.log."""
+    lines = [ln.strip() for ln in (log_text or "").splitlines() if ln.strip()]
+    for ln in lines:
+        if ln.startswith("E ") or ln.startswith("E\t"):
+            return ln[1:].strip()[:70]
+    for ln in lines:
+        if any(k in ln for k in ("AssertionError:", "TimeoutError:", "OperationalError:", "Exception:", "Error:")):
+            return ln[:70]
+    for ln in lines:
+        if "[TC]" in ln and "FAIL" in ln.upper():
+            return ln[:70]
+    return ""
+
+
 def generate_title(sdir: Path, prompt: str, root_dir: Path) -> None:
     """Buat judul singkat sesi (hemat token: potong dari prompt kecuali MAHYRAI_AI_TITLE=1)."""
+    meta0 = load_meta(sdir) or {}
+    run_id = meta0.get("run_id")
+    if not run_id:
+        m = re.search(r"\b(\d{8}-\d{6}-[0-9a-f]+)\b", prompt or "")
+        if m:
+            run_id = m.group(1)
+    if run_id:
+        log_file = root_dir / "dashboard" / "runs" / Path(run_id).name / "output.log"
+        if log_file.is_file():
+            cause = _extract_root_cause_from_log(log_file.read_text(errors="replace"))
+            if cause:
+                if not meta0.get("title"):
+                    meta0["title"] = cause
+                    (sdir / "meta.json").write_text(json.dumps(meta0, indent=2))
+                return
+
     if os.getenv("MAHYRAI_AI_TITLE", "0") != "1":
         raw = " ".join((prompt or "").split())
         title = raw[:55].rstrip(" .") + ("…" if len(raw) > 55 else "")
