@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-22 00:50 WIB*
+*Last updated: 2026-12-22 01:52 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -38,6 +38,7 @@
 | 23:47 | `[UI]` | Added standalone Database Viewer page (`/db`, `dashboard/static/db.html`, `GET /api/admin/db`) linked from `/admin`. |
 | 23:49 | `[AI]` | Added `bronze` tier (`500k` tokens, `hydrogen-high`, `carbon-*`, `high` effort) in `subscription.py`, `cms.py`, `admin.html`, `index.html` (`test_subscription.py` 4/4). |
 | 23:54 | `[UI]` | Hid `CMS` button & tier-switch click on `/` for non-superadmin users (`index.html`). |
+| 2026-12-22 01:52 | `[FEAT]` | Added Tier-aware Orchestrator & Smart Model Router (`Auto`), Finder-style 3-column `APPLICATION` | `SCENARIO` | `CHAT` split UI, `48px` collapsible rails, `docs/NAMING_CONVENTION.md`, `.gemini/skills/mahyra-qa-conventions/SKILL.md`, and Playwright evidence/MP4/log fixes (`tests/test_donor_rscm_admin_login.py` 6/6). |
 | 23:56 | `[FIX]` | Fixed dark-mode `.aimodel-item` text color (`--ink` → `--text`) and added scrollable `max-height: 52vh` on `#aiModelList`. |
 | 00:02 | `[AI]` | Updated default tier token quotas (`Free: 250k`, `Bronze: 2M`, `Pro: 10M`, `Enterprise: 50M`). |
 | 00:18 | `[AI]` | Added Tier-Aware Orchestrator & Model Router (`dashboard/orchestrator.py`, `Auto (Smart Router)` in `index.html`, `Model Router Rules` in `/admin`, `unit_tests/test_orchestrator.py` 3/3). |
