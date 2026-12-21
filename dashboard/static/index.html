@@ -1468,7 +1468,7 @@ let aiLastTool = null;  // bubble tool terakhir — tool_result berikutnya menem
 const AI_MODEL_OPTS = [
   { v: 'gemini-4-hydrogen-low', t: 'Gemini 4 Hydrogen (Low)', d: '⚡ Light, fast, token-saving (Free+)', req: 'free' },
   { v: 'gemini-4-hydrogen-medium', t: 'Gemini 4 Hydrogen (Medium)', d: '⚖️ Balanced for coding & debugging (Free+)', req: 'free' },
-  { v: 'gemini-4-carbon-low', t: 'Gemini 4 Carbon (Low)', d: '⚡ Fast & light (Pro+)', req: 'pro' },
+  { v: 'gemini-4-carbon-low', t: 'Gemini 4 Carbon (Low)', d: '⚡ Fast & light (Bronze+)', req: 'bronze' },
   { v: 'gemini-4-neon-low', t: 'Gemini 4 Neon (Low)', d: '🧠 Deeper reasoning (Pro+)', req: 'pro' },
   { v: '', t: 'Default', d: 'Default Mahyra CLI model (Free+)', req: 'free' },
   { v: 'claude-sonnet-5-5-low', t: 'Claude Sonnet 5.5 (Low)', d: 'Fast Sonnet model (Pro+)', req: 'pro' },
@@ -1499,7 +1499,7 @@ async function loadSubscription() {
 }
 
 $('#aiTierBadge').onclick = async () => {
-  const order = ['free', 'pro', 'enterprise'];
+  const order = ['free', 'bronze', 'pro', 'enterprise'];
   const next = order[(order.indexOf(aiSub.tier) + 1) % order.length];
   const r = await fetch('/api/subscription', {
     method: 'PUT',

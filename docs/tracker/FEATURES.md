@@ -1,6 +1,6 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-21 23:47 WIB*
+*Last updated: 2026-12-21 23:49 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
@@ -8,7 +8,7 @@
 | `CORE-01` | SQLite Test Case & Run DB | `db.py`, `data/testcases.db` | Done | `workspaces`, `test_cases`, `test_data`, `test_steps`, `test_vars`, `test_case_runs` scoped by `workspace_id` (`resolve_workspace()`). |
 | `CORE-02` | Config & Global Variables | `config/capabilities.json`, `config/global_variables.json` | Done | Appium/device capabilities and shared runtime variables. |
 | `CORE-03` | Real User Login & Workspace Auth | `db.py`, `dashboard/auth.py`, `app.py`, `login.html`, `admin.html` | Done | `/login` (Email/Password PBKDF2-SHA256 + Workspace Key), `mahyrai_session` HttpOnly cookies, role-based `/admin` (`superadmin`), Users & Roles CMS (`unit_tests/test_auth.py` `3/3`). |
-| `CORE-04` | Subscription Tiers & Token Quota | `db.py`, `dashboard/subscription.py`, `app.py`, `index.html` | Done | `free` / `pro` / `enterprise` tier gating (models, effort, token quota) enforced server-side & shown in UI (`#aiTierBadge`); unit-tested (`3/3`). |
+| `CORE-04` | Subscription Tiers & Token Quota | `db.py`, `dashboard/subscription.py`, `app.py`, `index.html` | Done | `free` / `bronze` / `pro` / `enterprise` tier gating (models, effort, token quota) enforced server-side & shown in UI (`#aiTierBadge`); unit-tested (`4/4`). |
 | `UI-06` | Super-User CMS Master Dashboard | `dashboard/static/admin.html`, `dashboard/cms.py`, `app.py` | Done | `/admin` CMS controlling workspaces/quotas, users/roles, model registry, Mahyra system prompt, and global AI sessions (`unit_tests/test_cms.py` `2/2`). |
 | `UI-07` | Standalone Database Viewer | `dashboard/static/db.html`, `app.py` | Done | `/db` (`GET /api/admin/db`) standalone SQLite table & row inspector with 4s live refresh & secret redaction. |
 

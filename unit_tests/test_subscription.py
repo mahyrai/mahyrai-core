@@ -64,3 +64,18 @@ def test_token_quota_enforcement(tmp_path, monkeypatch):
     assert sub["tokens_limit"] == 2_000_000
     ok, code, _ = subscription.check_tier_access(ws, "gemini-4-hydrogen-low", "low")
     assert ok is True and code == 200
+
+
+def test_bronze_tier_gating_and_limit(tmp_path, monkeypatch):
+    ws = _setup_tmp_db(tmp_path, monkeypatch)
+    sub = subscription.set_workspace_tier(ws, "bronze")
+    assert sub["tier"] == "bronze"
+    assert sub["tokens_limit"] == 500_000
+
+    # Carbon & high effort allowed on Bronze
+    ok, code, _ = subscription.check_tier_access(ws, "gemini-4-carbon-low", "high")
+    assert ok is True and code == 200
+
+    # Sonnet still requires Pro
+    ok, code, msg = subscription.check_tier_access(ws, "claude-sonnet-5-5-low", "low")
+    assert ok is False and code == 403 and "Pro tier" in msg

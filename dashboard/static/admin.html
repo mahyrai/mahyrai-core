@@ -100,6 +100,7 @@
         <input id="newWsName" placeholder="Display Name" style="width:180px">
         <select id="newWsTier">
           <option value="free">Free (100k)</option>
+          <option value="bronze">Bronze (500k)</option>
           <option value="pro">Pro (2M)</option>
           <option value="enterprise">Enterprise (20M)</option>
         </select>
@@ -217,6 +218,7 @@ async function loadOverview() {
       <td>
         <select class="ws-tier">
           <option value="free" ${w.tier === 'free' ? 'selected' : ''}>free</option>
+          <option value="bronze" ${w.tier === 'bronze' ? 'selected' : ''}>bronze</option>
           <option value="pro" ${w.tier === 'pro' ? 'selected' : ''}>pro</option>
           <option value="enterprise" ${w.tier === 'enterprise' ? 'selected' : ''}>enterprise</option>
         </select>
@@ -283,6 +285,7 @@ async function loadOverview() {
       <td>
         <select class="m-tier">
           <option value="free" ${m.required_tier === 'free' ? 'selected' : ''}>free</option>
+          <option value="bronze" ${m.required_tier === 'bronze' ? 'selected' : ''}>bronze</option>
           <option value="pro" ${m.required_tier === 'pro' ? 'selected' : ''}>pro</option>
           <option value="enterprise" ${m.required_tier === 'enterprise' ? 'selected' : ''}>enterprise</option>
         </select>

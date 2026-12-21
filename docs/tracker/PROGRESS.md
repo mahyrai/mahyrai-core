@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-21 23:47 WIB*
+*Last updated: 2026-12-21 23:49 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -39,3 +39,4 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 23:40 | `[UI]` | `feat/workspace-auth` | Added smart 4s live auto-refresh in `dashboard/static/admin.html` (pauses when editing inputs/prompt). |
 | 23:45 | `[AI]` | `feat/real-login` | Added real Email/Password login (`/login`, `dashboard/static/login.html`, `users` & `user_sessions` tables in `db.py`, PBKDF2-SHA256 + `mahyrai_session` HttpOnly cookies in `dashboard/auth.py`, Users & Roles CMS in `admin.html`, and `test_real_user_password_login_and_session` in `unit_tests/test_auth.py`). |
 | 23:47 | `[UI]` | `feat/real-login` | Added standalone Database Viewer page (`/db`, `dashboard/static/db.html`, `GET /api/admin/db`) linked from `/admin` with 4s live refresh & secret redaction. |
+| 23:49 | `[AI]` | `feat/real-login` | Added `bronze` subscription tier (`500k` tokens, `hydrogen-high` + `carbon-*` + `high` effort) across `subscription.py`, `cms.py`, `admin.html`, `index.html`, and `test_bronze_tier_gating_and_limit`. |

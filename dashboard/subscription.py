@@ -7,8 +7,8 @@ from typing import Optional
 import db as tc_db
 from dashboard import cms
 
-TIER_ORDER = ("free", "pro", "enterprise")
-TIER_RANK = {"free": 0, "pro": 1, "enterprise": 2}
+TIER_ORDER = ("free", "bronze", "pro", "enterprise")
+TIER_RANK = {"free": 0, "bronze": 1, "pro": 2, "enterprise": 3}
 
 FREE_MODELS = {
     None,
@@ -17,10 +17,13 @@ FREE_MODELS = {
     "gemini-4-hydrogen-medium",
 }
 
-PRO_MODELS = FREE_MODELS | {
+BRONZE_MODELS = FREE_MODELS | {
     "gemini-4-hydrogen-high",
     "gemini-4-carbon-low",
     "gemini-4-carbon-medium",
+}
+
+PRO_MODELS = BRONZE_MODELS | {
     "gemini-4-neon-low",
     "gemini-4-neon-medium",
     "claude-sonnet-5-5-low",
@@ -41,6 +44,12 @@ TIER_POLICIES = {
         "allowed_models": FREE_MODELS,
         "allowed_efforts": {None, "", "low", "medium"},
     },
+    "bronze": {
+        "label": "Bronze",
+        "tokens_limit": 500_000,
+        "allowed_models": BRONZE_MODELS,
+        "allowed_efforts": {None, "", "low", "medium", "high"},
+    },
     "pro": {
         "label": "Pro",
         "tokens_limit": 2_000_000,
@@ -60,6 +69,8 @@ def required_tier_for_model(model: Optional[str]) -> str:
     """Return minimum tier required for a given model ID."""
     if model in FREE_MODELS:
         return "free"
+    if model in BRONZE_MODELS:
+        return "bronze"
     if model in PRO_MODELS:
         return "pro"
     return "enterprise"
