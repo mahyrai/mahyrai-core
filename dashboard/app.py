@@ -918,6 +918,17 @@ def stop_ai_session(sid: str, graceful: bool = False):
     return {"ok": True, "stopped": stopped}
 
 
+@app.post("/api/ai/sessions/{sid}/handoff")
+def handoff_ai_session(sid: str):
+    sdir = AI_DIR / sid
+    if not sdir.exists():
+        raise HTTPException(404, "Sesi tidak ditemukan")
+    meta = _load_meta(sdir) or {}
+    if meta.get("workspace_id", "default") != resolve_workspace():
+        raise HTTPException(404, "Sesi tidak ditemukan")
+    return {"id": sid, "handoff": ai_harness.build_session_handoff(sdir)}
+
+
 @app.delete("/api/ai/sessions/{sid}")
 def delete_ai_session(sid: str):
     sdir = AI_DIR / sid

@@ -1,6 +1,6 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-21 22:39 WIB*
+*Last updated: 2026-12-21 22:47 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
@@ -21,7 +21,8 @@
 ## 3. AI Harness & Troubleshooting
 | ID | Feature | Location | Status | Notes |
 |---|---|---|---|---|
-| `AI-01` | AI Harness Core & Sessions | `dashboard/ai_harness.py`, `dashboard/ai/` | Done | AI troubleshooting sessions and media storage; unit-tested (`5/5` in `unit_tests/test_ai_harness.py`). |
+| `AI-01` | AI Harness Core & Sessions | `dashboard/ai_harness.py`, `dashboard/ai/` | Done | Slim on-demand `AI_HARNESS_CONTEXT`, deterministic `generate_title`, `total_tokens` tracking; unit-tested (`6/6` in `unit_tests/test_ai_harness.py`). |
+| `AI-03` | Zero-Token Session Handoff | `dashboard/ai_harness.py`, `dashboard/app.py`, `index.html` | Done | `build_session_handoff()` + `POST /api/ai/sessions/{sid}/handoff` + `↻ Handoff` UI button to continue in a fresh session without bloated history. |
 | `AI-02` | Root-Cause Extraction & Session Titles | `dashboard/ai_harness.py`, `dashboard/static/index.html` | Done | Extracts failed-run root cause (stripping `[HH:MM:SS]` & `E ` prefixes) for Troubleshoot header, context chip, and AI tab titles (`7852901`, `fd14fd0`, `7484633`). |
 
 ## 4. Test Automation & CLI

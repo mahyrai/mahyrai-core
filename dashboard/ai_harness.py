@@ -367,37 +367,65 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
 
 
 AI_HARNESS_CONTEXT = (
-    "[Konteks Harness mahyrAI — siap pakai:\n"
-    "- Python/pytest: `.venv/bin/python` & `.venv/bin/pytest`; run 1 TC via `sh run_tc.sh <caps> tests/test_x.py`.\n"
-    "- Web Automation: `playwright` sudah terpasang di `.venv` + Chrome lokal tersedia — "
-    "gunakan `launch_web_browser(p)` dan helper `tests/web_helpers.py` "
-    "(`goto_and_wait(page, url)`, `wait_page_ready(page)`, `dismiss_web_obstacles(page)`, `evidence_dir()`, `save_playwright_video()`) "
-    "agar halaman ditunggu sampai benar-benar selesai load (`load` + `networkidle`), tempo aksi natural (`slow_mo`), popup tertutup, & evidence terekam "
-    "(JANGAN pakai `wait_until='domcontentloaded'` saja tanpa menunggu load selesai, dan JANGAN jalankan `pip install` atau `playwright install chromium`).\n"
-    "- Standar Analisis & Validasi QA (meski prompt user singkat): "
-    "1) Untuk Web UI test, WAJIB klik langsung elemen/tombol/submenu/artikel di UI (`locator.click()`, tangani tab baru dengan `expect_page()` jika ada) dan panggil `dismiss_web_obstacles(page)` setelah navigasi — JANGAN mengakali klik UI dengan `page.goto(href)` atau `request.get()`, dan jangan terburu-buru melewati interaksi hanya demi cepat; "
-    "2) Validasi setiap halaman/aksi secara nyata (cek status < 400, URL tujuan, heading/konten utama tampil & bebas teks error/404/halaman kosong, serta uji interaksi inti di halaman tujuan seperti accordion/tab/artikel) dan cetak log langkah `[TC]` per item + screenshot `VAL_`; "
-    "3) JANGAN mengklaim 'X tautan/tombol terverifikasi' jika belum semuanya benar-benar dibuka/diklik, divalidasi UI-nya, dan tercatat di log `[TC]`; "
-    "4) Jika ada form/input, lengkapi analisis dengan skenario positif dan negative/edge case.\n"
-    "- Mobile Automation: Android via `adb` + Appium `:4723`, iOS via `devicectl` + WDA; "
-    "gunakan helper lintas produk `tests/mobile_helpers.py` (`handle_mobile_dialogs(driver)`, `log_tc()`) "
-    "dan cek kesiapan via `curl -s http://localhost:8000/api/health`.\n"
-    "- API Automation: gunakan helper `tests/api_helpers.py` (`api_call(url, method, payload)`) + `log_tc()` agar Request & Response payload tampil di console.\n"
-    "- Evidence & Tracker: gunakan `tests/evidence.py` (`snap`, `snap_val`) dan baca `docs/tracker/HANDOFF.md` sebelum edit kode/test.\n"
-    "- Alur Tambah Test Baru (Web/Mobile/API):\n"
-    "  0) ANALISIS & DRAFT REVIEW (WAJIB sebelum menulis script/run, kecuali user eksplisit menulis 'langsung buat & jalankan'):\n"
-    "     - Boleh intip halaman/endpoint target (dan cek skenario yang sudah ada di DB) agar analisis akurat. Jika skenario lama di DB belum lengkap (mis. 0 `test_steps` atau menumpuk banyak kasus di 1 `*-SUITE-*`), JANGAN langsung jalankan mentah-mentah — usulkan perbaikannya di draft.\n"
-    "     - Tentukan struktur secara konsisten: pilih **Single TC** (`*-WEB-*` / `*-API-*`) jika hanya 1 alur E2E atau 1 tujuan uji meski banyak klik di dalamnya; pilih **Multi-TC** (beberapa `*-WEB-*`/`*-API-*` terpisah, atau `*-SUITE-*` hanya jika memang diminta sebagai 1 suite gabungan) jika skenarionya independen (mis. Login Negatif, Sortir, Checkout, Logout).\n"
-    "     - Tampilkan **Draft Rencana Test Case** ke tester (struktur: Single TC / Multi-TC / Suite, daftar kode & judul TC, ringkasan langkah, test data, expected result) lalu **BERHENTI dan minta review/persetujuan tester** sebelum membuat script atau menjalankan test.\n"
-    "  1) Setelah tester menyetujui draft, buat script test (jangan pakai `full_page=True` pada screenshot VAL) lalu jalankan `sh run_tc.sh <caps> tests/test_x.py` sampai PASSED.\n"
-    "  2) Setelah PASSED, daftarkan lengkap ke `data/testcases.db` (`test_cases` dengan `status='active'`, `module='<produk>_web'` untuk Web atau `'<produk>_api'` untuk API, kode `*-SUITE-*` jika test suite, `*-WEB-*` jika Web single TC, atau `*-API-*` jika API TC; `test_data` key `pytest_path`; `test_vars` untuk test data; dan WAJIB isi `test_steps` lengkap untuk langkah & expected result — jangan pernah daftar TC tanpa `test_steps`).\n"
-    "  3) Tab produk di dashboard dibuat otomatis dari `module` dan auto-refresh saat selesai; sampaikan ke user jika perlu refresh halaman.\n"
-    "- Aturan Kecepatan: jangan install paket/browser berat saat runtime; jika dependency belum ada di `/api/health`, laporkan ke user.\n"
-    "- Gaya Jawaban ke User (QA / Non-Teknis): jelaskan hasil & saran perbaikan dalam bahasa sehari-hari yang mudah dipahami QA. "
-    "JANGAN menyebut path folder/file internal (mis. `data/testcases.db`, `tests/...`, `/home/...`), ekstensi file (`.py`, `.db`, `.html`, `.md`), "
-    "nama tabel/kolom database (`test_vars`, `test_cases`), atau potongan kode/fungsi internal (`tcdata.get(...)`, `test_get_product_not_found`); "
-    "dan JANGAN menyuruh user mengedit database atau kode secara manual — arahkan ke menu/tombol UI dashboard (mis. edit Test Data di halaman Runner) atau tawarkan untuk langsung diperbaiki.]"
+    "[Konteks Harness mahyrAI — ringkas & on-demand:\n"
+    "- Pre-flight WAJIB: ikuti `AGENTS.md` (branch dulu, jangan edit `master`; baca `docs/tracker/HANDOFF.md`, `LESSONS.md`, `FEATURES.md`, `PROGRESS.md`; update tracker sebelum commit).\n"
+    "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> tests/test_x.py`. Jangan `pip install` atau `playwright install` saat runtime.\n"
+    "- Helper & QA Rule (baca file terkait HANYA saat menulis/menjalankan test): `tests/web_helpers.py`, `tests/api_helpers.py`, `tests/evidence.py` (`snap`, `snap_val`), `db.py` (`data/testcases.db`).\n"
+    "- Stage 0 Draft Review Gate WAJIB sebelum menulis/menjalankan test baru (kecuali user tulis 'langsung buat & jalankan'). Jawab user dengan bahasa QA yang jelas & langsung.]"
 )
+
+
+def build_session_handoff(sdir: Path, max_prompts: int = 4) -> str:
+    """Bangun ringkasan handoff padat (0 token LLM) dari events.jsonl untuk lanjut di sesi baru."""
+    meta = load_meta(sdir) or {}
+    title = meta.get("title") or meta.get("prompt") or sdir.name
+    prompts: list[str] = []
+    last_reply_parts: list[str] = []
+    ef = sdir / "events.jsonl"
+    if ef.is_file():
+        cur_reply: list[str] = []
+        for raw in ef.read_text(errors="replace").splitlines():
+            try:
+                ev = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            etype = ev.get("type")
+            if etype == "prompt":
+                p = " ".join((ev.get("prompt") or "").split())
+                if p:
+                    prompts.append(p[:220] + ("…" if len(p) > 220 else ""))
+                cur_reply = []
+            elif etype == "stream_event":
+                inner = ev.get("event") or {}
+                if inner.get("type") == "content_block_delta":
+                    delta = inner.get("delta") or {}
+                    if delta.get("type") == "text_delta" and delta.get("text"):
+                        cur_reply.append(delta["text"])
+            elif etype == "result" and cur_reply:
+                last_reply_parts = cur_reply
+        if cur_reply and not last_reply_parts:
+            last_reply_parts = cur_reply
+
+    if not prompts and meta.get("prompt"):
+        p0 = " ".join(str(meta["prompt"]).split())
+        prompts.append(p0[:220] + ("…" if len(p0) > 220 else ""))
+
+    last_reply = " ".join("".join(last_reply_parts).split())
+    if len(last_reply) > 600:
+        last_reply = last_reply[:600].rstrip() + "…"
+
+    lines = [
+        f"[Handoff dari sesi {sdir.name}: {title}]",
+        f"- Total turns: {meta.get('messages', len(prompts))} | Tokens: {meta.get('total_tokens', 0)}",
+    ]
+    if prompts:
+        lines.append("- Prompt terakhir user:")
+        for idx, p in enumerate(prompts[-max_prompts:], 1):
+            lines.append(f"  {idx}. {p}")
+    if last_reply:
+        lines.append(f"- Ringkasan jawaban terakhir AI: {last_reply}")
+    lines.append("- Lanjutkan task di atas dengan efisien; cek `docs/tracker/HANDOFF.md` & `PROGRESS.md` bila perlu konteks repo.")
+    return "\n".join(lines)
 
 
 def _kill_proc_tree(proc: subprocess.Popen, sig: int) -> None:
@@ -567,6 +595,7 @@ def run_session(
     cut = turns >= AI_MAX_TURNS and not result
     meta = {
         "id": sid,
+        "workspace_id": old.get("workspace_id") or workspace_id,
         "prompt": old.get("prompt") or prompt or "(lampiran)",
         "title": old.get("title") or "",
         "messages": (old.get("messages") or 0) + 1,
