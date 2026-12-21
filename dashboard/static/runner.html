@@ -415,7 +415,7 @@
       <div class="c-head">
         <button class="tab-btn active" id="tabConsole">Console</button>
         <button class="tab-btn" id="tabHistory">History</button>
-        <button type="button" class="btn-ai" id="consoleAiBtn" style="display:none;margin-left:auto">🧪 Troubleshoot with AI</button>
+        <button type="button" class="btn-ai" id="consoleAiBtn" style="display:none;margin-left:auto"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L14 8V3"/></svg> Troubleshoot with AI</button>
         <span class="c-status" id="consoleStatus" style="margin-left:auto">—</span>
       </div>
       <div class="console-body">
@@ -443,14 +443,14 @@
         </div>
         <aside class="ai-side" id="runnerAiSide">
           <div class="ai-side-head">
-            <span>🧪 Troubleshoot</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L14 8V3"/></svg> Troubleshoot</span>
             <span id="rAiUsage" style="font-family:var(--mono);font-size:10.5px;color:var(--sub);margin-left:auto"></span>
             <a id="rAiFullLink" href="/?tab=ai" style="font-size:11px;color:var(--accent);text-decoration:none" title="Open in full AI Tab">↗</a>
             <button type="button" id="rAiClose" style="border:none;background:none;color:var(--sub);cursor:pointer;font-size:15px;line-height:1" title="Close AI panel">×</button>
           </div>
           <div class="ai-side-chat" id="rAiChat"></div>
           <div id="rAiQueueChip" style="display:none;flex:none;padding:5px 10px;border-top:1px solid var(--divider);background:var(--amber-bg);color:var(--sub);font-size:11px;align-items:center;gap:6px">
-            <span>📥</span><span id="rAiQueueTxt" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span id="rAiQueueTxt" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
             <button type="button" id="rAiQueueClear" style="border:none;background:none;color:var(--sub);cursor:pointer;font-size:13px;line-height:1">×</button>
           </div>
           <div class="ai-side-foot">
@@ -487,11 +487,17 @@
 </div>
 <script>
 const $=s=>document.querySelector(s);
+const _SVG_FLASK='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L14 8V3"/></svg>';
+const _SVG_THINK='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>';
+const _SVG_WRENCH='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
+const _SVG_VIDEO='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>';
+const _SVG_MOON='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const _SVG_SUN='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 function applyTheme(t){
   const dark=t==='dark';
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
   localStorage.setItem('mahyrai_theme',dark?'dark':'light');
-  const b=$('#themeToggle');if(b)b.textContent=dark?'☀️':'🌙';
+  const b=$('#themeToggle');if(b)b.innerHTML=dark?_SVG_SUN:_SVG_MOON;
   const logo=$('header .logo');if(logo)logo.src=dark?'/static/mahyrAI-icon-mono-white.png':'/static/logo-mark.png';
 }
 applyTheme(localStorage.getItem('mahyrai_theme')||'light');
@@ -1233,7 +1239,7 @@ async function showRun(id,el){
   })();
   const metaEl=$('#historyMeta');
   metaEl.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escapeHtml(metaTxt)+'</span>'
-    +((meta.status==='failed'||meta.status==='error')?'<button type="button" class="btn-ai" id="histAiBtn">🧪 Troubleshoot with AI</button>':'');
+    +((meta.status==='failed'||meta.status==='error')?'<button type="button" class="btn-ai" id="histAiBtn">'+_SVG_FLASK+' Troubleshoot with AI</button>':'');
   const hBtn=$('#histAiBtn');
   if(hBtn)hBtn.onclick=()=>openRunnerAi(id);
   renderRunLog($('#historyLog'),log);
@@ -1264,7 +1270,7 @@ async function loadReport(id){
   const vids=files.filter(f=>f.kind==='video');
   const pics=files.filter(f=>f.kind==='image');
   const novideo='<div class="hr-novid">'
-    +'<div class="hr-novid-t">🎥 Video unavailable</div>'
+    +'<div class="hr-novid-t">'+_SVG_VIDEO+' Video unavailable</div>'
     +'<div class="hr-novid-s">Video recording is only captured on newer runs (or when screenrecord succeeds).</div></div>';
   if(!files.length){
     box.innerHTML=novideo
@@ -1384,13 +1390,13 @@ async function attachRunnerAi(id, replayEvents){
           setWait('menyiapkan jawaban…');
         }else if(cb.type==='thinking'){
           const det=document.createElement('details');det.className='ai-step';
-          det.innerHTML='<summary>🧠 thinking…</summary><pre></pre>';
+          det.innerHTML='<summary>'+_SVG_THINK+' thinking…</summary><pre></pre>';
           chat.insertBefore(det,wDiv.parentNode?wDiv:null);
           curStream={kind:'think',text:'',det,sum:det.querySelector('summary'),pre:det.querySelector('pre')};
           setWait('berpikir…');
         }else if(cb.type==='tool_use'){
           const det=document.createElement('details');det.className='ai-step';
-          det.innerHTML='<summary>🔧 '+escapeHtml(cb.name||'tool')+'</summary><pre></pre>';
+          det.innerHTML='<summary>'+_SVG_WRENCH+' '+escapeHtml(cb.name||'tool')+'</summary><pre></pre>';
           chat.insertBefore(det,wDiv.parentNode?wDiv:null);
           lastTool=det.querySelector('pre');
           curStream={kind:'tool',name:cb.name||'tool',text:'',sum:det.querySelector('summary'),pre:lastTool};
@@ -1407,13 +1413,13 @@ async function attachRunnerAi(id, replayEvents){
           if(curStream.el)curStream.el.textContent=curStream.text;
         }else if(d.type==='thinking_delta'&&curStream.kind==='think'){
           curStream.text+=d.thinking||'';
-          curStream.sum.textContent='🧠 thinking · '+curStream.text.length+' karakter';
+          curStream.sum.innerHTML=_SVG_THINK+' thinking · '+curStream.text.length+' karakter';
           curStream.pre.textContent=curStream.text;
         }else if(d.type==='input_json_delta'&&curStream.kind==='tool'){
           curStream.text+=d.partial_json||'';
           let hint=curStream.text.split('\n')[0];
           try{const o=JSON.parse(curStream.text);hint=o.CommandLine||o.command||o.Path||o.path||o.file_path||o.query||hint}catch(ex){}
-          curStream.sum.textContent='🔧 '+curStream.name+' · '+String(hint).slice(0,55);
+          curStream.sum.innerHTML=_SVG_WRENCH+' '+escapeHtml(curStream.name)+' · '+escapeHtml(String(hint).slice(0,55));
           curStream.pre.textContent=curStream.text;
         }
       }else if(e.type==='content_block_stop'){

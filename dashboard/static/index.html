@@ -730,11 +730,11 @@
           <span class="sys">Tulis prompt di bawah — mis. “buatkan TC cek riwayat transaksi”. Antigravity akan edit file langsung di repo ini.</span>
         </div>
         <div id="aiQueueChip" style="display:none;flex:none;padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);background:var(--warn-soft);align-items:center;gap:6px">
-          <span>📥</span><span id="aiQueueTxt" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span id="aiQueueTxt" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           <button type="button" id="aiQueueClear" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1" title="Kosongkan antrean">×</button>
         </div>
         <div id="aiRunCtxChip" style="display:none;flex:none;padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--brand);background:var(--accent-soft);align-items:center;gap:6px">
-          🧪 Troubleshoot with AI — run <span class="mono" id="aiRunCtxId" style="font-weight:600"></span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L14 8V3"/></svg> Troubleshoot with AI — run <span class="mono" id="aiRunCtxId" style="font-weight:600"></span>
           <button type="button" id="aiRunCtxClear" style="margin-left:auto;border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1" title="Batalkan konteks run">×</button>
         </div>
         <div id="aiMediaBar"></div>
@@ -1442,11 +1442,12 @@ function aiAddBubble(cls, html) {
 }
 
 // thinking SELALU collapsed — tap untuk expand/minimize (details native)
+const _SVG_THINK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>';
 function aiAddThink() {
   const chat = $('#aiChat');
   const div = document.createElement('div');
   div.className = 'think';
-  div.innerHTML = '<details><summary>💭 Berpikir</summary><pre class="think-body"></pre></details>';
+  div.innerHTML = '<details><summary>' + _SVG_THINK + 'Berpikir</summary><pre class="think-body"></pre></details>';
   chat.appendChild(div);
   aiScroll();
   return {
@@ -1456,8 +1457,8 @@ function aiAddThink() {
       div.querySelector('.think-body').textContent = clean;
       const first = clean.split('\n').map(l => l.trim()).find(Boolean) || '';
       const short = first.length > 70 ? first.slice(0, 70) + '…' : first;
-      div.querySelector('summary').textContent =
-        short ? `💭 Berpikir · ${short}` : '💭 Berpikir';
+      div.querySelector('summary').innerHTML =
+        short ? _SVG_THINK + 'Berpikir · ' + esc(short) : _SVG_THINK + 'Berpikir';
     },
   };
 }
@@ -1515,14 +1516,22 @@ const aiCleanPath = s => String(s || '')
   .replace(/\/Users\/[^/\s"'`]+\//g, '~/');
 const aiModelLabel = m => !m ? '' : m.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
+const _SVG_ICO = {
+  file: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+  edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  bolt: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  search: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  list: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  wrench: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+};
 function aiToolMeta(name) {
   const n = (name || '').toLowerCase();
-  if (n.includes('read') || n.includes('view')) return { icon: '📄', label: 'Membaca', status: 'membaca file' };
-  if (n.includes('edit') || n.includes('write')) return { icon: '✏️', label: 'Mengedit', status: 'mengedit kode' };
-  if (n.includes('run_command') || n === 'bash' || n === 'shell') return { icon: '⚡', label: 'Menjalankan', status: 'menjalankan perintah' };
-  if (n.includes('search') || n.includes('grep') || n.includes('find')) return { icon: '🔍', label: 'Mencari', status: 'mencari referensi' };
-  if (n.includes('update_steps')) return { icon: '📋', label: 'Progres', status: 'memperbarui progres' };
-  return { icon: '🔧', label: name || 'Proses', status: 'memproses' };
+  if (n.includes('read') || n.includes('view')) return { icon: _SVG_ICO.file, label: 'Membaca', status: 'membaca file' };
+  if (n.includes('edit') || n.includes('write')) return { icon: _SVG_ICO.edit, label: 'Mengedit', status: 'mengedit kode' };
+  if (n.includes('run_command') || n === 'bash' || n === 'shell') return { icon: _SVG_ICO.bolt, label: 'Menjalankan', status: 'menjalankan perintah' };
+  if (n.includes('search') || n.includes('grep') || n === 'find') return { icon: _SVG_ICO.search, label: 'Mencari', status: 'mencari referensi' };
+  if (n.includes('update_steps')) return { icon: _SVG_ICO.list, label: 'Progres', status: 'memperbarui progres' };
+  return { icon: _SVG_ICO.wrench, label: name || 'Proses', status: 'memproses' };
 }
 
 const aiBasename = p => String(p || '').split(/[\\/]/).filter(Boolean).pop() || '';
@@ -1856,7 +1865,7 @@ function aiRenderPending() {
   bar.classList.toggle('has', aiPending.length > 0);
   bar.innerHTML = aiPending.map((a, i) => `
     <div class="aiatt">
-      ${a.isImg ? `<img src="${a.url}">` : `<span class="filechip">📄 ${esc(a.file.name)}</span>`}
+      ${a.isImg ? `<img src="${a.url}">` : `<span class="filechip">${_SVG_ICO.file} ${esc(a.file.name)}</span>`}
       <button class="x" data-i="${i}">✕</button>
     </div>`).join('');
   bar.querySelectorAll('.x').forEach(b => b.onclick = () => {
@@ -1878,7 +1887,7 @@ function aiAttHtml(media) {
   return '<div class="atts">' + media.map(m =>
     AI_IMG.test(m.stored || '')
       ? `<a href="/api/ai/media/${m.stored}" target="_blank"><img src="/api/ai/media/${m.stored}"></a>`
-      : `<a class="doc" href="/api/ai/media/${m.stored}" target="_blank">📄 ${esc(m.name || m.stored)}</a>`
+      : `<a class="doc" href="/api/ai/media/${m.stored}" target="_blank">${_SVG_ICO.file} ${esc(m.name || m.stored)}</a>`
   ).join('') + '</div>';
 }
 
@@ -1986,7 +1995,7 @@ async function aiDispatch(item) {
   aiAddBubble('msg user', esc(prompt) +
     '<div class="atts">' + pending.map(a =>
       a.isImg ? `<a href="${a.url}" target="_blank"><img src="${a.url}"></a>`
-              : `<span class="doc">📄 ${esc(a.file.name)}</span>`).join('') + '</div>');
+              : `<span class="doc">${_SVG_ICO.file} ${esc(a.file.name)}</span>`).join('') + '</div>');
   aiClearPending();
   aiClearStatus();
   aiScroll(true);           // user baru kirim → paksa turun ke bawah
