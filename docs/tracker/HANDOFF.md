@@ -1,0 +1,19 @@
+# mahyrAI Core — Engineering Handoff
+
+*Last updated: 2026-12-21 20:43 WIB*
+
+## Current Status
+- **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
+- **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
+- **Test Baseline:** `unit_tests/test_ai_harness.py` (5/5 passed) + `tests/test_dummy_db.py` (6/6 passed).
+
+## Change Log
+| Timestamp (WIB) | Prefix | Summary |
+|---|---|---|
+| 2026-12-21 19:51 | `[SETUP]` | Initialized `mahyrai-core` from `mahyrai-app-clean.zip` (`4ff74b8`, `10f68c7`). |
+| 2026-12-21 20:11 | `[HYGIENE]` | Added `.env`, `.DS_Store`, `data/*.db-wal`, `data/*.db-shm` to `.gitignore` (`8f1519f`). |
+| 2026-12-21 20:20 | `[UI]` | Added dedicated SQL/DB cylinder icon (`dbBtn`) for `DUMMY-DB-*` / `dummy_db_web` rows (`c32d9ae`). |
+| 2026-12-21 20:25 | `[UI]` | Replaced pictographic emojis in `index.html` and `runner.html` with inline SVGs (`0823a43`). |
+| 2026-12-21 20:32 | `[AI]` | Extracted failed-run root cause for Troubleshoot header, context chip, and AI session titles (`fd14fd0`, `7484633`). |
+| 2026-12-21 20:34 | `[TEST]` | Defined `log_tc` locally in `tests/test_dummy_db.py` removing broken `mobile_helpers` import (`56cbfa3`). |
+| 2026-12-21 20:43 | `[PROCESS]` | Added `AGENTS.md` pre-flight checklist (branch-first, tracker read/write, Stage 0 Draft Review gate). |
