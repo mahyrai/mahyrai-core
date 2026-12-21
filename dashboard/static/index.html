@@ -128,12 +128,12 @@
   #modRail { flex: none; width: 38px; height: 100%; transition: width .16s ease; }
   #modRail.open { width: 210px; }
   #modRail:not(.open) .mod-open-only { display: none; }
-  .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
-    color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+  .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px;
+    color: var(--text); text-decoration: none; font-size: 13.5px; font-weight: 600; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
   .mod-link:hover, .mod-link.active { background: var(--accent-soft); color: var(--brand); }
-  .mod-children { padding-left: 14px; display: none; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+  .mod-children { padding-left: 14px; display: none; flex-direction: column; gap: 3px; margin-bottom: 4px; }
   .mod-grp.open > .mod-children { display: flex; }
-  .mod-sub { font-size: 11.5px; font-weight: 500; padding: 5px 10px; }
+  .mod-sub { font-size: 13px; font-weight: 500; padding: 7px 10px; }
   /* Split view ala Finder: [Modules kiri] | [Suite Table tengah] | [30% AI Chat kanan + floating history] */
   body.split-mod-open .layout { display: flex !important; flex-direction: row !important; gap: 16px; align-items: stretch; }
   body.split-mod-open .tab.split-mod-pane { display: flex; flex: 1 1 0; min-width: 0; height: 100%; align-self: stretch; }
@@ -569,7 +569,7 @@
 <div class="layout">
   <div class="card open" id="modRail">
     <div class="card-head" style="padding:12px 10px;justify-content:space-between">
-      <h2 class="mod-open-only" style="font-size:12.5px;margin:0">Modules</h2>
+      <h2 class="mod-open-only" style="font-size:14px;margin:0">Modules</h2>
       <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize modules">«</button>
     </div>
     <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No modules yet.</div></div>

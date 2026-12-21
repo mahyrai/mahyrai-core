@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-22 01:32 WIB*
+*Last updated: 2026-12-22 01:35 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -72,4 +72,5 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 01:28 | `[FIX]` | `feat/orchestrator-router` | Forced `flex-direction: row !important` on `body.split-mod-open .layout` so 70/30 split panes always stay side-by-side. |
 | 01:30 | `[UI]` | `feat/orchestrator-router` | Restored `#modRail` as a separate full-height side-by-side column (`«`/`»` minimizable) next to `AI Sessions` and `Chat`, keeping the 2-level Module → Journey tree. |
 | 01:32 | `[UI]` | `feat/orchestrator-router` | Kept `#modRail` visible in `.layout` during split view (Finder-style 3-column layout: `Modules` | `Suite Table` | `30% AI Chat`). |
+| 01:35 | `[UI]` | `feat/orchestrator-router` | Increased `#modRail` module & journey font sizes (`13.5px` / `13px`) to match Scenario typography in `index.html`. |
 | 00:27 | `[TEST]` | `feat/orchestrator-router` | Added `tests/test_donor_rscm_admin_login.py` (6/6 passed) for `https://donor.rscm.co.id/admin` login & SHA-256 password log masking. |
