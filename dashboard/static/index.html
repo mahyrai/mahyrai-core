@@ -141,7 +141,10 @@
     display: flex; position: absolute; top: 0; left: 0; bottom: 0; width: 260px; z-index: 50;
     box-shadow: 0 12px 32px rgba(0,0,0,.28);
   }
-  body.split-mod-open #aiSideToggleChat { display: inline-flex !important; }
+  body.split-mod-open #aiSideToggleChat { display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
+  body.split-mod-open #tab-ai .card-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px 8px; }
+  body.split-mod-open #tab-ai .card-head h2 { margin: 0; font-size: 14px; white-space: nowrap; }
+  body.split-mod-open #aiCost { display: none; }
   #scnCloseSplit { display: none; }
   body.split-mod-open #scnCloseSplit { display: inline-flex; }
   .side-toggle { flex: none; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
