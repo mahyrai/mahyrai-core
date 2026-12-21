@@ -1121,9 +1121,9 @@ function renderSuiteTable(suite) {
       ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.expected ?? '')}</li>`).join('')}</ol></div>`
       : '<div class="pop"><span class="dim">No expected result</span></div>';
 
-    const isDbRow = /-DB-|-SQL-/i.test(s.code || '') || /_(db|sql)(_web)?$/i.test(s.module || '');
-    const isApiRow = !isDbRow && (/-API-/i.test(s.code || '') || /_api(_web)?$/i.test(s.module || ''));
-    const isWebRow = !isDbRow && !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || suite === 'xlprio' || suite === 'xlhome');
+    const isDbRow = /-DB-|-SQL-/i.test(s.code || '') || /_(db|sql)(_web)?$/i.test(s.module || '') || /\b(db|sql)\b/i.test(s.module || '');
+    const isApiRow = !isDbRow && (/-API-/i.test(s.code || '') || /_api(_web)?$/i.test(s.module || '') || /^api\b/i.test(s.module || ''));
+    const isWebRow = !isDbRow && !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || /^web\b/i.test(s.module || '') || suite === 'xlprio' || suite === 'xlhome');
     const dbBtn = isDbRow && s.pytest_path
       ? `<button class="rowrun db" data-platform="api" data-path="${esc(s.pytest_path)}" title="Run SQL / DB · ${esc(s.pytest_path)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
