@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-21 20:41 WIB*
+*Last updated: 2026-12-21 20:43 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -16,3 +16,4 @@
 | 2026-12-21 20:25 | `[UI]` | Replaced pictographic emojis in `index.html` and `runner.html` with inline SVGs (`0823a43`). |
 | 2026-12-21 20:32 | `[AI]` | Extracted failed-run root cause for Troubleshoot header, context chip, and AI session titles (`fd14fd0`, `7484633`). |
 | 2026-12-21 20:34 | `[TEST]` | Defined `log_tc` locally in `tests/test_dummy_db.py` removing broken `mobile_helpers` import (`56cbfa3`). |
+| 2026-12-21 20:43 | `[PROCESS]` | Added `AGENTS.md` pre-flight checklist (branch-first, tracker read/write, Stage 0 Draft Review gate). |
