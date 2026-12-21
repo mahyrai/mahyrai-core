@@ -9,3 +9,8 @@ sideload/*.apk
 sideload/*.ipa
 data/known_devices.json
 *.log
+.env
+.env.*
+.DS_Store
+data/*.db-wal
+data/*.db-shm

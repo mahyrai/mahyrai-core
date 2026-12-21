@@ -4,7 +4,9 @@ from typing import Optional
 
 from tests import tcdata
 from tests.api_helpers import api_call
-from tests.mobile_helpers import log_tc
+def log_tc(tc_id: str, expected: str, actual: str):
+    """Log test case validation step to console."""
+    print(f"[TC] {tc_id} | Expected: {expected} | Actual: {actual}")
 
 
 def api_request(path: str, method: str = "GET", payload: Optional[dict] = None, extra_headers: Optional[dict] = None):
