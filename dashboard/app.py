@@ -26,7 +26,7 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parent.parent  # mahyrAI/
 sys.path.insert(0, str(ROOT))
 from db import get_connection, resolve_workspace, vars_for_run  # noqa: E402
-from dashboard import ai_harness  # noqa: E402
+from dashboard import ai_harness, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = DASH / "runs"
 RUNS.mkdir(exist_ok=True)
@@ -842,19 +842,39 @@ def get_ai_media(name: str):
     return FileResponse(p)
 
 
+@app.get("/api/subscription")
+def get_subscription_info():
+    return subscription.get_subscription(resolve_workspace())
+
+
+@app.put("/api/subscription")
+def update_subscription_tier(body: dict):
+    tier = (body.get("tier") or "").strip().lower()
+    reset_usage = bool(body.get("reset_usage", False))
+    try:
+        return subscription.set_workspace_tier(resolve_workspace(), tier, reset_usage=reset_usage)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
 @app.post("/api/ai/sessions", status_code=201)
 def start_ai_session(req: AIRequest):
     if not req.prompt.strip() and not req.media:
-        raise HTTPException(400, "Prompt kosong")
+        raise HTTPException(400, "Prompt is empty")
     _check_media(req.media)
+    ws = resolve_workspace()
+    req_model = req.model if req.model in ai_harness.AI_MODELS else None
+    req_effort = req.effort if req.effort in ai_harness.AI_EFFORTS else None
+    allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
+    if not allowed:
+        raise HTTPException(status_code, detail)
     if ai_harness.any_running(AI_DIR):
-        raise HTTPException(409, "Masih ada sesi AI yang berjalan")
+        raise HTTPException(409, "Another AI session is currently running")
     sid = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     sdir = AI_DIR / sid
     sdir.mkdir()
-    ws = resolve_workspace()
     (sdir / "meta.json").write_text(json.dumps({
-        "id": sid, "prompt": req.prompt or "(lampiran)", "messages": 0,
+        "id": sid, "prompt": req.prompt or "(attachment)", "messages": 0,
         "workspace_id": ws,
         "started": time.time(), "status": "running",
     }, indent=2))
@@ -863,8 +883,7 @@ def start_ai_session(req: AIRequest):
         target=ai_harness.run_session,
         args=(
             sid, req.prompt, sdir, None, req.media,
-            req.model if req.model in ai_harness.AI_MODELS else None,
-            req.effort if req.effort in ai_harness.AI_EFFORTS else None,
+            req_model, req_effort,
             ROOT, MEDIA, ws, ai_live, req.run_id, RUNS,
         ),
         daemon=True,
@@ -875,20 +894,25 @@ def start_ai_session(req: AIRequest):
 @app.post("/api/ai/sessions/{sid}/messages", status_code=201)
 def continue_ai_session(sid: str, req: AIRequest):
     if not req.prompt.strip() and not req.media:
-        raise HTTPException(400, "Prompt kosong")
+        raise HTTPException(400, "Prompt is empty")
     _check_media(req.media)
     sdir = AI_DIR / sid
     if not sdir.exists():
-        raise HTTPException(404, "Sesi tidak ditemukan")
+        raise HTTPException(404, "Session not found")
     meta = _load_meta(sdir) or {}
     # anti-IDOR: sesi milik workspace lain dianggap tidak ada
     ws = resolve_workspace()
     if meta.get("workspace_id", "default") != ws:
-        raise HTTPException(404, "Sesi tidak ditemukan")
+        raise HTTPException(404, "Session not found")
     if meta.get("status") == "running":
-        raise HTTPException(409, "Sesi ini masih berjalan")
+        raise HTTPException(409, "Session is already running")
     if ai_harness.any_running(AI_DIR, except_sid=sid):
-        raise HTTPException(409, "Masih ada sesi AI lain yang berjalan")
+        raise HTTPException(409, "Another AI session is currently running")
+    req_model = req.model if req.model in ai_harness.AI_MODELS else None
+    req_effort = req.effort if req.effort in ai_harness.AI_EFFORTS else None
+    allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
+    if not allowed:
+        raise HTTPException(status_code, detail)
     meta["status"] = "running"
     (sdir / "meta.json").write_text(json.dumps(meta, indent=2))
     ai_live[sid] = {"lines": [], "done": False}
@@ -897,8 +921,7 @@ def continue_ai_session(sid: str, req: AIRequest):
         args=(
             sid, req.prompt, sdir, ai_harness.session_conversation_id(sdir, meta),
             req.media,
-            req.model if req.model in ai_harness.AI_MODELS else None,
-            req.effort if req.effort in ai_harness.AI_EFFORTS else None,
+            req_model, req_effort,
             ROOT, MEDIA, ws, ai_live, req.run_id, RUNS,
         ),
         daemon=True,

@@ -78,6 +78,14 @@ CREATE TABLE IF NOT EXISTS test_vars (
     value     TEXT,
     workspace_id TEXT NOT NULL DEFAULT 'default'
 );
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+    workspace_id TEXT PRIMARY KEY,
+    tier         TEXT NOT NULL DEFAULT 'free',
+    tokens_used  INTEGER NOT NULL DEFAULT 0,
+    tokens_limit INTEGER NOT NULL DEFAULT 100000,
+    updated_at   TEXT
+);
 """
 
 

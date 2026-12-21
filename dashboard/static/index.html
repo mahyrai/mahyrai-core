@@ -717,6 +717,7 @@
             <span id="aiChatTitle" style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </div>
           <span style="display:flex;gap:8px;align-items:center;flex:none">
+            <span class="hint" id="aiTierBadge" title="Current subscription tier & token quota (click to switch tier for testing)" style="cursor:pointer;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--brand)"></span>
             <span class="hint" id="aiCost" title="Model context usage percentage in active session" style="font-weight:700;color:var(--warn)"></span>
             <button type="button" class="btn ghost" id="aiHandoff" title="Summarize this session and continue in a new session (save tokens)" style="display:none;height:24px;padding:0 10px;font-size:11px">↻ Handoff</button>
           </span>
@@ -1463,28 +1464,69 @@ let aiLastTool = null;  // bubble tool terakhir — tool_result berikutnya menem
 
 // ---- model picker (Antigravity CLI / agy models) ----
 const AI_MODEL_OPTS = [
-  { v: 'gemini-4-hydrogen-low', t: 'Gemini 4 Hydrogen (Low)', d: '⚡ Light, fast, token-saving (Gemini quota)' },
-  { v: 'gemini-4-hydrogen-medium', t: 'Gemini 4 Hydrogen (Medium)', d: '⚖️ Balanced for coding & debugging (Gemini quota)' },
-  { v: 'gemini-4-carbon-low', t: 'Gemini 4 Carbon (Low)', d: '⚡ Fast & light (Gemini quota)' },
-  { v: 'gemini-4-neon-low', t: 'Gemini 4 Neon (Low)', d: '🧠 Deeper reasoning (Gemini quota)' },
-  { v: '', t: 'Default', d: 'Default Mahyra CLI model (user settings)' },
-  { v: 'claude-sonnet-5-5-low', t: 'Claude Sonnet 5.5 (Low)', d: 'Uses Claude/GPT quota · fast' },
-  { v: 'claude-sonnet-5-5-medium', t: 'Claude Sonnet 5.5 (Medium)', d: 'Uses Claude/GPT quota · balanced' },
-  { v: 'claude-opus-5-5-low', t: 'Claude Opus 5.5 (Low)', d: 'Uses Claude/GPT quota · complex tasks' },
+  { v: 'gemini-4-hydrogen-low', t: 'Gemini 4 Hydrogen (Low)', d: '⚡ Light, fast, token-saving (Free+)', req: 'free' },
+  { v: 'gemini-4-hydrogen-medium', t: 'Gemini 4 Hydrogen (Medium)', d: '⚖️ Balanced for coding & debugging (Free+)', req: 'free' },
+  { v: 'gemini-4-carbon-low', t: 'Gemini 4 Carbon (Low)', d: '⚡ Fast & light (Pro+)', req: 'pro' },
+  { v: 'gemini-4-neon-low', t: 'Gemini 4 Neon (Low)', d: '🧠 Deeper reasoning (Pro+)', req: 'pro' },
+  { v: '', t: 'Default', d: 'Default Mahyra CLI model (Free+)', req: 'free' },
+  { v: 'claude-sonnet-5-5-low', t: 'Claude Sonnet 5.5 (Low)', d: 'Fast Sonnet model (Pro+)', req: 'pro' },
+  { v: 'claude-sonnet-5-5-medium', t: 'Claude Sonnet 5.5 (Medium)', d: 'Balanced Sonnet model (Pro+)', req: 'pro' },
+  { v: 'claude-opus-5-5-low', t: 'Claude Opus 5.5 (Low)', d: 'Flagship complex reasoning (Enterprise)', req: 'enterprise' },
 ];
 let aiModelSel = 'gemini-4-hydrogen-low';   // default ringan & hemat kuota Claude
 let aiEffort = 'low';       // default low — user bisa naikkan ke High utk tugas kompleks
+let aiSub = { tier: 'free', label: 'Free', tokens_used: 0, tokens_limit: 100000, allowed_models: [], allowed_efforts: ['low', 'medium'] };
+
+async function loadSubscription() {
+  try {
+    const r = await fetch('/api/subscription');
+    if (!r.ok) return;
+    aiSub = await r.json();
+    const b = $('#aiTierBadge');
+    if (b) {
+      b.textContent = `${aiSub.label} · ${fmtAiTok(aiSub.tokens_used)}/${fmtAiTok(aiSub.tokens_limit)}`;
+    }
+  } catch (_) {}
+}
+
+$('#aiTierBadge').onclick = async () => {
+  const order = ['free', 'pro', 'enterprise'];
+  const next = order[(order.indexOf(aiSub.tier) + 1) % order.length];
+  const r = await fetch('/api/subscription', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tier: next }),
+  });
+  if (!r.ok) return toast('Failed to switch tier');
+  await loadSubscription();
+  if (!$('#aiModelPop').hidden) aiModelRender();
+  toast(`Switched to ${aiSub.label} tier`);
+};
+
+function isModelAllowed(o) {
+  if (!o.v) return true;
+  if (!aiSub.allowed_models || !aiSub.allowed_models.length) return o.req === 'free';
+  return aiSub.allowed_models.includes(o.v);
+}
 
 function aiModelRender() {
-  $('#aiModelList').innerHTML = AI_MODEL_OPTS.map(o => `
-    <button type="button" class="aimodel-item${o.v === aiModelSel ? ' sel' : ''}" data-v="${o.v}">
-      <span class="t">${esc(o.t)}<span class="chk">✓</span></span>
+  $('#aiModelList').innerHTML = AI_MODEL_OPTS.map(o => {
+    const ok = isModelAllowed(o);
+    const lockTag = ok ? '' : ` [${o.req.toUpperCase()}]`;
+    return `
+    <button type="button" class="aimodel-item${o.v === aiModelSel ? ' sel' : ''}" data-v="${o.v}" style="${ok ? '' : 'opacity:.55'}">
+      <span class="t">${esc(o.t)}${esc(lockTag)}<span class="chk">✓</span></span>
       <span class="d">${esc(o.d)}</span>
-    </button>`).join('');
+    </button>`;
+  }).join('');
   document.querySelectorAll('#aiModelList .aimodel-item').forEach(b =>
     b.onclick = () => {
+      const opt = AI_MODEL_OPTS.find(x => x.v === b.dataset.v);
+      if (opt && !isModelAllowed(opt)) {
+        return toast(`Model requires ${opt.req.toUpperCase()} tier (click tier badge to test)`);
+      }
       aiModelSel = b.dataset.v;
-      $('#aiModelChip').textContent = b.querySelector('.t').firstChild.textContent;
+      $('#aiModelChip').textContent = opt ? opt.t : 'Default';
       aiModelRender();
       $('#aiModelPop').hidden = true;
     });
@@ -2258,6 +2300,7 @@ document.getElementById('scnStatusFilter').onchange = () =>
   loadScenarios(document.getElementById('scnModuleFilter').value, document.getElementById('scnStatusFilter').value);
 
 document.body.classList.add('tab-ai-active');
+loadSubscription();
 loadAiSessions();
 loadAxisTests();
 </script>
