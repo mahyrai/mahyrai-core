@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-21 22:36 WIB*
+*Last updated: 2026-12-21 22:39 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -24,3 +24,4 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 22:22 | `[SETUP]` | host service | Configured `systemd --user` services (`mahyrai-core.service` on `:8000` + `mahyrai-tunnel.service` via `cloudflared`) with `Linger=yes` for remote access. |
 | 22:30 | `[PROCESS]` | `docs/feature-progress-trackers` | Added `docs/tracker/FEATURES.md` and `docs/tracker/PROGRESS.md` backfilled with full repo history; updated `AGENTS.md` and `HANDOFF.md`. |
 | 22:36 | `[UI]` | `feat/ai-only-tabs` | Removed all non-AI navigation tabs (`Scenarios`, `Config`, and dynamic product tabs) in `dashboard/static/index.html`, making `AI` the sole active tab. |
+| 22:39 | `[UI]` | `feat/ai-only-tabs` | Removed `<nav>` tab bar completely (including the `AI` tab button) so `mahyrai` opens directly into the AI CLI / chat & session history workspace. |
