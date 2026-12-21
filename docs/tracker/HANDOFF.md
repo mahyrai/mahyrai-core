@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-22 00:43 WIB*
+*Last updated: 2026-12-22 00:46 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -44,4 +44,5 @@
 | 00:32 | `[UI]` | Added left-sidebar `Sessions` \| `Suites` switcher (`#aiSuitesList`) in `index.html` so registered test suites appear cleanly on the left side. |
 | 00:36 | `[UI]` | Replaced `Sessions \| Suites` with minimizable/maximizable Left Module Rail (`#modRail`) + standalone `/m/{module_name}` page (`module.html`) so 1 URL = 1 module. |
 | 00:43 | `[FIX]` | Added `db.resolve_workspace()` & `save_playwright_video()` rules to `AI_HARNESS_CONTEXT`, migrated `donor_rscm_web` to `free-ws`, and fixed `Gagal` → `Failed`. |
+| 00:46 | `[UI]` | Unified `AI Sessions` + collapsible `Modules` into 1 left sidebar (`260px`) and added `#wsBadge` in header (`index.html`). |
 | 2026-12-22 00:27 | `[TEST]` | Added `tests/test_donor_rscm_admin_login.py` (`6/6` passed) for `https://donor.rscm.co.id/admin` login with encrypted password logging. |

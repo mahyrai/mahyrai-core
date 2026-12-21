@@ -118,17 +118,18 @@
 
   .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
   @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
-  /* tab AI: rail modul kiri (minimize/maximize) + sidebar sesi + chat luas */
-  #tab-ai .grid { grid-template-columns: auto 250px minmax(0, 1fr); }
-  @media (max-width: 880px) { #tab-ai .grid { grid-template-columns: 1fr; } #modRail { display: none !important; } }
-  /* sidebar riwayat sesi bisa di-hide (chat jadi selayar) */
-  #tab-ai .grid.side-hidden { grid-template-columns: auto minmax(0, 1fr) !important; }
-  #tab-ai .grid.side-hidden > .card:nth-child(2) { display: none; }
+  /* tab AI: 1 unified left sidebar (AI Sessions + Modules) + chat luas */
+  #tab-ai .grid { grid-template-columns: 260px minmax(0, 1fr); }
+  @media (max-width: 880px) { #tab-ai .grid { grid-template-columns: 1fr; } }
+  /* sidebar kiri bisa di-hide (chat jadi selayar) */
+  #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
+  #tab-ai .grid.side-hidden > .card:first-child { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
-  #modRail { width: 38px; transition: width .16s ease; }
-  #modRail.open { width: 200px; }
-  #modRail:not(.open) .mod-open-only { display: none; }
-  .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px;
+  .mod-sec { flex: none; border-top: 1px solid var(--border); display: flex; flex-direction: column; max-height: 38%; }
+  .mod-sec.collapsed #modRailList { display: none; }
+  .mod-head { padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: var(--surface-2); user-select: none; }
+  .mod-head h3 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+  .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
     color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; }
   .mod-link:hover { background: var(--accent-soft); color: var(--brand); }
   .side-toggle { flex: none; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
@@ -534,7 +535,8 @@
       <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
     </div>
     <span class="copyright">© 2026 mahyrAI</span>
-    <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:10px" title="Super-User CMS">CMS</a>
+    <span id="wsBadge" class="hint" style="display:none;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);margin-left:10px" title="Active workspace"></span>
+    <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:8px" title="Super-User CMS">CMS</a>
     <button type="button" class="btn ghost" id="logoutBtn" style="display:none;height:28px;padding:0 10px;font-size:11.5px;margin-left:6px" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
   </div>
@@ -709,21 +711,21 @@
 
   <section id="tab-ai" class="tab active">
     <div class="grid" id="aiGrid">
-      <div class="card" id="modRail">
-        <div class="card-head" style="padding:10px 8px;justify-content:space-between">
-          <h2 class="mod-open-only" style="font-size:12.5px;margin:0">Modules</h2>
-          <button type="button" class="side-toggle" id="modRailToggle" title="Minimize / Maximize modules" style="margin:0 auto">»</button>
-        </div>
-        <div class="list mod-open-only" id="modRailList" style="padding:6px"><div class="empty">No modules yet.</div></div>
-      </div>
       <div class="card">
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px">
-            <button type="button" class="side-toggle" id="aiSideToggle" title="Hide session history">☰</button>
+            <button type="button" class="side-toggle" id="aiSideToggle" title="Hide sidebar">☰</button>
             <h2>AI Sessions</h2>
           </div>
           <button class="btn ghost" id="aiNew" title="New session" style="height:26px;font-size:15px;line-height:1;padding:0 11px;color:var(--brand);background:var(--surface-2);border:1px solid var(--border)">+</button></div>
         <div class="list" id="aiList"><div class="empty">No sessions yet.</div></div>
+        <div class="mod-sec" id="modSec">
+          <div class="mod-head" id="modSecToggle" title="Collapse / Expand modules">
+            <h3>Modules</h3>
+            <span id="modCaret" style="font-size:11px;color:var(--muted)">▾</span>
+          </div>
+          <div class="list" id="modRailList" style="padding:6px;flex:none;max-height:180px"><div class="empty" style="padding:14px">No modules yet.</div></div>
+        </div>
       </div>
       <div class="card">
         <div class="card-head">
@@ -1505,6 +1507,11 @@ async function loadSubscription() {
       const isSuper = (me.user && me.user.role === 'superadmin') || (!me.auth_required && me.admin_authorized);
       cl.style.display = isSuper ? 'inline-flex' : 'none';
     }
+    const wb = $('#wsBadge');
+    if (wb && me.workspace_id) {
+      wb.textContent = me.workspace_id;
+      wb.style.display = 'inline-flex';
+    }
     const r = await fetch('/api/subscription');
     if (r.status === 401) {
       location.href = '/login?next=/';
@@ -2203,12 +2210,10 @@ async function loadModRail() {
   } catch (_) {}
 }
 
-$('#modRailToggle').onclick = () => {
-  const rail = $('#modRail');
-  const open = rail.classList.toggle('open');
-  $('#modRailToggle').textContent = open ? '«' : '»';
-  $('#modRailToggle').style.margin = open ? '0' : '0 auto';
-  if (open) loadModRail();
+$('#modSecToggle').onclick = () => {
+  const sec = $('#modSec');
+  const col = sec.classList.toggle('collapsed');
+  $('#modCaret').textContent = col ? '▸' : '▾';
 };
 
 async function loadAiSessions() {
