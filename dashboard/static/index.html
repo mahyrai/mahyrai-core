@@ -125,7 +125,7 @@
   #tab-ai .grid.side-hidden { grid-template-columns: minmax(0, 1fr) !important; }
   #tab-ai .grid.side-hidden > .card:first-child { display: none; }
   #tab-ai .grid:not(.side-hidden) .side-toggle-chat { display: none; }
-  #modRail { flex: none; width: 44px; height: 100%; transition: width .16s ease; }
+  #modRail { flex: none; width: 48px; height: 100%; transition: width .16s ease; }
   #modRail.open { width: 210px; }
   #modRail:not(.open) .mod-open-only { display: none; }
   #modRail:not(.open) .card-head { padding: 8px 0; justify-content: center; }
@@ -160,8 +160,9 @@
   body.split-mod-open .composer #aiSend, body.split-mod-open .composer #aiStop { white-space: nowrap; flex: none; }
   #scnCloseSplit { display: none; }
   body.split-mod-open #scnCloseSplit { display: inline-flex; }
-  .side-toggle { flex: none; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
-    cursor: pointer; color: var(--brand); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
+  .side-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 26px; width: 30px; padding: 0; font-size: 14px; line-height: 1;
+    cursor: pointer; color: var(--brand); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; outline: none; }
+  .side-toggle:focus-visible { border-color: var(--brand); box-shadow: 0 0 0 2px var(--accent-soft); }
   /* baris tool & thinking = bubble kecil ber-background, bukan teks telanjang */
   .chat .tool details, .chat .think details { background: var(--surface-2);
     border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
