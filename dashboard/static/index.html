@@ -1735,7 +1735,7 @@ function aiAddTool(name) {
       res.textContent = '↳ ' + clean;
       const fail = !!isErr || /\b(traceback|assertionerror|failed|exited with code [1-9])\b/i.test(clean);
       statEl.className = 'tstat ' + (fail ? 'err' : 'ok');
-      statEl.textContent = fail ? '· ⚠️ Gagal' : '· ✓';
+      statEl.textContent = fail ? '· ⚠ Failed' : '· ✓';
     },
   };
   aiLastTool = tool;
