@@ -13,6 +13,7 @@ EMAIL = os.getenv("SELF_E2E_EMAIL", "eval@mahyrai.local")
 PASSWORD = os.getenv("SELF_E2E_PASSWORD", "eval1234")
 WORKSPACE = os.getenv("SELF_E2E_WORKSPACE", "eval-ws")
 DB_PATH = Path(os.getenv("SELF_E2E_DB_PATH", str(ROOT / "data" / "dev" / "testcases.db")))
+BROWSER_CHANNEL = os.getenv("SELF_E2E_BROWSER_CHANNEL", "chrome").strip()
 MEDIA_DIR = ROOT / "dashboard" / "ai" / "media"
 
 
@@ -66,7 +67,10 @@ def _clean_self_e2e_artifacts():
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as p:
-        b = p.chromium.launch(channel="chrome", headless=True)
+        launch_kwargs = {"headless": True}
+        if BROWSER_CHANNEL:
+            launch_kwargs["channel"] = BROWSER_CHANNEL
+        b = p.chromium.launch(**launch_kwargs)
         try:
             yield b
         finally:

@@ -126,7 +126,6 @@ def test_ui_route_guards_redirect_when_auth_required(tmp_path, monkeypatch):
     monkeypatch.setattr(auth, "workspace_from_request", lambda _r: None)
 
     for path, fn in [
-        ("/axis", dash_app.axis_runner),
         ("/bank", dash_app.scenario_bank),
         ("/runner", dash_app.runner_legacy),
         ("/tasks", dash_app.taskboard_page),

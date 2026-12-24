@@ -86,7 +86,8 @@
   .btn:hover { filter: brightness(1.08); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
   .btn.ghost { background: var(--surface); color: var(--brand);
-    border: 1px solid var(--border); font-weight: 500; }
+    border: 1px solid var(--border); font-weight: 600; }
+  #logoutBtn:hover { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
 
   /* ===== Nav ===== */
   nav { flex: none; max-width: var(--maxw); margin: 0 auto; width: 100%;
@@ -272,7 +273,10 @@
   table.axis-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .axis-table th { text-align: left; padding: 9px 12px; font-size: 10.5px; font-weight: 700;
     text-transform: uppercase; letter-spacing: .06em; color: var(--faint); white-space: nowrap;
-    background: var(--surface-2); position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--border); }
+    background: var(--surface); position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--border); }
+  .axis-table th.suite-head-title { padding: 10px 14px; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .08em; color: var(--faint);
+    max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .axis-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   .axis-table tbody tr:last-child td { border-bottom: none; }
   .axis-table tbody tr:hover { background: var(--accent-soft); }
@@ -361,7 +365,8 @@
   .tc-tag.smoke { border-color: var(--brand); background: var(--accent-soft); color: var(--brand); }
   .tc-tag.critical { border-color: var(--bad); background: var(--bad-soft, transparent); color: var(--bad); }
   .tc-tag.high { border-color: #d97706; color: #d97706; }
-  .addtc-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 1200;
+  .addtc-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .42); z-index: 1200;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
     display: none; align-items: center; justify-content: center; padding: 16px; }
   .addtc-backdrop.open { display: flex; }
   .addtc-modal { width: 100%; max-width: 640px; max-height: 90vh; overflow: auto;
@@ -420,9 +425,13 @@
   #addTcCancel { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
   #addTcCancel:hover { color: var(--text); border-color: var(--muted); filter: none; }
   #addTcSave { background: var(--brand); color: #fff; border: 1px solid var(--brand); }
+  #logoutCancel { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+  #logoutCancel:hover { color: var(--text); border-color: var(--muted); filter: none; }
+  #logoutConfirm { background: var(--bad); color: #fff; border: 1px solid var(--bad); }
   @media (max-width: 600px) { .addtc-grid, .addtc-row, .addtc-var-row { grid-template-columns: 1fr; } }
   .axis-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px;
     border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
+  .axis-foot-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .axis-foot .btn { background: var(--brand); color: #fff; }
   .axis-foot .btn:hover { filter: brightness(1.1); }
   .axis-foot .btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
@@ -738,74 +747,6 @@
     </div>
   </section>
 
-  <section id="tab-xlprio" class="tab">
-    <div class="axis-col">
-      <div class="axis-card axis-tablecard">
-        <div class="axis-tablescroll">
-          <table class="axis-table">
-            <thead>
-              <tr>
-                <th class="col-chk"></th>
-                <th class="col-num">#</th>
-                <th>Scenario</th>
-                <th class="col-act" style="white-space:nowrap">
-                  <div class="axis-act-head">
-                    <span id="xlprioSearchWrap"><input type="search" id="xlprioSearch" placeholder="Search TC…"></span>
-                    <button type="button" class="axis-sbtn" id="xlprioSearchBtn" title="Search TC">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                      </svg>
-                    </button>
-                    <span>Action</span>
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody id="xlprioBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
-          </table>
-        </div>
-        <div class="axis-foot">
-          <span id="xlprioShown">Showing 0 TCs</span>
-          <span class="axis-runstatus" id="xlprioRunStatus"></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tab-xlhome" class="tab">
-    <div class="axis-col">
-      <div class="axis-card axis-tablecard">
-        <div class="axis-tablescroll">
-          <table class="axis-table">
-            <thead>
-              <tr>
-                <th class="col-chk"></th>
-                <th class="col-num">#</th>
-                <th>Scenario</th>
-                <th class="col-act" style="white-space:nowrap">
-                  <div class="axis-act-head">
-                    <span id="xlhomeSearchWrap"><input type="search" id="xlhomeSearch" placeholder="Search TC…"></span>
-                    <button type="button" class="axis-sbtn" id="xlhomeSearchBtn" title="Search TC">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                      </svg>
-                    </button>
-                    <span>Action</span>
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody id="xlhomeBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
-          </table>
-        </div>
-        <div class="axis-foot">
-          <span id="xlhomeShown">Showing 0 TCs</span>
-          <span class="axis-runstatus" id="xlhomeRunStatus"></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section id="tab-scenarios" class="tab">
     <div class="grid">
       <div class="card">
@@ -989,6 +930,24 @@
   </div>
 </div>
 
+<div class="addtc-backdrop" id="logoutBackdrop" role="dialog" aria-modal="true" aria-labelledby="logoutTitleHeading">
+  <div class="addtc-modal" style="max-width:400px">
+    <div class="addtc-head">
+      <div style="flex:1;min-width:0">
+        <h3 id="logoutTitleHeading">Konfirmasi Logout</h3>
+      </div>
+      <button type="button" class="addtc-close-btn" id="logoutClose" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="addtc-body">
+      <p style="margin:0;font-size:13px;line-height:1.5;color:var(--muted)">Yakin ingin keluar dari sesi ini?</p>
+    </div>
+    <div class="addtc-foot">
+      <button type="button" class="btn ghost" id="logoutCancel">Cancel</button>
+      <button type="button" class="btn" id="logoutConfirm">Logout</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = s => document.querySelector(s);
 const THEME_ICONS = {
@@ -1138,7 +1097,7 @@ function ensureDynamicProductTab(mod) {
     const sec = document.createElement('section');
     sec.id = 'tab-' + key;
     sec.className = 'tab';
-    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th class="col-chk"></th><th class="col-num">#</th><th>Scenario</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><button type="button" class="axis-sbtn" onclick="closeModuleSplit()" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span><button type="button" class="btn ghost add-tc-btn" id="${key}AddTc" style="height:24px;padding:0 10px;font-size:11px;margin-left:8px">+ Add TC</button><button type="button" class="btn approve-all-btn" id="${key}ApproveAll" style="display:none;height:24px;padding:0 10px;font-size:11px;margin-left:8px"></button><button type="button" class="btn ghost reject-all-btn" id="${key}RejectAll" style="display:none;height:24px;padding:0 10px;font-size:11px;margin-left:4px"></button><button type="button" class="btn generate-all-btn" id="${key}GenerateAll" style="display:none;height:24px;padding:0 10px;font-size:11px;margin-left:4px"></button></div></div></div>`;
+    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th colspan="3" id="${key}Title" class="suite-head-title" title="${esc(moduleLabel(mod))}">${esc(moduleLabel(mod))}</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><button type="button" class="axis-sbtn" onclick="closeModuleSplit()" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span><div class="axis-foot-actions"><button type="button" class="btn ghost add-tc-btn" id="${key}AddTc" style="height:24px;padding:0 10px;font-size:11px">+ Add TC</button><button type="button" class="btn approve-all-btn" id="${key}ApproveAll" style="display:none;height:24px;padding:0 10px;font-size:11px"></button><button type="button" class="btn ghost reject-all-btn" id="${key}RejectAll" style="display:none;height:24px;padding:0 10px;font-size:11px"></button><button type="button" class="btn generate-all-btn" id="${key}GenerateAll" style="display:none;height:24px;padding:0 10px;font-size:11px"></button></div></div></div></div>`;
     layout.insertBefore(sec, scnSec);
   }
   SUITES[key] = {
@@ -1488,7 +1447,7 @@ function renderSuiteTable(suite) {
   const renderActionSlots = (s) => {
     const isDbRow = /-DB-|-SQL-/i.test(s.code || '') || /_(db|sql)(_web)?$/i.test(s.module || '') || /\b(db|sql)\b/i.test(s.module || '');
     const isApiRow = !isDbRow && (/-API-/i.test(s.code || '') || /_api(_web)?$/i.test(s.module || '') || /^api\b/i.test(s.module || ''));
-    const isWebRow = !isDbRow && !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || /^web\b/i.test(s.module || '') || suite === 'xlprio' || suite === 'xlhome');
+    const isWebRow = !isDbRow && !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || /^web\b/i.test(s.module || ''));
     const dbBtn = isDbRow && s.pytest_path
       ? `<button class="rowrun db" data-platform="api" data-path="${esc(s.pytest_path)}" title="Run SQL / DB · ${esc(s.pytest_path)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2814,6 +2773,12 @@ async function openModuleSplit(mod, filePath) {
   activeSplitMod = mod;
   activeSplitFile = filePath || null;
   const key = ensureDynamicProductTab(mod);
+  const titleEl = document.getElementById(key + 'Title');
+  if (titleEl) {
+    const headTitle = activeSplitFile ? `${moduleLabel(mod)} / ${journeyLabel(mod, activeSplitFile)}` : moduleLabel(mod);
+    titleEl.textContent = headTitle;
+    titleEl.title = headTitle;
+  }
   SUITES[key].filter = s => (s.module || '') === mod && (!activeSplitFile || (s.pytest_path || '').split('::')[0] === activeSplitFile);
   await loadAxisTests();
   document.querySelectorAll('.tab.split-mod-pane').forEach(x => x.classList.remove('split-mod-pane'));
@@ -3154,10 +3119,26 @@ document.getElementById('scnStatusFilter').onchange = () =>
   loadScenarios(document.getElementById('scnModuleFilter').value, document.getElementById('scnStatusFilter').value);
 
 document.body.classList.add('tab-ai-active');
-$('#logoutBtn').onclick = async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
-  location.href = '/login?next=/';
-};
+(() => {
+  const modal = $('#logoutBackdrop');
+  const confirmBtn = $('#logoutConfirm');
+  const closeModal = () => modal.classList.remove('open');
+  $('#logoutBtn').onclick = () => {
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = 'Logout';
+    modal.classList.add('open');
+  };
+  $('#logoutClose').onclick = closeModal;
+  $('#logoutCancel').onclick = closeModal;
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  confirmBtn.onclick = async () => {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Signing out…';
+    await fetch('/api/auth/logout', { method: 'POST' });
+    location.href = '/login?next=/';
+  };
+})();
 loadSubscription();
 loadAiSessions();
 loadAxisTests();

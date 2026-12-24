@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 01:38 WIB*
+*Last updated: 2026-12-25 02:15 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -94,3 +94,10 @@
 | 2026-12-25 00:40 | `[TEST]` | Added zero-AI-token Playwright self-E2E suite in `self_tests/` (`conftest.py` with `channel="chrome"` + auto-cleanup, `test_mahyrai_self_e2e.py` with 5 E2E scenarios against `dev` `:8000`; `self_tests/`: `5 passed in 10.05s`, `unit_tests/`: `66 passed in 0.76s`). |
 | 2026-12-25 01:27 | `[FIX]` | Fixed `qa_harness/tc_cli.py` so `test_vars` is accepted as an alias for `vars` (rejects both together, keeps no-underscore validation) and `draft` returns `vars_count`/`steps_count`; added unit test in `unit_tests/test_qa_harness_phase2.py` (`unit_tests/`: `67 passed in 0.75s`). |
 | 2026-12-25 01:38 | `[FIX]` | Added `secrets_crypto.mask_vars()` and masked sensitive keys in `dashboard/app.py` (`_run_thread`, `start_run`, `_load_meta`) while preserving decrypted runtime `TC_VARS`; scrubbed 5 existing `dashboard/runs/dev/*/meta.json` files and added test in `unit_tests/test_security_hardening.py` (`unit_tests/`: `68 passed in 0.82s`). |
+| 2026-12-25 01:48 | `[UI]` | Unified middle suite header background (`var(--surface)`) with `APPLICATION` & `CHAT`, replaced `#`/`SCENARIO` headers with dynamic active `Application / Journey` label (`dashboard/static/index.html`, `unit_tests/`: `68 passed in 0.75s`, `self_tests/`: `5 passed in 12.24s`). |
+| 2026-12-25 01:52 | `[HYGIENE]` | Removed dead legacy UI sections/route and replaced hardcoded fallback SMTP email with env-driven `SMTP_USER`/`SMTP_DEFAULT_TO` (`dashboard/app.py`, `dashboard/static/index.html`, `unit_tests/test_security_hardening.py`, `unit_tests/test_smtp_ack.py`; `unit_tests/`: `68 passed in 0.78s`, `self_tests/`: `5 passed in 16.24s`). |
+| 2026-12-25 01:55 | `[UI]` | Aligned `.btn.ghost` to `font-weight: 600`, added `#logoutBtn:hover` danger styling, and added sign-out confirmation dialog in `dashboard/static/index.html` and `dashboard/static/admin.html` (`unit_tests/`: `68 passed in 0.76s`, `self_tests/`: `5 passed in 11.07s`). |
+| 2026-12-25 01:58 | `[UI]` | Right-aligned suite footer action buttons (`+ Add TC`, `Approve All`, `Reject All`, `Generate All`) via `.axis-foot-actions` in `dashboard/static/index.html` (`unit_tests/`: `68 passed in 0.77s`, `self_tests/`: `5 passed in 15.70s`). |
+| 2026-12-25 02:03 | `[UI]` | Replaced native logout `confirm()` with custom styled `#logoutBackdrop` confirmation modal (click-outside/`Escape` close, `Signing out…` state) in `dashboard/static/index.html` and `dashboard/static/admin.html` (`unit_tests/`: `68 passed in 0.81s`, `self_tests/`: `5 passed in 10.68s`). |
+| 2026-12-25 02:05 | `[UI]` | Added frosted backdrop blur (`rgba(0,0,0,.42)` + `backdrop-filter: blur(4px)`) to `.addtc-backdrop` and `.confirm-backdrop` in `dashboard/static/index.html` and `dashboard/static/admin.html` (`unit_tests/`: `68 passed in 0.76s`). |
+| 2026-12-25 02:15 | `[SETUP]` | Added Stage 1 GitHub Actions CI (`.github/workflows/ci.yml`: `unit-and-hygiene` + `self-e2e`) and `SELF_E2E_BROWSER_CHANNEL` env override in `self_tests/conftest.py` (`unit_tests/`: `68 passed in 0.75s`, `self_tests/`: `5 passed in 29.69s`). |

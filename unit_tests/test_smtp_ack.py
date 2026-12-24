@@ -37,8 +37,15 @@ def test_api_smtp_endpoints_and_custom_ack_validation(tmp_path, monkeypatch):
     monkeypatch.setattr(app_mod, "RUNS", runs_dir)
     monkeypatch.setattr(app_mod.cms, "check_workspace_entitlement", lambda ws, feat: (True, ""))
 
+    monkeypatch.delenv("SMTP_DEFAULT_TO", raising=False)
     r0 = app_mod.api_get_smtp()
     assert r0["configured"] is False
+    assert r0["default_to"] == ""
+
+    # Missing recipients without SMTP_DEFAULT_TO raises HTTPException 400
+    with pytest.raises(HTTPException) as exc_rec:
+        app_mod.send_run_ack("run_123", {"smtp_mode": "mahyrai"})
+    assert exc_rec.value.status_code == 400
 
     # Custom ACK without configured SMTP raises HTTPException 400
     with pytest.raises(HTTPException) as exc_info:

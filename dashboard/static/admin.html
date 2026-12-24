@@ -67,6 +67,25 @@
   .btn.ghost { background: var(--surface); color: var(--brand); border: 1px solid var(--border); }
   .btn.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--border); }
   .btn.bad { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--border); }
+  #logoutBtn:hover { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
+  .confirm-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .42); z-index: 1200;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 16px; }
+  .confirm-backdrop.open { display: flex; }
+  .confirm-modal { width: 100%; max-width: 400px; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+    display: flex; flex-direction: column; overflow: hidden; }
+  .confirm-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .confirm-head h3 { margin: 0; font-size: 14px; font-weight: 700; flex: 1; }
+  .confirm-close-btn { width: 28px; height: 28px; padding: 0; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .confirm-close-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .confirm-body { padding: 14px 16px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .confirm-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  #logoutCancel { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+  #logoutCancel:hover { color: var(--text); border-color: var(--muted); filter: none; }
+  #logoutConfirm { background: var(--bad); color: #fff; border: 1px solid var(--bad); }
   .row-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
   .mono { font-family: var(--mono); font-size: 11.5px; }
   .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--brand); }
@@ -342,6 +361,20 @@
   </div>
 </section>
 </main>
+</div>
+
+<div class="confirm-backdrop" id="logoutBackdrop" role="dialog" aria-modal="true" aria-labelledby="logoutTitleHeading">
+  <div class="confirm-modal">
+    <div class="confirm-head">
+      <h3 id="logoutTitleHeading">Konfirmasi Logout</h3>
+      <button type="button" class="confirm-close-btn" id="logoutClose" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="confirm-body">Yakin ingin keluar dari sesi ini?</div>
+    <div class="confirm-foot">
+      <button type="button" class="btn ghost" id="logoutCancel">Cancel</button>
+      <button type="button" class="btn" id="logoutConfirm">Logout</button>
+    </div>
+  </div>
 </div>
 
 <div id="toast"></div>
@@ -827,10 +860,26 @@ $('#addUserBtn').onclick = async () => {
   loadOverview();
 };
 
-$('#logoutBtn').onclick = async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
-  location.href = '/login?next=/admin';
-};
+(() => {
+  const modal = $('#logoutBackdrop');
+  const confirmBtn = $('#logoutConfirm');
+  const closeModal = () => modal.classList.remove('open');
+  $('#logoutBtn').onclick = () => {
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = 'Logout';
+    modal.classList.add('open');
+  };
+  $('#logoutClose').onclick = closeModal;
+  $('#logoutCancel').onclick = closeModal;
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  confirmBtn.onclick = async () => {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Signing out…';
+    await fetch('/api/auth/logout', { method: 'POST' });
+    location.href = '/login?next=/admin';
+  };
+})();
 
 $('#refreshBtn').onclick = loadOverview;
 loadOverview();

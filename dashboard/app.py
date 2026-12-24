@@ -261,13 +261,6 @@ def db_viewer(request: Request):
     return FileResponse(STATIC / "db.html")
 
 
-@app.get("/axis")
-def axis_runner(request: Request):
-    if auth.auth_required() and not auth.workspace_from_request(request):
-        return RedirectResponse("/login?next=/axis", status_code=302)
-    return FileResponse(STATIC / "axis.html")
-
-
 @app.get("/bank")
 def scenario_bank(request: Request):
     if auth.auth_required() and not auth.workspace_from_request(request):
@@ -2010,7 +2003,7 @@ def get_run_report(run_id: str):
 def api_get_smtp():
     """Return workspace custom SMTP settings (password masked) + default recipient."""
     cfg = get_workspace_smtp()
-    default_to = os.environ.get("SMTP_DEFAULT_TO") or "mahyraibyfajri@gmail.com"
+    default_to = (os.environ.get("SMTP_DEFAULT_TO") or "").strip()
     if not cfg:
         return {"configured": False, "host": "", "port": 465, "username": "", "has_password": False, "default_to": default_to}
     return {
@@ -2075,10 +2068,12 @@ def send_run_ack(run_id: str, body: dict = Body(...)):
     subject = body.get("subject") or f"Execution Report - {run_id}"
     html_body = body.get("html_body") or ""
     standalone_html = body.get("standalone_html") or ""
-    default_to = os.environ.get("SMTP_DEFAULT_TO") or "mahyraibyfajri@gmail.com"
-    recipients = body.get("recipients") or [default_to]
+    default_to = (os.environ.get("SMTP_DEFAULT_TO") or "").strip()
+    recipients = body.get("recipients") or ([default_to] if default_to else [])
     if isinstance(recipients, str):
         recipients = [r.strip() for r in recipients.split(",") if r.strip()]
+    if not recipients:
+        raise HTTPException(400, "Recipient email wajib diisi (atau set SMTP_DEFAULT_TO di env)")
     smtp_mode = str(body.get("smtp_mode") or "mahyrai").strip().lower()
     custom_smtp = get_workspace_smtp(ws) if smtp_mode == "custom" else None
     if smtp_mode == "custom" and not (custom_smtp and custom_smtp.get("host") and custom_smtp.get("username") and custom_smtp.get("password")):
@@ -2138,12 +2133,12 @@ def send_run_ack(run_id: str, body: dict = Body(...)):
                 smtp_port = int(custom_smtp["port"])
                 smtp_pass = (custom_smtp["password"] or "").replace(" ", "")
             else:
-                sender = os.environ.get("SMTP_USER") or "mahyraibyfajri@gmail.com"
+                sender = (os.environ.get("SMTP_USER") or "").strip()
                 smtp_host = os.environ.get("SMTP_HOST") or "smtp.gmail.com"
                 smtp_port = int(os.environ.get("SMTP_PORT") or 465)
                 smtp_pass = (os.environ.get("SMTP_PASSWORD") or "").replace(" ", "")
-            if not smtp_pass:
-                print(f"[ack] skipped run={run_id}: SMTP_PASSWORD env var is not set", flush=True)
+            if not sender or not smtp_pass:
+                print(f"[ack] skipped run={run_id}: SMTP_USER/SMTP_PASSWORD env var is not set", flush=True)
                 return
             msg = MIMEMultipart("mixed")
             msg["Subject"] = subject
