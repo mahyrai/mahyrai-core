@@ -1,8 +1,91 @@
 """Helper bersama untuk Web automation Playwright: evidence screenshot & video MP4."""
+from contextlib import contextmanager
 import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Optional
+
+
+def _auto_video_stem() -> str:
+    """Derive a clean MP4 filename stem from PYTEST_CURRENT_TEST."""
+    raw = os.getenv("PYTEST_CURRENT_TEST", "")
+    if "::" in raw:
+        name = raw.split("::")[-1].split(" (", 1)[0].split("[", 1)[0].strip()
+    else:
+        name = "web_test"
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in name).strip("_")
+    return safe or "web_test"
+
+
+class _AutoVideoContext:
+    """Proxy Playwright BrowserContext that converts recorded .webm to .mp4 on close()."""
+
+    def __init__(self, ctx, vid_tmp: Path):
+        self._ctx = ctx
+        self._vid_tmp = vid_tmp
+        self._converted = False
+
+    def __getattr__(self, name):
+        return getattr(self._ctx, name)
+
+    def close(self, *args, **kwargs):
+        videos = []
+        if not self._converted:
+            try:
+                for pg in list(self._ctx.pages):
+                    vid = getattr(pg, "video", None)
+                    if vid is not None:
+                        videos.append(vid)
+            except Exception:
+                pass
+        try:
+            return self._ctx.close(*args, **kwargs)
+        finally:
+            if not self._converted and videos:
+                self._converted = True
+                ev = evidence_dir()
+                stem = _auto_video_stem()
+                for idx, vid in enumerate(videos, 1):
+                    try:
+                        webm_path = Path(vid.path())
+                    except Exception:
+                        continue
+                    out_name = f"{stem}.mp4" if idx == 1 else f"{stem}_{idx}.mp4"
+                    save_playwright_video(webm_path, ev / out_name)
+                    try:
+                        if webm_path.is_file():
+                            webm_path.unlink()
+                    except OSError:
+                        pass
+                try:
+                    self._vid_tmp.rmdir()
+                except OSError:
+                    pass
+
+
+class _AutoVideoBrowser:
+    """Proxy Playwright Browser that injects record_video_dir on new_context() automatically."""
+
+    def __init__(self, browser):
+        self._browser = browser
+
+    def __getattr__(self, name):
+        return getattr(self._browser, name)
+
+    def new_context(self, *args, **kwargs):
+        rec_video = os.getenv("MAHYRAI_EVIDENCE_VIDEO", "1") != "0"
+        if rec_video and "record_video_dir" not in kwargs:
+            vid_tmp = evidence_dir() / "_vid_tmp"
+            vid_tmp.mkdir(parents=True, exist_ok=True)
+            kwargs["record_video_dir"] = str(vid_tmp)
+            kwargs.setdefault(
+                "record_video_size",
+                kwargs.get("viewport") or {"width": 1280, "height": 800},
+            )
+            ctx = self._browser.new_context(*args, **kwargs)
+            return _AutoVideoContext(ctx, vid_tmp)
+        return self._browser.new_context(*args, **kwargs)
 
 
 def launch_web_browser(p, headless: bool = True, slow_mo: int = 200):
@@ -11,8 +94,10 @@ def launch_web_browser(p, headless: bool = True, slow_mo: int = 200):
     browser_name = os.getenv("MAHYRAI_BROWSER", "").lower()
     sm = int(os.getenv("MAHYRAI_WEB_SLOW_MO", str(slow_mo)))
     if browser_name == "firefox" or udid == "web:firefox":
-        return p.firefox.launch(headless=headless, slow_mo=sm)
-    return p.chromium.launch(channel="chrome", headless=headless, slow_mo=sm)
+        browser = p.firefox.launch(headless=headless, slow_mo=sm)
+    else:
+        browser = p.chromium.launch(channel="chrome", headless=headless, slow_mo=sm)
+    return _AutoVideoBrowser(browser)
 
 
 def evidence_dir() -> Path:
@@ -84,8 +169,11 @@ def goto_and_wait(page, url: str, timeout: int = 30000, settle_ms: int = 500):
 
 def save_playwright_video(webm_path: Path, mp4_out: Path) -> bool:
     """Konversi rekaman .webm Playwright ke .mp4 H.264 yuv420p."""
-    ffmpeg = shutil.which("ffmpeg") or (
-        "/usr/bin/ffmpeg" if Path("/usr/bin/ffmpeg").is_file() else None
+    if os.getenv("MAHYRAI_EVIDENCE_VIDEO", "1") == "0":
+        return False
+    ffmpeg = shutil.which("ffmpeg") or next(
+        (c for c in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg") if Path(c).is_file()),
+        None,
     )
     if not ffmpeg or not webm_path or not webm_path.is_file():
         return False
@@ -101,3 +189,66 @@ def save_playwright_video(webm_path: Path, mp4_out: Path) -> bool:
         timeout=60,
     )
     return res.returncode == 0 and mp4_out.is_file()
+
+
+@contextmanager
+def open_web_page(
+    p,
+    tc_code: str = "web_test",
+    headless: bool = True,
+    slow_mo: int = 200,
+    viewport: Optional[dict] = None,
+):
+    """Buka halaman Playwright dengan auto-record video MP4 ke evidence/<tc_code>.mp4."""
+    ev = evidence_dir()
+    vp = viewport or {"width": 1280, "height": 800}
+    rec_video = os.getenv("MAHYRAI_EVIDENCE_VIDEO", "1") != "0"
+    browser = launch_web_browser(p, headless=headless, slow_mo=slow_mo)
+    ctx_kwargs: dict = {"viewport": vp}
+    vid_tmp: Optional[Path] = None
+    if rec_video:
+        vid_tmp = ev / "_vid_tmp"
+        vid_tmp.mkdir(parents=True, exist_ok=True)
+        ctx_kwargs["record_video_dir"] = str(vid_tmp)
+        ctx_kwargs["record_video_size"] = vp
+    context = browser.new_context(**ctx_kwargs)
+    page = context.new_page()
+    try:
+        yield page
+    finally:
+        vid = None
+        if rec_video:
+            try:
+                vid = page.video
+            except Exception:
+                vid = None
+        try:
+            context.close()
+        except Exception:
+            pass
+        try:
+            browser.close()
+        except Exception:
+            pass
+        if vid is not None:
+            webm_path: Optional[Path] = None
+            try:
+                webm_path = Path(vid.path())
+            except Exception:
+                webm_path = None
+            if webm_path is not None:
+                safe = "".join(
+                    c if c.isalnum() or c in "-_" else "_"
+                    for c in (tc_code or "web_test")
+                ).strip("_") or "web_test"
+                save_playwright_video(webm_path, ev / f"{safe}.mp4")
+                try:
+                    if webm_path.is_file():
+                        webm_path.unlink()
+                except OSError:
+                    pass
+            if vid_tmp is not None:
+                try:
+                    vid_tmp.rmdir()
+                except OSError:
+                    pass

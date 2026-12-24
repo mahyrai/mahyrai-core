@@ -30,17 +30,18 @@
   [data-theme="dark"] header { background: rgba(23, 26, 33, .92); }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
-  header { position: sticky; top: 0; z-index: 10; background: rgba(246,246,244,.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
-  .header-in { max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 10px; }
-  .logo { height: 30px; width: auto; }
-  h1 { font-size: 16px; margin: 0; font-weight: 750; letter-spacing: .01em; }
-  .sub { font-size: 10.5px; color: var(--muted); }
+  header { position: sticky; top: 0; z-index: 10; background: rgba(246,246,244,.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
+  .header-in { max-width: 1400px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 12px; }
+  .logo { height: 28px; width: auto; }
+  h1 { font-size: 15px; margin: 0; font-weight: 750; letter-spacing: -.01em; line-height: 1.2; }
+  .sub { font-size: 11px; color: var(--muted); line-height: 1.2; margin-top: 1px; }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
   .spacer { margin-left: auto; }
-  .theme-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--brand); border-radius: 8px; padding: 5px 8px; cursor: pointer; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+  .theme-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--brand); border-radius: 8px; width: 32px; height: 32px; padding: 0; cursor: pointer; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
   .theme-btn svg { width: 16px; height: 16px; display: block; }
   .theme-btn:hover { border-color: var(--brand); }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 16px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
   .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
   .stat .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 700; }
   .stat .v { font-size: 22px; font-weight: 800; margin-top: 4px; color: var(--text); }
@@ -49,14 +50,19 @@
   .card-head h2 { margin: 0; font-size: 13.5px; font-weight: 700; }
   .card-body { padding: 14px 16px; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th.c, td.c { text-align: center; }
+  th.r, td.r { text-align: right; }
   tr:last-child td { border-bottom: none; }
-  input, select, textarea { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--accent-soft); }
-  input[type="number"] { width: 120px; }
-  textarea { width: 100%; min-height: 150px; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
-  .btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; border: none; background: var(--brand); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .cell-actions { display: flex; gap: 6px; align-items: center; }
+  input:not([type="checkbox"]), select, textarea { font-family: var(--sans); font-size: 12.5px; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  input:not([type="checkbox"]), select { height: 32px; padding: 0 10px; }
+  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--brand); cursor: pointer; vertical-align: middle; margin: 0; }
+  input:not([type="checkbox"]):focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input[type="number"] { width: 110px; }
+  textarea { width: 100%; min-height: 180px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: none; background: var(--brand); color: #fff; font-family: var(--sans); font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
   .btn:hover { filter: brightness(1.08); }
   .btn.ghost { background: var(--surface); color: var(--brand); border: 1px solid var(--border); }
   .btn.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--border); }
@@ -65,6 +71,59 @@
   .mono { font-family: var(--mono); font-size: 11.5px; }
   .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--brand); }
   .pill.err { background: var(--bad-soft); color: var(--bad); }
+  /* ---- Multi-page layout ---- */
+  .layout { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 200px 1fr; gap: 0; transition: grid-template-columns .16s ease; }
+  .layout.side-hidden { grid-template-columns: 48px 1fr; }
+  .side { position: sticky; top: 55px; align-self: start; height: calc(100vh - 55px); padding: 20px 10px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+  .side-top { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 10px; height: 26px; margin-bottom: 6px; }
+  .side-toggle { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 6px; width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .side-toggle:hover { border-color: var(--brand); color: var(--brand); }
+  .side-toggle svg { width: 14px; height: 14px; display: block; }
+  .side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 700; padding: 14px 10px 4px; white-space: nowrap; }
+  .side .side-top .grp { padding: 0; font-size: 15px; font-weight: 700; letter-spacing: .03em; line-height: 1; transform: translateY(-1px); }
+  .side a { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .side a svg { width: 15px; height: 15px; flex: none; }
+  .side a:hover { background: var(--surface-2); color: var(--text); }
+  .side a.active { background: var(--accent-soft); color: var(--brand); }
+  .layout.side-hidden .side { padding: 14px 6px; align-items: center; }
+  .layout.side-hidden .side-top { padding: 4px 0; justify-content: center; width: 100%; }
+  .layout.side-hidden .side .grp { display: none; }
+  .layout.side-hidden .side a { justify-content: center; width: 34px; height: 34px; padding: 0; }
+  .layout.side-hidden .side a span { display: none; }
+  .layout .wrap { max-width: none; margin: 0; width: 100%; min-width: 0; }
+  .page { display: none; flex-direction: column; gap: 16px; }
+  .page.active { display: flex; }
+  .page-title { display: flex; align-items: center; gap: 10px; height: 26px; }
+  .page-title h2 { margin: 0; font-size: 15px; font-weight: 750; line-height: 1; }
+  .page-title span { font-size: 12px; color: var(--muted); }
+  /* ---- Charts ---- */
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .chart-card .card-body { padding: 14px 16px 16px; }
+  .chart-card svg { width: 100%; height: auto; display: block; }
+  .chart-card .grid { stroke: var(--border); stroke-width: 1; }
+  .chart-card .axis { fill: var(--faint); font-size: 10px; font-family: var(--sans); }
+  .chart-empty { height: 180px; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 12.5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .donut-wrap { display: flex; align-items: center; gap: 22px; }
+  .donut-wrap svg { width: 170px; flex: none; }
+  .donut-wrap .legend { flex-direction: column; gap: 7px; margin: 0; }
+  .donut-wrap .legend b { color: var(--text); margin-left: 4px; }
+  .hbars { display: flex; flex-direction: column; gap: 11px; }
+  .hb-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: var(--muted); }
+  .hb-top .mono { color: var(--text); }
+  .hb-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .hb-fill { height: 100%; border-radius: 999px; transition: width .3s; }
+  .stat .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  @media (max-width: 900px) {
+    .layout, .layout.side-hidden { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 8px 12px; }
+    .side-toggle, .side .grp { display: none; }
+    .side a, .layout.side-hidden .side a { white-space: nowrap; width: auto; height: auto; padding: 7px 10px; }
+    .layout.side-hidden .side a span { display: inline; }
+    .charts { grid-template-columns: 1fr; }
+  }
   #toast { position: fixed; bottom: 20px; right: 20px; background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
 </style>
 </head>
@@ -74,19 +133,53 @@
     <img class="logo" src="/static/logo-mark.png" alt="mahyrAI">
     <div>
       <h1>Mahyra Super-User CMS</h1>
-      <div class="sub">Workspaces · Subscription Tiers · Model Registry · System Prompt</div>
+      <div class="sub">Control Plane · Multi-Tenant &amp; Monetization</div>
     </div>
     <div class="spacer"></div>
-    <a class="btn ghost" href="/db">DB Viewer</a>
-    <a class="btn ghost" href="/">← Mahyra CLI</a>
-    <button type="button" class="btn ghost" id="logoutBtn" title="Sign out">Logout</button>
-    <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme"></button>
+    <div class="header-actions">
+      <a class="btn ghost" href="/db">DB Viewer</a>
+      <a class="btn ghost" href="/">← Mahyra CLI</a>
+      <button type="button" class="btn ghost" id="logoutBtn" title="Sign out">Logout</button>
+      <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme"></button>
+    </div>
   </div>
 </header>
 
-<div class="wrap">
+<div class="layout">
+<nav class="side" id="sideNav">
+  <div class="side-top">
+    <div class="grp">Overview</div>
+    <button type="button" class="side-toggle" id="sideToggle" title="Minimize / Maximize sidebar" aria-label="Toggle sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button>
+  </div>
+  <a href="#dashboard" data-page="dashboard" title="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Dashboard</span></a>
+  <div class="grp">Tenants</div>
+  <a href="#workspaces" data-page="workspaces" title="Workspaces"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg><span>Workspaces</span></a>
+  <a href="#users" data-page="users" title="Users &amp; Roles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-4-5.5"/></svg><span>Users &amp; Roles</span></a>
+  <div class="grp">Monetization</div>
+  <a href="#plans" data-page="plans" title="Plans &amp; Add-ons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><circle cx="17" cy="14" r="1.5"/></svg><span>Plans &amp; Add-ons</span></a>
+  <div class="grp">AI Engine</div>
+  <a href="#models" data-page="models" title="Models &amp; Router"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg><span>Models &amp; Router</span></a>
+  <a href="#prompt" data-page="prompt" title="System Prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg><span>System Prompt</span></a>
+  <a href="#sessions" data-page="sessions" title="AI Sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>AI Sessions</span></a>
+</nav>
+<main class="wrap">
+<section class="page" data-page="dashboard">
+  <div class="page-title"><h2>Dashboard</h2><span id="dashRange">Last 14 days · WIB</span></div>
   <div class="stats" id="statsGrid"></div>
+  <div class="charts">
+    <div class="card chart-card"><div class="card-head"><h2>Test Runs per Day</h2></div><div class="card-body" id="chRuns"></div></div>
+    <div class="card chart-card"><div class="card-head"><h2>AI Token Usage per Day</h2></div><div class="card-body" id="chTokens"></div></div>
+    <div class="card chart-card"><div class="card-head"><h2>Token Quota per Workspace</h2></div><div class="card-body" id="chQuota"></div></div>
+    <div class="card chart-card"><div class="card-head"><h2>Workspaces by Tier</h2></div><div class="card-body" id="chTier"></div></div>
+    <div class="card chart-card"><div class="card-head"><h2>Pass Rate per Workspace</h2></div><div class="card-body" id="chPass"></div></div>
+    <div class="card chart-card"><div class="card-head"><h2>AI Session Status</h2></div><div class="card-body" id="chSess"></div></div>
+    <div class="card chart-card"><div class="card-head"><h2>Seats Used per Workspace</h2></div><div class="card-body" id="chSeats"></div></div>
+    <div class="card chart-card"><div class="card-head"><h2>AI Sessions per Day</h2></div><div class="card-body" id="chSessDaily"></div></div>
+  </div>
+</section>
 
+<section class="page" data-page="workspaces">
+  <div class="page-title"><h2>Workspaces</h2><span>Tenants, subscription tier &amp; token quota</span></div>
   <div class="card">
     <div class="card-head">
       <h2>Workspaces &amp; Subscription Quotas</h2>
@@ -113,6 +206,10 @@
     </div>
   </div>
 
+</section>
+
+<section class="page" data-page="users">
+  <div class="page-title"><h2>Users &amp; Roles</h2><span>Accounts, roles &amp; workspace assignment</span></div>
   <div class="card">
     <div class="card-head"><h2>Users &amp; Roles</h2></div>
     <div class="card-body">
@@ -133,11 +230,15 @@
     </div>
   </div>
 
+</section>
+
+<section class="page" data-page="models">
+  <div class="page-title"><h2>Models &amp; Router</h2><span>Model registry &amp; role-based routing</span></div>
   <div class="card">
     <div class="card-head"><h2>AI Model Registry</h2></div>
     <div class="card-body">
       <table>
-        <thead><tr><th>Enabled</th><th>Model ID</th><th>Label</th><th>Description</th><th>Required Tier</th><th>Save</th></tr></thead>
+        <thead><tr><th class="c" style="width:70px">Enabled</th><th>Model ID</th><th>Label</th><th>Description</th><th style="width:120px">Required Tier</th><th class="r" style="width:80px">Save</th></tr></thead>
         <tbody id="modelsBody"></tbody>
       </table>
     </div>
@@ -159,6 +260,60 @@
     </div>
   </div>
 
+</section>
+
+<section class="page" data-page="plans">
+  <div class="page-title"><h2>Plans &amp; Add-ons</h2><span>Base package (locked) + add-on toggles per tier</span></div>
+  <div class="card">
+    <div class="card-head">
+      <h2>Reporting Policy per Tier</h2>
+      <div class="spacer"></div>
+      <button class="btn" id="saveReportPolicyBtn">Save Reporting Policy</button>
+    </div>
+    <div class="card-body">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Included base features per package are locked (checked &amp; disabled). Checking additional toggles enables them as Add-ons.</div>
+      <table>
+        <thead><tr><th>Tier</th><th class="c">Console Log</th><th class="c">Screenshots</th><th class="c">Video Recording</th></tr></thead>
+        <tbody id="reportPolicyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Tier Feature Entitlements</h2>
+      <div class="spacer"></div>
+      <button class="btn" id="saveEntitlementsBtn">Save Entitlements</button>
+    </div>
+    <div class="card-body" style="overflow-x:auto">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Included base features per package are locked (checked &amp; disabled). Checking additional toggles enables them as Add-ons (<code>0</code> = unlimited).</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Tier</th>
+            <th class="c">Web</th>
+            <th class="c">API</th>
+            <th class="c">DB</th>
+            <th class="c">Mobile</th>
+            <th class="c">Troubleshoot AI</th>
+            <th class="c">Smart Router</th>
+            <th class="c">Media Upload</th>
+            <th class="c">Edit Test Data</th>
+            <th class="c">Email Report</th>
+            <th class="c">API Key</th>
+            <th class="c">Max Users</th>
+            <th class="c">Max TCs</th>
+          </tr>
+        </thead>
+        <tbody id="entitlementsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<section class="page" data-page="prompt">
+  <div class="page-title"><h2>System Prompt</h2><span>Global AI harness context</span></div>
   <div class="card">
     <div class="card-head">
       <h2>Mahyra System Prompt CMS</h2>
@@ -172,6 +327,10 @@
     </div>
   </div>
 
+</section>
+
+<section class="page" data-page="sessions">
+  <div class="page-title"><h2>AI Sessions</h2><span>Recent sessions across all workspaces</span></div>
   <div class="card">
     <div class="card-head"><h2>Recent AI Sessions (Global)</h2></div>
     <div class="card-body">
@@ -181,6 +340,8 @@
       </table>
     </div>
   </div>
+</section>
+</main>
 </div>
 
 <div id="toast"></div>
@@ -203,6 +364,13 @@ applyTheme(localStorage.getItem('mahyrai_theme') || 'light');
 $('#themeToggle').onclick = () => {
   applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
 };
+function applySide(hidden) {
+  const layout = $('.layout');
+  if (layout) layout.classList.toggle('side-hidden', !!hidden);
+  localStorage.setItem('mahyrai_cms_side_hidden', hidden ? '1' : '0');
+}
+applySide(localStorage.getItem('mahyrai_cms_side_hidden') === '1');
+$('#sideToggle').onclick = () => applySide(!$('.layout')?.classList.contains('side-hidden'));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n || 0).toLocaleString();
 const toast = m => { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 2200); };
@@ -214,13 +382,7 @@ async function loadOverview() {
     return;
   }
   const data = await res.json();
-  const st = data.stats;
-  $('#statsGrid').innerHTML = [
-    ['Workspaces', st.workspaces],
-    ['Total Tokens Used', fmt(st.total_tokens)],
-    ['Enabled Models', `${st.models_enabled} / ${st.models_total}`],
-    ['AI Sessions (Running)', `${st.sessions_total} (${st.sessions_running})`],
-  ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  renderDashboard(data);
 
   $('#wsBody').innerHTML = data.workspaces.map(w => `
     <tr data-ws="${esc(w.id)}">
@@ -241,10 +403,10 @@ async function loadOverview() {
       </td>
       <td class="mono">${fmt(w.tokens_used)}</td>
       <td><input class="ws-limit" type="number" value="${w.tokens_limit}"></td>
-      <td style="display:flex;gap:6px">
+      <td><div class="cell-actions">
         <button class="btn ws-save">Save</button>
         <button class="btn warn ws-reset">Reset Usage</button>
-      </td>
+      </div></td>
     </tr>`).join('');
 
   document.querySelectorAll('#wsBody tr').forEach(tr => {
@@ -294,19 +456,19 @@ async function loadOverview() {
 
   $('#modelsBody').innerHTML = data.models.map(m => `
     <tr data-m="${esc(m.id)}">
-      <td><input type="checkbox" class="m-en" ${m.enabled ? 'checked' : ''}></td>
-      <td class="mono">${esc(m.id)}</td>
-      <td><input class="m-lbl" value="${esc(m.label)}" style="width:190px"></td>
-      <td><input class="m-desc" value="${esc(m.description)}" style="width:220px"></td>
+      <td class="c"><input type="checkbox" class="m-en" ${m.enabled ? 'checked' : ''}></td>
+      <td class="mono" style="white-space:nowrap">${esc(m.id)}</td>
+      <td><input class="m-lbl" value="${esc(m.label)}" style="width:100%;min-width:195px"></td>
+      <td><input class="m-desc" value="${esc(m.description)}" style="width:100%;min-width:210px"></td>
       <td>
-        <select class="m-tier">
+        <select class="m-tier" style="width:100%">
           <option value="free" ${m.required_tier === 'free' ? 'selected' : ''}>free</option>
           <option value="bronze" ${m.required_tier === 'bronze' ? 'selected' : ''}>bronze</option>
           <option value="pro" ${m.required_tier === 'pro' ? 'selected' : ''}>pro</option>
           <option value="enterprise" ${m.required_tier === 'enterprise' ? 'selected' : ''}>enterprise</option>
         </select>
       </td>
-      <td><button class="btn m-save">Save</button></td>
+      <td class="r"><button class="btn m-save">Save</button></td>
     </tr>`).join('');
 
   document.querySelectorAll('#modelsBody tr').forEach(tr => {
@@ -347,6 +509,45 @@ async function loadOverview() {
       }).join('')}
     </tr>`).join('');
 
+  const rp = data.reporting_policy || {};
+  const rpBase = data.reporting_policy_base || {};
+  $('#reportPolicyBody').innerHTML = ['free', 'bronze', 'pro', 'enterprise'].map(tier => {
+    const cfg = rp[tier] || {};
+    const base = rpBase[tier] || {};
+    return `
+      <tr data-rp-tier="${tier}">
+        <td><span class="pill">${esc(tier)}</span></td>
+        ${['log', 'screenshot', 'video'].map(k => {
+          const locked = Boolean(base[k]);
+          const checked = locked || Boolean(cfg[k]);
+          return `<td class="c"><input type="checkbox" class="rp-flag" data-key="${k}" ${checked ? 'checked' : ''} ${locked ? 'disabled title="Included in base package"' : 'title="Add-on toggle"'}></td>`;
+        }).join('')}
+      </tr>`;
+  }).join('');
+
+  const ent = data.tier_entitlements || {};
+  const entBase = data.tier_entitlements_base || {};
+  const entBools = [
+    'platform_web', 'platform_api', 'platform_db', 'platform_mobile',
+    'troubleshoot_ai', 'smart_orchestrator', 'media_upload',
+    'editable_test_vars', 'email_report', 'api_key_access',
+  ];
+  $('#entitlementsBody').innerHTML = ['free', 'bronze', 'pro', 'enterprise'].map(tier => {
+    const cfg = ent[tier] || {};
+    const base = entBase[tier] || {};
+    return `
+      <tr data-ent-tier="${tier}">
+        <td><span class="pill">${esc(tier)}</span></td>
+        ${entBools.map(k => {
+          const locked = Boolean(base[k]);
+          const checked = locked || Boolean(cfg[k]);
+          return `<td class="c"><input type="checkbox" class="ent-flag" data-key="${k}" ${checked ? 'checked' : ''} ${locked ? 'disabled title="Included in base package"' : 'title="Add-on toggle"'}></td>`;
+        }).join('')}
+        <td class="c"><input type="number" min="0" class="ent-num" data-key="max_users" value="${Number(cfg.max_users ?? 0)}" style="width:68px;text-align:center"></td>
+        <td class="c"><input type="number" min="0" class="ent-num" data-key="max_tcs" value="${Number(cfg.max_tcs ?? 0)}" style="width:68px;text-align:center"></td>
+      </tr>`;
+  }).join('');
+
   $('#sessBody').innerHTML = data.sessions.map(s => `
     <tr>
       <td class="mono">${esc(s.id)}</td>
@@ -357,6 +558,164 @@ async function loadOverview() {
       <td>${s.status === 'running' ? `<button class="btn bad" onclick="stopSess('${esc(s.id)}')">Stop</button>` : '-'}</td>
     </tr>`).join('');
 }
+
+// ---------- Dashboard charts (pure SVG, no external libs) ----------
+const TIER_COLORS = { free: '#98a2b3', bronze: '#c98a2b', pro: '#10b095', enterprise: '#7c5cff' };
+const STATUS_COLORS = { done: '#1a7e4c', running: '#10b095', error: '#e02444', stopped: '#b87a14', cut: '#f5b942' };
+const cssVar = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const fmtK = n => { n = Number(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'k' : String(n); };
+const emptyChart = (m = 'No data yet') => `<div class="chart-empty">${m}</div>`;
+const legend = items => `<div class="legend">${items.map(i => `<span><i style="background:${i.color}"></i>${esc(i.label)}${i.value !== undefined ? ` <b>${fmt(i.value)}</b>` : ''}</span>`).join('')}</div>`;
+
+function axisGrid(W, P, ih, max, fmtv) {
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = P.t + ih * i / 4;
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" class="grid"/><text x="${P.l - 6}" y="${y + 3}" class="axis" text-anchor="end">${fmtv(max * (1 - i / 4))}</text>`;
+  }
+  return g;
+}
+function xLabels(rows, xOf, H, P) {
+  const n = rows.length;
+  return rows.map((r, i) => (i % 2 === (n - 1) % 2)
+    ? `<text x="${xOf(i)}" y="${H - P.b + 15}" class="axis" text-anchor="middle">${esc(r.date.slice(5))}</text>` : '').join('');
+}
+
+function stackedBars(rows, series) {
+  const total = rows.reduce((s, r) => s + series.reduce((a, x) => a + (r[x.key] || 0), 0), 0);
+  if (!total) return emptyChart('No test runs in this period');
+  const W = 560, H = 210, P = { l: 34, r: 8, t: 10, b: 24 }, iw = W - P.l - P.r, ih = H - P.t - P.b;
+  const max = Math.max(4, ...rows.map(r => series.reduce((a, x) => a + (r[x.key] || 0), 0)));
+  const bw = iw / rows.length, xOf = i => P.l + i * bw + bw / 2;
+  let g = axisGrid(W, P, ih, max, v => Math.round(v));
+  rows.forEach((r, i) => {
+    let y = P.t + ih;
+    const w = Math.max(4, bw * 0.6), x = xOf(i) - w / 2;
+    series.forEach(s => {
+      const v = r[s.key] || 0; if (!v) return;
+      const h = ih * v / max; y -= h;
+      g += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${s.color}"><title>${r.date} · ${s.label}: ${v}</title></rect>`;
+    });
+  });
+  g += xLabels(rows, xOf, H, P);
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>` + legend(series.map(s => ({ label: s.label, color: s.color, value: rows.reduce((a, r) => a + (r[s.key] || 0), 0) })));
+}
+
+function areaLine(rows, key, color, label, fmtv = fmtK) {
+  const total = rows.reduce((s, r) => s + (r[key] || 0), 0);
+  if (!total) return emptyChart(`No ${label.toLowerCase()} in this period`);
+  const W = 560, H = 210, P = { l: 40, r: 22, t: 10, b: 24 }, iw = W - P.l - P.r, ih = H - P.t - P.b;
+  const max = Math.max(1, ...rows.map(r => r[key] || 0)) * 1.1;
+  const n = rows.length, xOf = i => P.l + (n === 1 ? iw / 2 : iw * i / (n - 1)), yOf = v => P.t + ih - ih * v / max;
+  const pts = rows.map((r, i) => [xOf(i), yOf(r[key] || 0)]);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const area = `${line} L${pts[n - 1][0].toFixed(1)},${P.t + ih} L${pts[0][0].toFixed(1)},${P.t + ih} Z`;
+  let g = axisGrid(W, P, ih, max, fmtv);
+  g += `<path d="${area}" fill="${color}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  g += pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${rows[i][key] ? 3.2 : 0}" fill="${color}"><title>${rows[i].date} · ${label}: ${fmt(rows[i][key])}</title></circle>`).join('');
+  g += xLabels(rows, xOf, H, P);
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>` + legend([{ label: `${label} (total)`, color, value: total }]);
+}
+
+function donut(items) {
+  const list = items.filter(x => x.value > 0);
+  const total = list.reduce((s, x) => s + x.value, 0);
+  if (!total) return emptyChart();
+  const cx = 85, cy = 85, R = 72, r = 48;
+  let a = -Math.PI / 2, g = '';
+  const pt = (rad, ang) => `${(cx + rad * Math.cos(ang)).toFixed(2)},${(cy + rad * Math.sin(ang)).toFixed(2)}`;
+  list.forEach(x => {
+    const frac = x.value / total;
+    if (frac > 0.9999) {
+      g += `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="${x.color}" stroke-width="${R - r}"><title>${esc(x.label)}: ${x.value}</title></circle>`;
+      return;
+    }
+    const a2 = a + frac * Math.PI * 2, lg = frac > 0.5 ? 1 : 0;
+    g += `<path d="M${pt(R, a)} A${R},${R} 0 ${lg} 1 ${pt(R, a2)} L${pt(r, a2)} A${r},${r} 0 ${lg} 0 ${pt(r, a)} Z" fill="${x.color}" stroke="${cssVar('--surface')}" stroke-width="1.5"><title>${esc(x.label)}: ${x.value} (${Math.round(frac * 100)}%)</title></path>`;
+    a = a2;
+  });
+  g += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" style="font-size:22px;font-weight:800;fill:${cssVar('--text')}">${fmt(total)}</text><text x="${cx}" y="${cy + 15}" text-anchor="middle" class="axis">total</text>`;
+  return `<div class="donut-wrap"><svg viewBox="0 0 170 170">${g}</svg>${legend(list)}</div>`;
+}
+
+function hbars(items, emptyMsg) {
+  if (!items.length) return emptyChart(emptyMsg);
+  return `<div class="hbars">${items.map(it => {
+    const pct = it.max ? Math.min(100, (it.value / it.max) * 100) : 0;
+    return `<div class="hb" title="${esc(it.title || '')}"><div class="hb-top"><span class="mono">${esc(it.label)}</span><span>${esc(it.sub)}</span></div><div class="hb-track"><div class="hb-fill" style="width:${pct.toFixed(1)}%;background:${it.color}"></div></div></div>`;
+  }).join('')}</div>`;
+}
+
+function renderDashboard(data) {
+  const st = data.stats, ch = data.charts || {};
+  const runsDaily = ch.runs_daily || [], sessDaily = ch.sessions_daily || [];
+  const runsP = runsDaily.reduce((s, r) => s + r.passed, 0), runsF = runsDaily.reduce((s, r) => s + r.failed, 0);
+  const runsT = runsP + runsF, passRate = runsT ? Math.round(runsP / runsT * 100) : 0;
+  const tok14 = sessDaily.reduce((s, r) => s + r.tokens, 0);
+  $('#dashRange').textContent = `Last ${ch.days || 14} days · WIB · auto-refresh 4s`;
+  $('#statsGrid').innerHTML = [
+    ['Workspaces', st.workspaces, `${(data.users || []).length} users`],
+    ['Test Runs', fmt(runsT), `${runsP} passed · ${runsF} failed`],
+    ['Pass Rate', runsT ? `${passRate}%` : '-', `last ${ch.days || 14} days`],
+    ['AI Tokens', fmtK(tok14), `${fmtK(st.total_tokens)} lifetime`],
+    ['AI Sessions', fmt(st.sessions_total), `${st.sessions_running} running`],
+    ['Enabled Models', `${st.models_enabled}/${st.models_total}`, 'model registry'],
+  ].map(([k, v, d]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${esc(d)}</div></div>`).join('');
+
+  $('#chRuns').innerHTML = stackedBars(runsDaily, [
+    { key: 'passed', label: 'Passed', color: cssVar('--ok') },
+    { key: 'failed', label: 'Failed', color: cssVar('--bad') },
+  ]);
+  $('#chTokens').innerHTML = areaLine(sessDaily, 'tokens', cssVar('--brand'), 'Tokens');
+  $('#chSessDaily').innerHTML = areaLine(sessDaily, 'sessions', '#7c5cff', 'Sessions', v => Math.round(v));
+
+  const wsTier = Object.fromEntries((data.workspaces || []).map(w => [w.id, w.tier]));
+  $('#chQuota').innerHTML = hbars((data.workspaces || [])
+    .slice().sort((a, b) => (b.tokens_used / (b.tokens_limit || 1)) - (a.tokens_used / (a.tokens_limit || 1)))
+    .map(w => {
+      const pct = w.tokens_limit ? Math.round(w.tokens_used / w.tokens_limit * 100) : 0;
+      return { label: w.id, value: w.tokens_used, max: w.tokens_limit,
+        color: pct >= 90 ? cssVar('--bad') : pct >= 70 ? cssVar('--warn') : (TIER_COLORS[w.tier] || cssVar('--brand')),
+        sub: `${fmtK(w.tokens_used)} / ${fmtK(w.tokens_limit)} · ${pct}%`, title: `${w.tier} tier` };
+    }), 'No workspaces');
+
+  const tierCount = {};
+  (data.workspaces || []).forEach(w => { tierCount[w.tier] = (tierCount[w.tier] || 0) + 1; });
+  $('#chTier').innerHTML = donut(['free', 'bronze', 'pro', 'enterprise'].map(t => ({ label: t, value: tierCount[t] || 0, color: TIER_COLORS[t] })));
+
+  $('#chPass').innerHTML = hbars((ch.runs_by_workspace || []).map(r => {
+    const t = r.passed + r.failed, pct = t ? Math.round(r.passed / t * 100) : 0;
+    return { label: r.workspace_id, value: r.passed, max: t,
+      color: pct >= 80 ? cssVar('--ok') : pct >= 50 ? cssVar('--warn') : cssVar('--bad'),
+      sub: `${pct}% · ${r.passed}/${t} runs` };
+  }), 'No test runs yet');
+
+  const ss = ch.sessions_status || {};
+  $('#chSess').innerHTML = donut(Object.keys(ss).sort((a, b) => ss[b] - ss[a]).map(k => ({ label: k, value: ss[k], color: STATUS_COLORS[k] || cssVar('--faint') })));
+
+  const seats = {};
+  (data.users || []).forEach(u => { const w = u.workspace_id || 'default'; seats[w] = (seats[w] || 0) + 1; });
+  const ent = data.tier_entitlements || {};
+  $('#chSeats').innerHTML = hbars(Object.keys(seats).sort((a, b) => seats[b] - seats[a]).map(w => {
+    const tier = wsTier[w] || 'free', cap = Number((ent[tier] || {}).max_users || 0), used = seats[w];
+    const over = cap && used > cap;
+    return { label: w, value: used, max: cap || Math.max(...Object.values(seats)),
+      color: over ? cssVar('--bad') : (TIER_COLORS[tier] || cssVar('--brand')),
+      sub: `${used} / ${cap || '∞'} seats${over ? ' · over limit' : ''}`, title: `${tier} tier` };
+  }), 'No users');
+}
+
+// ---------- Page routing (hash-based) ----------
+const PAGES = ['dashboard', 'workspaces', 'users', 'plans', 'models', 'prompt', 'sessions'];
+function showPage() {
+  const want = location.hash.slice(1);
+  const page = PAGES.includes(want) ? want : 'dashboard';
+  document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.dataset.page === page));
+  document.querySelectorAll('#sideNav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', showPage);
+showPage();
 
 async function stopSess(id) {
   await fetch(`/api/ai/sessions/${encodeURIComponent(id)}/stop`, { method: 'POST' });
@@ -393,6 +752,43 @@ $('#saveRoutesBtn').onclick = async () => {
     body: JSON.stringify({ role_routes }),
   });
   toast('Router rules saved');
+  loadOverview();
+};
+
+$('#saveReportPolicyBtn').onclick = async () => {
+  const reporting_policy = {};
+  document.querySelectorAll('#reportPolicyBody tr').forEach(tr => {
+    const tier = tr.dataset.rpTier;
+    reporting_policy[tier] = {};
+    tr.querySelectorAll('.rp-flag').forEach(cb => {
+      reporting_policy[tier][cb.dataset.key] = cb.checked;
+    });
+  });
+  const r = await fetch('/api/admin/settings', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ reporting_policy }),
+  });
+  toast(r.ok ? 'Reporting policy saved' : 'Failed to save reporting policy');
+  loadOverview();
+};
+
+$('#saveEntitlementsBtn').onclick = async () => {
+  const tier_entitlements = {};
+  document.querySelectorAll('#entitlementsBody tr').forEach(tr => {
+    const tier = tr.dataset.entTier;
+    tier_entitlements[tier] = {};
+    tr.querySelectorAll('.ent-flag').forEach(cb => {
+      tier_entitlements[tier][cb.dataset.key] = cb.checked;
+    });
+    tr.querySelectorAll('.ent-num').forEach(inp => {
+      tier_entitlements[tier][inp.dataset.key] = Math.max(0, Number(inp.value || 0));
+    });
+  });
+  const r = await fetch('/api/admin/settings', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ tier_entitlements }),
+  });
+  toast(r.ok ? 'Tier entitlements saved' : 'Failed to save entitlements');
   loadOverview();
 };
 

@@ -71,6 +71,8 @@ def _annotate_validation(path: Path, tc_code: str, label: str, driver=None, elem
 
 def snap(driver, label, validate=False, tc_code="", element=None):
     """Simpan screenshot layar saat ini sebagai `<label>.png` (atau `VAL_<label>.png`)."""
+    if os.getenv("MAHYRAI_EVIDENCE_SCREENSHOT", "1") == "0":
+        return None
     if EVIDENCE_DIR is None:
         return None
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(label)).strip("_") or "step"

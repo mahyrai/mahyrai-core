@@ -6,7 +6,7 @@ Dashboard menyuntikkan env saat start run:
 
 Contoh di test:
     import tcdata
-    PHONE = tcdata.get("nomor", "083825494574")
+    PHONE = tcdata.get("nomor", "081234567890")
 """
 import json
 import os

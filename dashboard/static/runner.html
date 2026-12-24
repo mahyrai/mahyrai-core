@@ -109,6 +109,13 @@
   .ack-btn{padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--ink);font-size:11.5px;font-weight:600;cursor:pointer}
   .ack-btn.prim{background:var(--accent);border-color:var(--accent);color:#fff}
   .ack-mbody{flex:1;min-height:0;overflow:auto;padding:18px;background:#fff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .ack-submodal{max-width:440px}
+  .ack-form{display:flex;flex-direction:column;gap:12px}
+  .ack-field{display:flex;flex-direction:column;gap:4px}
+  .ack-field label{font-size:11.5px;font-weight:600;color:#374151}
+  .ack-field input{padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;font-family:inherit;color:#111827;background:#fff}
+  .ack-field input:focus{outline:none;border-color:var(--accent)}
+  .ack-mfoot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--divider);background:var(--surface-2)}
   .btn-run{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;transition:background .15s;white-space:nowrap;flex:none}
   .btn-run:hover{background:var(--accent-hi)}
   .btn-run:disabled{opacity:.55;cursor:not-allowed}
@@ -271,8 +278,8 @@
 
   /* ===== beautified run log (history) — disalin dari index.html ===== */
   .term { font-family: var(--mono); font-size: 12px; line-height: 1.6; }
-  .rl-ts { color: var(--faint); font-size: 10.5px; margin-right: 10px; user-select: none; }
-  .rl-row { display: flex; align-items: baseline; padding: 1px 0; }
+  .rl-ts { color: var(--faint); font-size: 10.5px; user-select: none; flex: 0 0 auto; white-space: nowrap; word-break: keep-all; min-width: 8.5ch; font-variant-numeric: tabular-nums; }
+  .rl-row { display: flex; align-items: baseline; gap: 10px; padding: 1px 0; }
   .rl-step .rl-ico { color: var(--brand); margin-right: 6px; }
   .rl-test { font-weight: 700; color: var(--brand); margin: 8px 0 4px; }
   .rl-val { margin: 3px 0 3px 26px; padding: 5px 12px; background: var(--surface-2);
@@ -288,8 +295,8 @@
   .rl-http.ok { background: var(--ok-soft); color: var(--ok); }
   .rl-http.bad { background: var(--bad-soft); color: var(--bad); }
   .rl-ms { margin-left: 6px; font-size: 10.5px; color: var(--faint); }
-  .rl-plain { color: var(--ink); }
-  .rl-dim { color: var(--faint); }
+  .rl-plain { color: var(--ink); min-width: 0; flex: 1 1 0%; overflow-wrap: anywhere; }
+  .rl-dim { color: var(--faint); min-width: 0; flex: 1 1 0%; overflow-wrap: anywhere; }
   .rl-env { margin: 0 0 8px; }
   .rl-env summary { cursor: pointer; color: var(--faint); font-size: 11px; padding: 2px 0; }
   .rl-env pre { margin: 4px 0 0; padding: 8px 10px; background: var(--surface-2);
@@ -391,6 +398,7 @@
       <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
     </div>
     <span class="copyright">© 2026 mahyrAI</span>
+    <span id="envBadge" style="display:none;font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--brand);margin-left:10px" title="Active environment"></span>
     <div class="dev" style="margin-left:14px">
       <span class="dev-dot checking" id="devDot"></span>
       <span id="devName">Checking…</span>
@@ -485,6 +493,60 @@
     <div class="ack-mbody" id="ackMbody"></div>
   </div>
 </div>
+<div class="ack-backdrop" id="smtpBackdrop" onclick="if(event.target===this)closeSmtpModal()">
+  <div class="ack-modal ack-submodal">
+    <div class="ack-mhead">
+      <h3>Add SMTP</h3>
+      <button type="button" class="ack-btn" onclick="closeSmtpModal()">✕</button>
+    </div>
+    <div class="ack-mbody">
+      <div class="ack-form">
+        <div class="ack-field">
+          <label for="smtpHost">SMTP Host</label>
+          <input type="text" id="smtpHost" placeholder="smtp.gmail.com">
+        </div>
+        <div class="ack-field">
+          <label for="smtpPort">SMTP Port</label>
+          <input type="number" id="smtpPort" value="465" placeholder="465">
+        </div>
+        <div class="ack-field">
+          <label for="smtpUser">Sender Email (SMTP User)</label>
+          <input type="email" id="smtpUser" placeholder="sender@company.com">
+        </div>
+        <div class="ack-field">
+          <label for="smtpPass">SMTP Password / App Password</label>
+          <input type="password" id="smtpPass" placeholder="App password">
+        </div>
+        <div id="smtpHint" style="font-size:11.5px;color:#6b7280"></div>
+      </div>
+    </div>
+    <div class="ack-mfoot">
+      <button type="button" class="ack-btn prim" id="smtpSaveBtn">Save</button>
+      <button type="button" class="ack-btn" id="smtpMahyraBtn">Send ACK by mahyrAI</button>
+    </div>
+  </div>
+</div>
+<div class="ack-backdrop" id="ackToBackdrop" onclick="if(event.target===this)closeAckToModal()">
+  <div class="ack-modal ack-submodal">
+    <div class="ack-mhead">
+      <h3>Email Tujuan ACK</h3>
+      <button type="button" class="ack-btn" onclick="closeAckToModal()">✕</button>
+    </div>
+    <div class="ack-mbody">
+      <div class="ack-form">
+        <div id="ackToSenderInfo" style="font-size:12px;color:#4b5563"></div>
+        <div class="ack-field">
+          <label for="ackToInput">Email Tujuan (pisahkan dengan koma jika lebih dari 1)</label>
+          <input type="text" id="ackToInput" placeholder="qa@company.com, lead@company.com">
+        </div>
+      </div>
+    </div>
+    <div class="ack-mfoot">
+      <button type="button" class="ack-btn" onclick="closeAckToModal()">Cancel</button>
+      <button type="button" class="ack-btn prim" id="ackToSendBtn">Send ACK</button>
+    </div>
+  </div>
+</div>
 <script>
 const $=s=>document.querySelector(s);
 const _SVG_FLASK='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L14 8V3"/></svg>';
@@ -539,6 +601,7 @@ const layananField=(code,v)=>{
 /* Satu TC terlihat (mis. /runner?focus=…) → tampilkan test data-nya, bisa
    diedit dan langsung dipakai run berikutnya. */
 async function loadDataBox(){
+  if(sharedRunId)return;
   const t=tests.length===1?tests[0]:null;
   if(!t)return;
   try{
@@ -607,7 +670,12 @@ function shareRunnerUrl(code,btn){
 }
 let lastShownMeta=null;
 let lastShownLog='';
+let activeEnv='development';
+let ackDefaultTo='';
+let ackSmtpMode='mahyrai';
 function closeAckModal(){$('#ackBackdrop')?.classList.remove('open');}
+function closeSmtpModal(){$('#smtpBackdrop')?.classList.remove('open');}
+function closeAckToModal(){$('#ackToBackdrop')?.classList.remove('open');}
 function getTcDurFromLog(tcCode){
   if(!lastShownLog||!tcCode)return null;
   const lines=lastShownLog.split('\n');
@@ -642,10 +710,10 @@ function sendEmailAck(code){
   const pct=total?Math.round((passed/total)*100):0;
   const tObj=tests.find(x=>x.code===code)||tests[0]||{};
   const suiteName=tObj.title||code;
-  const hdrDev=($('#devName')?.textContent||'').trim();
+  const hdrDev=($('#devPickBtn > span:first-child')?.textContent||$('#devName')?.textContent||'').trim();
   const logDevMatch=lastShownLog.match(/\[device\][^\n]*?\bmodel=([^\s|\n]+)/i);
   const logDev=logDevMatch?logDevMatch[1].trim():'';
-  const rawDev=m.device_model||m.device_name||logDev||(m.device&&!/^(myxl|axis|vivo_y29|ios)$/i.test(m.device)?m.device:'')||(hdrDev&&!/^(checking|no\b)/i.test(hdrDev)?hdrDev:'')||m.device||'';
+  const rawDev=m.device_model||m.device_name||logDev||(m.device&&!/^(android|ios)$/i.test(m.device)?m.device:'')||(hdrDev&&!/^(checking|no\b)/i.test(hdrDev)?hdrDev:'')||m.device||'';
   const devLabel=(targetPlatform||'android').toUpperCase();
   const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#0f766e';
   const rows=suiteSubTests.length
@@ -657,9 +725,11 @@ function sendEmailAck(code){
   const tdL='border:1px solid #e5e7eb;padding:7px 12px;color:#6b7280;font-weight:600;width:28%';
   const tdV='border:1px solid #e5e7eb;padding:7px 12px;color:#111827';
   const html=''
-    +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;border:1.5px solid '+accent+';border-radius:8px;padding:12px 14px">'
-    +'<div><div style="font-size:16px;font-weight:700;color:#111827">'+escapeHtml(devLabel)+' - '+escapeHtml(suiteName)+'</div><div style="font-size:12px;color:#6b7280;margin-top:2px">'+escapeHtml(dateStr)+'</div></div>'
-    +'<span style="padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:'+(isPass?accent:'#dc2626')+'">'+escapeHtml(st)+'</span></div>'
+    +'<div style="margin-bottom:14px;border:1.5px solid '+accent+';border-radius:8px;padding:12px 14px">'
+    +'<table style="width:100%;border-collapse:collapse"><tr>'
+    +'<td style="vertical-align:top;padding-right:12px"><div style="font-size:16px;font-weight:700;color:#111827">'+escapeHtml(devLabel)+' - '+escapeHtml(suiteName)+'</div><div style="font-size:12px;color:#6b7280;margin-top:2px">'+escapeHtml(dateStr)+'</div></td>'
+    +'<td style="vertical-align:top;text-align:right;white-space:nowrap"><span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.2;color:#fff;background:'+(isPass?accent:'#dc2626')+'">'+escapeHtml(st)+'</span></td>'
+    +'</tr></table></div>'
     +wrap+'<table style="'+tbl+'"><thead><tr><th colspan="2" style="'+th+'">Project Information</th></tr></thead><tbody>'
     +'<tr><td style="'+tdL+'">Report Date</td><td style="'+tdV+'">'+escapeHtml(shortDate)+'</td></tr>'
     +'<tr><td style="'+tdL+'">Status</td><td style="'+tdV+';font-weight:700;color:'+(isPass?accent:'#dc2626')+'">'+(isPass?'OK':escapeHtml(st))+'</td></tr>'
@@ -686,16 +756,16 @@ function sendEmailAck(code){
     +wrap+'<table style="'+tbl+'"><thead><tr><th style="'+th+';text-align:center">No</th><th style="'+th+'">Test Case</th><th style="'+th+';text-align:center">Duration</th><th style="'+th+';text-align:center">Result</th></tr></thead><tbody>'
     +rows+'</tbody></table></div>';
   $('#ackMbody').innerHTML=html;
-  const doSendAck=async(btn,label,recipients)=>{
+  const doSendAck=async(btn,label,recipients,smtpMode)=>{
     const rid=sharedRunId||selectedRunId;
     if(!rid){alert('Run ID tidak ditemukan.');return;}
     btn.disabled=true;
     btn.textContent='Sending…';
     try{
       const docClone=document.documentElement.cloneNode(true);
-      docClone.querySelectorAll('#ackBackdrop, #imgBox, #suiteTcDrawer, #dataSection, #historyList, .btn-ack, .btn-share, .btn-run, script').forEach(el=>el.remove());
+      docClone.querySelectorAll('#ackBackdrop, #smtpBackdrop, #ackToBackdrop, #imgBox, #suiteTcDrawer, #dataSection, #historyList, .dev-pick-menu, .btn-ack, .btn-share, .btn-run, script').forEach(el=>el.remove());
       const standaloneHtml='<!doctype html>\n'+docClone.outerHTML;
-      const payload={subject:devLabel+' - '+suiteName,html_body:html,standalone_html:standaloneHtml};
+      const payload={subject:devLabel+' - '+suiteName,html_body:html,standalone_html:standaloneHtml,smtp_mode:smtpMode||'mahyrai'};
       if(recipients)payload.recipients=recipients;
       const res=await fetch('/api/runs/'+encodeURIComponent(rid)+'/ack',{
         method:'POST',
@@ -705,21 +775,85 @@ function sendEmailAck(code){
       const data=await res.json().catch(()=>({}));
       if(!res.ok)throw new Error(data.detail||('HTTP '+res.status));
       btn.textContent='Sent ✓';
-      setTimeout(()=>closeAckModal(),900);
+      setTimeout(()=>{closeAckToModal();closeSmtpModal();closeAckModal();},900);
     }catch(err){
       alert('Gagal kirim ACK: '+err.message);
       btn.disabled=false;
       btn.textContent=label;
     }
   };
+  const openAckToModal=(mode,senderText)=>{
+    ackSmtpMode=mode;
+    $('#ackToSenderInfo').textContent=senderText;
+    const inp=$('#ackToInput');
+    if(!inp.value.trim())inp.value=ackDefaultTo||'';
+    const sendBtn=$('#ackToSendBtn');
+    sendBtn.disabled=false;
+    sendBtn.textContent='Send ACK';
+    sendBtn.onclick=()=>{
+      const raw=inp.value.split(',').map(s=>s.trim()).filter(Boolean);
+      if(!raw.length){alert('Email tujuan wajib diisi.');inp.focus();return;}
+      doSendAck(sendBtn,'Send ACK',raw,ackSmtpMode);
+    };
+    $('#ackToBackdrop').classList.add('open');
+    setTimeout(()=>inp.focus(),50);
+  };
+  const openSmtpModal=async()=>{
+    const saveBtn=$('#smtpSaveBtn');
+    saveBtn.disabled=false;
+    saveBtn.textContent='Save';
+    try{
+      const r=await fetch('/api/smtp');
+      if(r.ok){
+        const cfg=await r.json();
+        ackDefaultTo=cfg.default_to||'';
+        if(cfg.host)$('#smtpHost').value=cfg.host;
+        if(cfg.port)$('#smtpPort').value=cfg.port;
+        if(cfg.username)$('#smtpUser').value=cfg.username;
+        $('#smtpPass').value='';
+        $('#smtpHint').textContent=cfg.configured?'SMTP tersimpan aktif ('+cfg.username+'). Kosongkan password jika tidak ingin mengganti.':'Isi SMTP sendiri untuk mengirim dari email Anda, atau pilih Send ACK by mahyrAI.';
+      }
+    }catch(_){}
+    saveBtn.onclick=async()=>{
+      const host=$('#smtpHost').value.trim();
+      const port=parseInt($('#smtpPort').value||'465',10);
+      const username=$('#smtpUser').value.trim();
+      const password=$('#smtpPass').value;
+      if(!host||!username||!port){alert('SMTP host, port, dan sender email wajib diisi.');return;}
+      saveBtn.disabled=true;
+      saveBtn.textContent='Saving…';
+      try{
+        const res=await fetch('/api/smtp',{
+          method:'PUT',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({host,port,username,password})
+        });
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok)throw new Error(data.detail||('HTTP '+res.status));
+        closeSmtpModal();
+        openAckToModal('custom','Pengirim: Custom SMTP ('+data.username+' via '+data.host+':'+data.port+')');
+      }catch(err){
+        alert('Gagal simpan SMTP: '+err.message);
+      }finally{
+        saveBtn.disabled=false;
+        saveBtn.textContent='Save';
+      }
+    };
+    $('#smtpMahyraBtn').onclick=()=>{
+      closeSmtpModal();
+      openAckToModal('mahyrai','Pengirim: SMTP bawaan mahyrAI');
+    };
+    $('#smtpBackdrop').classList.add('open');
+  };
   const testBtn=$('#ackTestBtn');
+  testBtn.style.display=activeEnv==='development'?'':'none';
   testBtn.disabled=false;
   testBtn.textContent='Test Send ACK';
-  testBtn.onclick=()=>doSendAck(testBtn,'Test Send ACK',['qa-team@example.internal']);
+  testBtn.onclick=()=>doSendAck(testBtn,'Test Send ACK',['qa-team@example.internal'],'mahyrai');
   const mailBtn=$('#ackMailBtn');
   mailBtn.disabled=false;
   mailBtn.textContent='Send ACK';
-  mailBtn.onclick=()=>doSendAck(mailBtn,'Send ACK',null);
+  mailBtn.onclick=()=>openSmtpModal();
   $('#ackBackdrop').classList.add('open');
 }
 function setRunBtn(btn,on){
@@ -826,10 +960,6 @@ function setDeviceUI(){
   const qs=new URLSearchParams(location.search),focus=qs.get('focus');
   if(focus) tests=tests.filter(t=>t.code===focus);
   initSuiteSplit(scenarios);
-  if(targetPlatform!=='ios'&&capsRes&&capsRes.myxl&&tests.length===1){
-    const m=(tests[0].module||'').toLowerCase(),p=(tests[0].pytest_path||'').toLowerCase();
-    if(m.includes('myxl')||p.includes('myxl'))capsKey='myxl';
-  }
   // ?tests=<path1,path2> dari dashboard (multi): filter berdasarkan pytest_path
   const testsParam=qs.get('tests');
   if(testsParam){const set=new Set(testsParam.split(','));tests=tests.filter(t=>set.has(t.pytest_path));}
@@ -958,7 +1088,7 @@ async function initSuiteSplit(allScenarios){
   if(!isSuite){suiteSubTests=[];return;}
   suiteSubTests=matched.map(s=>({
     code:s.code,
-    title:(s.title||'').replace(/^\[PREPAID XL GO - EN SUBS\]\s*-\s*/i,''),
+    title:s.title||'',
     nodeid:s.pytest_path,
     status:'pending',
   }));
@@ -1115,7 +1245,7 @@ function renderRunLog(term,log){
 
     if(junkRe.test(line)){envLines.push(raw);continue}
 
-    const node=line.match(/^(tests\/\S+::\S+)/);
+    const node=line.match(/^(tests\/\S+::\S+)(?:\s+(.*))?$/);
     const step=line.match(/^(?:tests\/\S+::\S+\s+)?\[step\]\s*(.*)$/);
     const apiReq=line.match(/^\[api-req\]\s*(.*)$/);
     const apiRes=line.match(/^\[api-res\]\s*(.*)$/);
@@ -1196,8 +1326,24 @@ function renderRunLog(term,log){
       frag.appendChild(mk('rl-banner ok','✓ '+sumOk[1].trim()));
     }else if(sumBad){
       frag.appendChild(mk('rl-banner bad','✕ '+sumBad[1].trim()));
+    }else if(node){
+      if(node[1]!==testNode){
+        testNode=node[1];
+        frag.appendChild(mk('rl-test',testNode));
+      }
+      if(node[2]&&node[2].trim()){
+        frag.appendChild(row(ts,mk('rl-plain',node[2].trim())));
+      }
     }else{
-      frag.appendChild(row(ts,mk(/error|exception/i.test(line)?'rl-dim':'rl-plain',line)));
+      const joinedStatus=line.match(/^(PASSED|FAILED)(\[.*)$/);
+      if(joinedStatus){
+        const badge=mk('rl-http '+(joinedStatus[1]==='PASSED'?'ok':'bad'),joinedStatus[1]);
+        badge.style.marginLeft='0';
+        frag.appendChild(row(ts,badge));
+        frag.appendChild(row(ts,mk('rl-plain',joinedStatus[2])));
+      }else{
+        frag.appendChild(row(ts,mk(/error|exception/i.test(line)?'rl-dim':'rl-plain',line)));
+      }
     }
   }
   if(envLines.length){
@@ -1257,8 +1403,17 @@ async function loadReport(id){
   let files=[];
   try{
     const res=await fetch('/api/runs/'+encodeURIComponent(id)+'/evidence');
+    const data=await res.json().catch(()=>({}));
+    if(res.status===403){
+      badge.textContent='Locked';
+      box.innerHTML='<div class="hr-empty">HTML Report &amp; Evidence tidak tersedia di tier ini.<br>'
+        +'<span style="font-size:11.5px;color:var(--sub)">'
+        +escapeHtml(data.detail||'Upgrade tier workspace untuk membuka HTML Report, screenshot, dan video evidence.')
+        +'</span></div>';
+      return;
+    }
     if(!res.ok) throw new Error('HTTP '+res.status);
-    files=(await res.json()).files||[];
+    files=data.files||[];
   }catch(e){
     box.innerHTML='<div class="hr-empty">Gagal memuat report.<br>'
       +(String(e.message||e).includes('404')
@@ -1366,6 +1521,54 @@ $('#rAiClose').onclick=()=>{
   if(rAiEs){rAiEs.close();rAiEs=null;}
 };
 
+function cleanAiPath(s){
+  return String(s||'')
+    .replace(/\/(?:Users|home)\/[^\s"'`]+\/mahyrai-core\//g,'')
+    .replace(/\/(?:Users|home)\/[^\s"'`]+\//g,'~/')
+    .replace(/\.(?:py|js|html|css|json|md|sh|txt)\b/gi,'');
+}
+function friendlyAiFile(p){
+  const base=String(p||'').split(/[\\/]/).filter(Boolean).pop()||'';
+  return base.replace(/\.(?:py|js|html|css|json|md|sh|txt)$/i,'');
+}
+function friendlyToolMeta(name){
+  const n=String(name||'').toLowerCase();
+  if(/read|view|list|glob|find/.test(n))return{verb:'membaca file'};
+  if(/edit|write|replace|patch/.test(n))return{verb:'mengedit kode'};
+  if(/run_command|bash|shell|exec/.test(n))return{verb:'menjalankan perintah'};
+  if(/search|grep|rg/.test(n))return{verb:'mencari referensi'};
+  return{verb:name||'memproses'};
+}
+function friendlyToolHint(name,raw){
+  const meta=friendlyToolMeta(name);
+  try{
+    const o=JSON.parse(raw);
+    let t='';
+    if(meta.verb==='membaca file'||meta.verb==='mengedit kode'){
+      const p=o.Path||o.Target||o.file_path||o.path||'';
+      if(p)t=friendlyAiFile(p);
+    }else if(meta.verb==='menjalankan perintah'){
+      t=o.toolSummary||o.Description||cleanAiPath(String(o.CommandLine||o.command||'').split('\n')[0]);
+    }else{
+      t=o.toolSummary||o.Description||o.Query||o.query||o.pattern||friendlyAiFile(o.Path||o.path||'');
+    }
+    t=cleanAiPath(String(t||'').split('\n')[0].trim());
+    if(t){
+      if(t.length>42)t=t.slice(0,42)+'…';
+      return meta.verb+' · '+t;
+    }
+  }catch(_){}
+  return meta.verb;
+}
+function renderAiMd(src){
+  let h=escapeHtml(cleanAiPath(src||''));
+  h=h.replace(/```([\s\S]*?)```/g,(_,c)=>'<pre style="margin:6px 0;padding:8px 10px;border-radius:6px;background:var(--bg);border:1px solid var(--border);overflow:auto;font-size:11px">'+c.trim()+'</pre>');
+  h=h.replace(/`([^`\n]+)`/g,'<code style="font-family:var(--mono);font-size:11px;padding:1px 4px;border-radius:4px;background:var(--bg)">$1</code>');
+  h=h.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+  h=h.replace(/\n/g,'<br>');
+  return h;
+}
+
 async function attachRunnerAi(id, replayEvents){
   rAiSid=id;
   setRunnerAiBusy(true);
@@ -1378,7 +1581,7 @@ async function attachRunnerAi(id, replayEvents){
 
   const renderEv=ev=>{
     if(ev.type==='prompt'){
-      const uDiv=document.createElement('div');uDiv.className='ai-msg u';uDiv.textContent=ev.prompt||'(lampiran)';chat.appendChild(uDiv);
+      const uDiv=document.createElement('div');uDiv.className='ai-msg u';uDiv.textContent=cleanAiPath(ev.prompt||'(lampiran)');chat.appendChild(uDiv);
       return;
     }
     if(ev.type==='stream_event'){
@@ -1396,11 +1599,12 @@ async function attachRunnerAi(id, replayEvents){
           setWait('berpikir…');
         }else if(cb.type==='tool_use'){
           const det=document.createElement('details');det.className='ai-step';
-          det.innerHTML='<summary>'+_SVG_WRENCH+' '+escapeHtml(cb.name||'tool')+'</summary><pre></pre>';
+          const lbl=friendlyToolMeta(cb.name).verb;
+          det.innerHTML='<summary>'+_SVG_WRENCH+' '+escapeHtml(lbl)+'</summary><pre></pre>';
           chat.insertBefore(det,wDiv.parentNode?wDiv:null);
           lastTool=det.querySelector('pre');
           curStream={kind:'tool',name:cb.name||'tool',text:'',sum:det.querySelector('summary'),pre:lastTool};
-          setWait('menjalankan '+(cb.name||'tool')+'…');
+          setWait(lbl+'…');
         }else{curStream=null;}
       }else if(e.type==='content_block_delta'&&curStream){
         const d=e.delta||{};
@@ -1410,17 +1614,16 @@ async function attachRunnerAi(id, replayEvents){
             curStream.el=document.createElement('div');curStream.el.className='ai-msg a';
             chat.insertBefore(curStream.el,wDiv.parentNode?wDiv:null);
           }
-          if(curStream.el)curStream.el.textContent=curStream.text;
+          if(curStream.el)curStream.el.innerHTML=renderAiMd(curStream.text);
         }else if(d.type==='thinking_delta'&&curStream.kind==='think'){
           curStream.text+=d.thinking||'';
           curStream.sum.innerHTML=_SVG_THINK+' thinking · '+curStream.text.length+' karakter';
-          curStream.pre.textContent=curStream.text;
+          curStream.pre.textContent=cleanAiPath(curStream.text);
         }else if(d.type==='input_json_delta'&&curStream.kind==='tool'){
           curStream.text+=d.partial_json||'';
-          let hint=curStream.text.split('\n')[0];
-          try{const o=JSON.parse(curStream.text);hint=o.CommandLine||o.command||o.Path||o.path||o.file_path||o.query||hint}catch(ex){}
-          curStream.sum.innerHTML=_SVG_WRENCH+' '+escapeHtml(curStream.name)+' · '+escapeHtml(String(hint).slice(0,55));
-          curStream.pre.textContent=curStream.text;
+          const hint=friendlyToolHint(curStream.name,curStream.text);
+          curStream.sum.innerHTML=_SVG_WRENCH+' '+escapeHtml(hint);
+          curStream.pre.textContent='';
         }
       }else if(e.type==='content_block_stop'){
         if(curStream&&curStream.kind==='tool')setWait('menganalisis hasil…');
@@ -1430,7 +1633,7 @@ async function attachRunnerAi(id, replayEvents){
       for(const c of (ev.message&&ev.message.content)||[]){
         if(c.type==='tool_result'&&lastTool){
           const txt=typeof c.content==='string'?c.content:JSON.stringify(c.content||'');
-          if(txt.trim())lastTool.textContent+=(lastTool.textContent?'\n':'')+'↳ '+txt.slice(0,1000);
+          if(txt.trim())lastTool.textContent+=(lastTool.textContent?'\n':'')+'↳ '+cleanAiPath(txt).slice(0,1000);
           lastTool=null;
         }
       }
@@ -1566,6 +1769,16 @@ function submitRunnerAi(){
 }
 $('#rAiSend').onclick=submitRunnerAi;
 $('#rAiInput').addEventListener('keydown',e=>{if(e.key==='Enter')submitRunnerAi()});
+fetch('/api/health').then(r=>r.ok?r.json():null).then(h=>{
+  if(h&&h.env)activeEnv=h.env;
+  const eb=document.getElementById('envBadge');
+  if(eb&&h&&h.env_label){
+    eb.textContent=h.env_label;
+    eb.style.display='inline-flex';
+    if(h.env==='staging'){eb.style.color='#d97706';eb.style.borderColor='rgba(217,119,6,.35)';}
+    else if(h.env==='production'){eb.style.color='#dc2626';eb.style.borderColor='rgba(220,38,38,.35)';}
+  }
+}).catch(()=>{});
 </script>
 </body>
 </html>
