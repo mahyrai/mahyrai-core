@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 02:15 WIB*
+*Last updated: 2026-12-25 02:29 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -101,3 +101,4 @@
 | 2026-12-25 02:03 | `[UI]` | Replaced native logout `confirm()` with custom styled `#logoutBackdrop` confirmation modal (click-outside/`Escape` close, `Signing out…` state) in `dashboard/static/index.html` and `dashboard/static/admin.html` (`unit_tests/`: `68 passed in 0.81s`, `self_tests/`: `5 passed in 10.68s`). |
 | 2026-12-25 02:05 | `[UI]` | Added frosted backdrop blur (`rgba(0,0,0,.42)` + `backdrop-filter: blur(4px)`) to `.addtc-backdrop` and `.confirm-backdrop` in `dashboard/static/index.html` and `dashboard/static/admin.html` (`unit_tests/`: `68 passed in 0.76s`). |
 | 2026-12-25 02:15 | `[SETUP]` | Added Stage 1 GitHub Actions CI (`.github/workflows/ci.yml`: `unit-and-hygiene` + `self-e2e`) and `SELF_E2E_BROWSER_CHANNEL` env override in `self_tests/conftest.py` (`unit_tests/`: `68 passed in 0.75s`, `self_tests/`: `5 passed in 29.69s`). |
+| 2026-12-25 02:29 | `[FIX]` | Made `test_01_login_and_dashboard_layout` (`self_tests/test_mahyrai_self_e2e.py`) self-contained on fresh empty CI DBs via temporary `SELF-E2E-LAYOUT-01` seed (`self_tests/`: `5 passed in 16.61s`). |

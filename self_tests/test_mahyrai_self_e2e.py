@@ -10,7 +10,20 @@ def test_01_login_and_dashboard_layout(authed_page):
     expect(ws_badge).to_contain_text(WORKSPACE)
     expect(authed_page.locator("#modRail")).to_be_visible()
     expect(authed_page.locator("#modRailList")).to_be_visible()
-    assert authed_page.locator("#modRailList .mod-grp").count() >= 1
+    if authed_page.locator("#modRailList .mod-grp").count() == 0:
+        resp = authed_page.request.post(
+            f"{BASE_URL}/api/scenarios",
+            data={
+                "code": "SELF-E2E-LAYOUT-01",
+                "title": "Self E2E Layout Seed",
+                "module": "Web SelfE2E",
+                "pytest_path": f"tests/{WORKSPACE}/test_self_e2e_layout.py::test_self_e2e_layout_01",
+                "status": "draft",
+            },
+        )
+        assert resp.status == 201, resp.text()
+        authed_page.reload(wait_until="networkidle")
+    expect(authed_page.locator("#modRailList .mod-grp").first).to_be_visible(timeout=15000)
 
 
 def test_02_add_tc_command_multifile_and_no_autodispatch(authed_page, tmp_path):
