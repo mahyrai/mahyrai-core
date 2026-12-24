@@ -9,9 +9,9 @@ from playwright.sync_api import sync_playwright
 from tests.evidence import snap, snap_val
 from tests.web_helpers import evidence_dir, goto_and_wait, launch_web_browser, save_playwright_video, wait_page_ready
 
-ADMIN_URL = os.getenv("DONOR_ADMIN_URL", "https://donor.rscm.co.id/admin")
-VALID_EMAIL = os.getenv("DONOR_ADMIN_EMAIL", "assurance.ppsi@gmail.com")
-VALID_PASSWORD = os.getenv("DONOR_ADMIN_PASSWORD", "Rscm@1234567")
+ADMIN_URL = os.getenv("TC_URL") or os.getenv("DONOR_ADMIN_URL", "https://donor.rscm.co.id/admin")
+VALID_EMAIL = os.getenv("TC_EMAIL") or os.getenv("DONOR_ADMIN_EMAIL", "assurance.ppsi@gmail.com")
+VALID_PASSWORD = os.getenv("TC_PASSWORD") or os.getenv("DONOR_ADMIN_PASSWORD", "Rscm@1234567")
 
 
 def mask_password(raw: str) -> str:
@@ -79,13 +79,19 @@ def test_tc_donor_01_valid_login(page):
     snap(page, f"{tc}_01_login_page")
 
     email_in, pwd_in, submit_btn = _find_login_fields(page)
+    page.wait_for_load_state("networkidle")
     _log(tc, f"Fill email={VALID_EMAIL}, password={mask_password(VALID_PASSWORD)}")
     email_in.fill(VALID_EMAIL)
     pwd_in.fill(VALID_PASSWORD)
     snap(page, f"{tc}_02_filled_form")
 
     submit_btn.click()
+    try:
+        page.wait_for_url(lambda url: "/login" not in url.lower(), timeout=15000)
+    except Exception:
+        pass
     wait_page_ready(page, timeout=15000, settle_ms=1000)
+    page.locator("text=TOTAL KEGIATAN").first.wait_for(state="visible", timeout=15000)
 
     current_url = page.url
     body_text = page.locator("body").inner_text()
@@ -106,11 +112,13 @@ def test_tc_donor_02_wrong_password(page):
     goto_and_wait(page, ADMIN_URL)
 
     email_in, pwd_in, submit_btn = _find_login_fields(page)
+    page.wait_for_load_state("networkidle")
     _log(tc, f"Fill email={VALID_EMAIL}, password={mask_password(wrong_pwd)}")
     email_in.fill(VALID_EMAIL)
     pwd_in.fill(wrong_pwd)
     submit_btn.click()
     wait_page_ready(page, timeout=10000, settle_ms=800)
+    page.locator("text=Email atau password salah.").first.wait_for(state="visible", timeout=10000)
 
     snap_val(page, tc, "wrong_password_rejected")
     body_text = page.locator("body").inner_text()

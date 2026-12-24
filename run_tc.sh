@@ -10,8 +10,13 @@ TEST_ARG="$2"
 export CAPS="$CAPS_ARG"
 export PYTHONUNBUFFERED=1
 cd "$(dirname "$0")"
+# Draft-gate & isolasi workspace (workspace non-default hanya boleh run TC yang sudah disetujui)
+.venv/bin/python workspace_guard.py "$TEST_ARG" || exit 3
 RUN_ID="$(date +%Y%m%d-%H%M%S)-cli$$"
-export MAHYRAI_RUN_DIR="${MAHYRAI_RUN_DIR:-$PWD/dashboard/runs/$RUN_ID}"
+# Simpan run di folder runs milik environment aktif (dev/staging = dashboard/runs/dev) supaya
+# muncul di History dashboard environment yang sama.
+RUNS_BASE="$(.venv/bin/python -c 'from config.environments import get_runs_dir; print(get_runs_dir())')"
+export MAHYRAI_RUN_DIR="${MAHYRAI_RUN_DIR:-$RUNS_BASE/$RUN_ID}"
 mkdir -p "$MAHYRAI_RUN_DIR"
 STARTED=$(date +%s)
 RC_FILE="$MAHYRAI_RUN_DIR/.rc"

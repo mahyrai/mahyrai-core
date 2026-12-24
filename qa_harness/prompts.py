@@ -1,0 +1,165 @@
+"""QA-only prompt context, strict workspace summary, and run diagnostics."""
+from __future__ import annotations
+
+import json
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Optional
+
+import db
+
+QA_HARNESS_CONTEXT = (
+    "[Mahyra QA Harness:\n"
+    "- Identity: Mahyra, QA engineer (reply EN/ID).\n"
+    "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> <file>`. No `pip/playwright install`.\n"
+    "- Helpers: `tests/{web_helpers,api_helpers,mobile_helpers,evidence,tcdata}.py` (`open_web_page(p, tc_code)` for web MP4). Vars in `test_vars` (no `_`, `tcdata.py`). Log `[TC] <CODE> | Expected: ... | Result: ...`.\n"
+    "- Isolation: active `WORKSPACE_ID` ONLY; never touch other workspaces.\n"
+    "- 4-PHASE WORKFLOW:\n"
+    "  1) Explore & Plan: tell user before read-only exploration, summarize plan.\n"
+    "  2) Draft & Register: show Draft TC (code, module, title, priority: critical|high|normal|low, tags: smoke|regression|sanity|negative, steps, expected, test_vars) & run `.venv/bin/python -m qa_harness.tc_cli draft --json '<...>'` (or `reject <CODE>` on dispute). STOP & wait for approval.\n"
+    "  3) Approve & Script: run `.venv/bin/python -m qa_harness.tc_cli approve <CODE>`, write script in `tests/<workspace_id>/` (non-default).\n"
+    "  4) Run & Report: run `sh run_tc.sh`, verify PASSED & evidence, report results.]"
+)
+
+
+def _load_meta(folder: Path) -> Optional[dict]:
+    """Read meta.json inside a run directory if valid."""
+    mf = folder / "meta.json"
+    if not mf.exists():
+        return None
+    try:
+        return json.loads(mf.read_text())
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
+def _pick_run_dir(runs_dir: Path, run_id: Optional[str]) -> Optional[Path]:
+    """Select a run folder by run_id, or latest / latest_failed."""
+    if not runs_dir.exists():
+        return None
+    if run_id and run_id not in ("latest", "latest_failed"):
+        cand = runs_dir / Path(run_id).name
+        return cand if cand.is_dir() else None
+    dirs = sorted((d for d in runs_dir.iterdir() if d.is_dir()), key=lambda d: d.name, reverse=True)
+    if run_id == "latest_failed":
+        for d in dirs:
+            m = _load_meta(d)
+            if m and m.get("status") in ("failed", "error"):
+                return d
+    return dirs[0] if dirs else None
+
+
+def _decode_pytest_path(raw_val: Optional[str]) -> str:
+    if not raw_val:
+        return ""
+    try:
+        parsed = json.loads(raw_val)
+        return str(parsed) if parsed is not None else ""
+    except (json.JSONDecodeError, TypeError):
+        return str(raw_val)
+
+
+def build_workspace_context(workspace_id: str, max_journeys: int = 15) -> str:
+    """Build a compact summary of apps/journeys belonging ONLY to workspace_id."""
+    ws = (workspace_id or "default").strip() or "default"
+    script_dir = "tests/" if ws == "default" else f"tests/{ws}/"
+    lines = [
+        "[Active Workspace Context:",
+        f"- workspace_id: {ws}",
+        f"- script_dir: {script_dir}",
+    ]
+    rows: list[tuple] = []
+    try:
+        conn = db.get_connection()
+        try:
+            rows = conn.execute(
+                "SELECT tc.module, tc.status, td.value "
+                "FROM test_cases tc "
+                "LEFT JOIN test_data td "
+                "  ON td.tc_id = tc.id AND td.key = 'pytest_path' AND td.workspace_id = tc.workspace_id "
+                "WHERE tc.workspace_id = ?",
+                (ws,),
+            ).fetchall()
+        finally:
+            conn.close()
+    except Exception:
+        lines.append("- existing apps/journeys: (unavailable)]")
+        return "\n".join(lines)
+
+    if not rows:
+        lines.append(
+            f"- existing apps/journeys: (none yet — create new Application '<Platform> <App Name>' "
+            f"& {script_dir}test_<app>_<journey>.py)]"
+        )
+        return "\n".join(lines)
+
+    grouped: dict[tuple[str, str], list[int]] = {}
+    for module, status, raw_path in rows:
+        mod = module or "(unnamed)"
+        ppath = _decode_pytest_path(raw_path)
+        counts = grouped.setdefault((mod, ppath), [0, 0])
+        if status == "active":
+            counts[0] += 1
+        else:
+            counts[1] += 1
+
+    lines.append("- existing apps/journeys:")
+    for (module, ppath), (active_cnt, draft_cnt) in sorted(grouped.items())[:max_journeys]:
+        target = ppath or "(no script yet)"
+        lines.append(f"  * {module} -> {target} ({active_cnt} active, {draft_cnt} draft)")
+    lines.append("- Reuse existing module & pytest_path when adding TCs to the same app/journey.]")
+    return "\n".join(lines)
+
+
+def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
+    """Build a compact QA run summary (without developer repo references) for AI troubleshooting."""
+    rdir = _pick_run_dir(runs_dir, run_id)
+    if not rdir:
+        return ""
+    meta = _load_meta(rdir) or {}
+    lines = [
+        f"[Konteks Run Test Harness: {rdir.name}]",
+        f"- status: {meta.get('status', 'unknown')} | caps: {meta.get('caps', '-')} | "
+        f"duration: {meta.get('duration', '-')}s | source: {meta.get('source', 'dashboard')}",
+    ]
+    if meta.get("tests"):
+        lines.append(f"- tests: {', '.join(meta['tests'])}")
+
+    rxml = rdir / "result.xml"
+    if rxml.exists():
+        try:
+            root = ET.fromstring(rxml.read_text(errors="replace"))
+            failures = []
+            for tc in root.iter("testcase"):
+                for tag in ("failure", "error"):
+                    el = tc.find(tag)
+                    if el is not None:
+                        msg = (el.attrib.get("message") or "").strip().splitlines()[0:1]
+                        msg_s = msg[0][:180] if msg else ""
+                        body = "\n".join((el.text or "").strip().splitlines()[-6:])
+                        failures.append(
+                            f"  * {tc.attrib.get('classname', '')}::{tc.attrib.get('name', '')} [{tag}] {msg_s}\n"
+                            + (f"    {body[:400]}" if body else "")
+                        )
+            if failures:
+                lines.append("- kegagalan (result.xml):")
+                lines.extend(failures[:5])
+        except ET.ParseError:
+            pass
+
+    ev_dir = rdir / "evidence"
+    if ev_dir.is_dir():
+        files = sorted(f.name for f in ev_dir.iterdir() if f.is_file())
+        if files:
+            lines.append(f"- evidence ({ev_dir}): {', '.join(files[:10])}")
+            xmls = [str(ev_dir / f) for f in files if f.endswith(".xml")]
+            if xmls:
+                lines.append(f"- UI hierarchy XML fail: {', '.join(xmls[:3])}")
+
+    lines.extend([
+        "- panduan troubleshoot:",
+        "  1) inspeksi file test milik workspace & pesan error di result.xml",
+        "  2) periksa evidence (.png / UI hierarchy .xml) bila tersedia",
+        "  3) jelaskan akar masalah + beri saran perbaikan konkret sebelum mengubah script",
+    ])
+    return "\n".join(lines)

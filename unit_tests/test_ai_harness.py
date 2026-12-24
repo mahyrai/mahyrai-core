@@ -191,10 +191,12 @@ def test_build_run_context(tmp_path):
 
 
 def test_slim_harness_context_and_session_handoff(tmp_path):
-    # Harness context harus tetap ringkas (< 1100 chars) namun merujuk AGENTS.md & tracker
+    # Harness context harus tetap ringkas (< 1100 chars) & bebas instruksi developer repo
     assert len(ai_harness.AI_HARNESS_CONTEXT) < 1100
-    assert "AGENTS.md" in ai_harness.AI_HARNESS_CONTEXT
-    assert "docs/tracker/" in ai_harness.AI_HARNESS_CONTEXT
+    assert "AGENTS.md" not in ai_harness.AI_HARNESS_CONTEXT
+    assert "docs/tracker/" not in ai_harness.AI_HARNESS_CONTEXT
+    assert "qa_harness.tc_cli draft" in ai_harness.AI_HARNESS_CONTEXT
+    assert "qa_harness.tc_cli approve" in ai_harness.AI_HARNESS_CONTEXT
 
     sdir = tmp_path / "20261221-224500-abc123"
     sdir.mkdir()

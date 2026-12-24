@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - "feat/**"
+      - "fix/**"
+      - "docs/**"
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Syntax check core modules
+        run: |
+          python -m py_compile \
+            db.py \
+            secrets_crypto.py \
+            workspace_guard.py \
+            config/environments.py \
+            dashboard/app.py \
+            dashboard/auth.py \
+            dashboard/cms.py \
+            dashboard/ai_harness.py \
+            qa_harness/tc_cli.py \
+            qa_harness/guard.py \
+            qa_harness/prompts.py
+
+      - name: Hygiene check (no tracked secrets or runtime DBs)
+        run: |
+          FORBIDDEN=$(git ls-files \
+            .env .env.dev .env.staging .env.production \
+            data/.data_key 'data/dev/*' .cgcignore)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "ERROR: forbidden files are tracked in git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+
+      - name: Run unit tests
+        run: pytest unit_tests/ -v
+
+  self-e2e:
+    needs: unit-and-hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright Chromium
+        run: playwright install --with-deps chromium
+
+      - name: Seed dev database for eval-ws
+        env:
+          MAHYRAI_ENV: dev
+        run: |
+          python -c "
+          import db
+          from dashboard import auth, subscription
+          db.init_db()
+          auth.create_user('eval@mahyrai.local', 'eval1234', role='user', workspace_id='eval-ws')
+          subscription.set_workspace_tier('eval-ws', 'pro')
+          "
+
+      - name: Start dev server and run self-E2E suite (0 AI tokens)
+        env:
+          MAHYRAI_ENV: dev
+          MAHYRAI_REQUIRE_AUTH: "1"
+          SELF_E2E_BROWSER_CHANNEL: ""
+        run: |
+          uvicorn dashboard.app:app --host 127.0.0.1 --port 8000 > /tmp/mahyrai-ci.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+          READY=0
+          for i in $(seq 1 20); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/login || true)
+            if [ "$CODE" = "200" ]; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then
+            echo "Server failed to become ready:"
+            cat /tmp/mahyrai-ci.log
+            exit 1
+          fi
+
+          pytest self_tests/ -v

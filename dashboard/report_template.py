@@ -35,8 +35,13 @@ def _parse_log(log_text: str) -> tuple[dict, list[dict]]:
     return dev, tcs
 
 
-def build_run_report_html(run_dir: Path, suite_title: str = "") -> str:
+def build_run_report_html(
+    run_dir: Path,
+    suite_title: str = "",
+    policy: dict | None = None,
+) -> str:
     """Bangun dokumen HTML report ringkas dari folder run (untuk preview localhost)."""
+    pol = {"log": True, "screenshot": True, "video": True, **(policy or {})}
     run_id = run_dir.name
     meta_path = run_dir / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.is_file() else {}
@@ -69,9 +74,9 @@ def build_run_report_html(run_dir: Path, suite_title: str = "") -> str:
                 continue
             ext = f.suffix.lower()
             url = f"/api/runs/{run_id}/evidence/{f.name}"
-            if ext == ".mp4":
+            if ext == ".mp4" and pol["video"]:
                 videos.append({"name": f.name, "url": url})
-            elif ext in (".png", ".jpg", ".jpeg", ".webp"):
+            elif ext in (".png", ".jpg", ".jpeg", ".webp") and pol["screenshot"]:
                 images.append({"name": f.name, "url": url, "val": f.name.startswith("VAL_")})
 
     tc_rows = "".join(
@@ -84,18 +89,20 @@ def build_run_report_html(run_dir: Path, suite_title: str = "") -> str:
         for i, t in enumerate(tcs, 1)
     ) or f"<tr><td class='num'>1</td><td class='code'>{html.escape(code)}</td><td>{html.escape(title)}</td><td class='st {'ok' if is_pass else 'bad'}'>{html.escape(status)}</td></tr>"
 
+    vid_empty = "<div class='empty'>Tidak ada rekaman video.</div>" if pol["video"] else "<div class='empty'>Video report tidak aktif pada tier ini.</div>"
     vid_html = "".join(
         f"<video controls playsinline preload='metadata' src='{html.escape(v['url'])}'></video>"
         for v in videos
-    ) or "<div class='empty'>Tidak ada rekaman video.</div>"
+    ) or vid_empty
 
+    img_empty = "<div class='empty'>Tidak ada screenshot.</div>" if pol["screenshot"] else "<div class='empty'>Screenshot report tidak aktif pada tier ini.</div>"
     img_html = "".join(
         f"""<a href="{html.escape(im['url'])}" class="shot" title="{html.escape(im['name'])}">
           <img loading="lazy" src="{html.escape(im['url'])}" alt="{html.escape(im['name'])}">
           <span>{'VALIDASI · ' if im['val'] else ''}{html.escape(im['name'])}</span>
         </a>"""
         for im in images
-    ) or "<div class='empty'>Tidak ada screenshot.</div>"
+    ) or img_empty
 
     badge_cls = "ok" if is_pass else "bad"
     return f"""<!doctype html>
@@ -181,7 +188,7 @@ def build_run_report_html(run_dir: Path, suite_title: str = "") -> str:
   <div class="card">
     <details>
       <summary>Console Log ({len(log_text.splitlines())} baris)</summary>
-      <pre>{html.escape(log_text)}</pre>
+      <pre>{html.escape(log_text) if pol["log"] else "Console log dinonaktifkan oleh kebijakan reporting."}</pre>
     </details>
   </div>
 </div>

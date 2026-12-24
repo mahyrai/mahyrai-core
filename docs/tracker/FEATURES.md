@@ -1,6 +1,6 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-22 00:36 WIB*
+*Last updated: 2026-12-22 02:05 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
@@ -38,7 +38,7 @@
 | `TEST-03` | DB / SQL Testing | `tests/test_dummy_db.py` | Done | SQLite test suite (`6/6` passed; local `log_tc` helper in `56cbfa3`). |
 | `TEST-04` | Evidence Capture | `tests/evidence.py` | Done | `snap` and `snap_val` evidence helpers. |
 | `TEST-05` | CLI Runner & Run Recorder | `run_tc.sh`, `record_cli_run.py`, `conftest.py` | Done | Executes tests via CLI and records results into `dashboard/runs/` & DB. |
-| `TEST-06` | Mobile Automation (Appium) | `requirements.txt`, `config/capabilities.json` | Partial | `Appium-Python-Client==5.3.1` installed; dedicated `tests/mobile_helpers.py` not yet created in `mahyrai-core`. |
+| `TEST-06` | Mobile Automation (Appium) | `requirements.txt`, `config/capabilities.json`, `tests/mobile_helpers.py` | Done | `Appium-Python-Client==5.3.1` installed; `tests/mobile_helpers.py` (`wait_visible`, `wait_clickable`, `tap_if_present`, `dismiss_mobile_obstacles`, `scroll_down`, `hide_keyboard_safe`, `log_tc`, `load_capabilities`) unit-tested (`5/5` in `unit_tests/test_mobile_helpers.py`). |
 
 ## 5. Process & Governance
 | ID | Feature | Location | Status | Notes |

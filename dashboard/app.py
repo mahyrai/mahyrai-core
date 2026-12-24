@@ -5,6 +5,7 @@ Jalankan dari root mahyrAI (dengan venv aktif):
     uvicorn dashboard.app:app --host 0.0.0.0 --port 8000
 (--host 0.0.0.0 agar bisa dibuka dari iPhone satu Wi-Fi via http://<ip Mac>:8000)
 """
+import hashlib
 import json
 import os
 import re
@@ -26,13 +27,16 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parent.parent  # mahyrAI/
 sys.path.insert(0, str(ROOT))
 from db import (  # noqa: E402
-    get_connection, reset_request_workspace, resolve_workspace,
-    set_request_workspace, vars_for_run,
+    approve_test_case, get_connection, get_workspace_smtp, register_test_case,
+    reject_test_case, reset_request_workspace, resolve_workspace,
+    set_request_workspace, set_workspace_smtp, vars_for_run,
 )
+import secrets_crypto  # noqa: E402
+from config.environments import get_env_profile, get_runs_dir, resolve_env  # noqa: E402
 from dashboard import ai_harness, auth, cms, orchestrator, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
-RUNS = DASH / "runs"
-RUNS.mkdir(exist_ok=True)
+RUNS = get_runs_dir()
+RUNS.mkdir(parents=True, exist_ok=True)
 AI_DIR = DASH / "ai"
 AI_DIR.mkdir(exist_ok=True)
 CAPS_FILE = ROOT / "config" / "capabilities.json"
@@ -113,6 +117,7 @@ async def workspace_and_admin_middleware(request: Request, call_next):
 def auth_me(request: Request):
     sess = auth.get_session_user(request)
     ws = auth.workspace_from_request(request)
+    env_info = get_env_profile()
     return {
         "authenticated": bool(ws or sess),
         "user": sess,
@@ -120,28 +125,71 @@ def auth_me(request: Request):
         "auth_required": auth.auth_required(),
         "admin_protected": bool(auth.admin_key_value()),
         "admin_authorized": auth.is_admin_authorized(request),
+        "env": env_info["env"],
+        "env_label": env_info["label"],
     }
 
 
+def _is_https(request: Optional[Request]) -> bool:
+    """Detect HTTPS either directly or behind a TLS-terminating proxy (e.g. cloudflared)."""
+    if request is None:
+        return False
+    proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if proto == "https":
+        return True
+    return request.url.scheme == "https"
+
+
 @app.post("/api/auth/login")
-def auth_login(body: dict):
+def auth_login(body: dict, request: Request = None):
     email = (body.get("email") or "").strip()
     password = body.get("password") or ""
+    ip = auth.client_ip_from_request(request)
+    is_secure = _is_https(request)
     if email:
+        bucket = f"user:{ip}:{email.lower()}"
+        allowed, retry_after = auth.check_login_rate_limit(bucket)
+        if not allowed:
+            raise HTTPException(
+                429,
+                f"Too many failed login attempts. Try again in {retry_after}s",
+                headers={"Retry-After": str(retry_after)},
+            )
+        local_part = email.split("@", 1)[0].lower()
+        active_env = resolve_env()
+        hdrs = request.headers if request is not None else {}
+        host = (hdrs.get("x-forwarded-host") or hdrs.get("host") or "").lower()
+        if local_part.endswith("-stg"):
+            if active_env != "staging" or "trycloudflare.com" not in host:
+                raise HTTPException(403, "Staging account (-stg) is only allowed on the trycloudflare staging URL")
+        elif local_part.endswith("-dev") and active_env != "dev":
+            raise HTTPException(403, "Dev account (-dev) is only allowed in the dev environment")
         user = auth.authenticate_user(email, password)
         if not user:
+            auth.record_login_failure(bucket)
             raise HTTPException(401, "Invalid email or password")
+        auth.clear_login_failures(bucket)
         token = auth.create_session(user)
         resp = JSONResponse({"ok": True, "workspace_id": user["workspace_id"], "role": user["role"], "email": user["email"]})
-        resp.set_cookie(auth.SESSION_COOKIE, token, httponly=True, samesite="lax", path="/", max_age=auth.SESSION_TTL_SEC)
+        resp.set_cookie(auth.SESSION_COOKIE, token, httponly=True, samesite="lax", secure=is_secure, path="/", max_age=auth.SESSION_TTL_SEC)
         return resp
 
     key = (body.get("access_key") or "").strip()
+    key_bucket = f"wskey:{ip}"
+    allowed, retry_after = auth.check_login_rate_limit(key_bucket)
+    if not allowed:
+        raise HTTPException(
+            429,
+            f"Too many failed login attempts. Try again in {retry_after}s",
+            headers={"Retry-After": str(retry_after)},
+        )
     ws = auth.lookup_workspace_by_key(key)
     if not ws:
+        auth.record_login_failure(key_bucket)
         raise HTTPException(401, "Invalid credentials")
+    auth.clear_login_failures(key_bucket)
     resp = JSONResponse({"ok": True, "workspace_id": ws, "role": "user"})
-    resp.set_cookie(auth.WS_COOKIE, key, httponly=True, samesite="lax", path="/")
+    resp.set_cookie(auth.WS_COOKIE, key, httponly=True, samesite="lax", secure=is_secure, path="/")
     return resp
 
 
@@ -156,14 +204,25 @@ def auth_logout(request: Request):
 
 
 @app.post("/api/admin/auth")
-def admin_auth_login(body: dict):
+def admin_auth_login(body: dict, request: Request = None):
+    ip = auth.client_ip_from_request(request)
+    bucket = f"admin:{ip}"
+    allowed, retry_after = auth.check_login_rate_limit(bucket)
+    if not allowed:
+        raise HTTPException(
+            429,
+            f"Too many failed admin login attempts. Try again in {retry_after}s",
+            headers={"Retry-After": str(retry_after)},
+        )
     expected = auth.admin_key_value()
     provided = (body.get("admin_key") or "").strip()
     if expected and provided != expected:
+        auth.record_login_failure(bucket)
         raise HTTPException(401, "Invalid admin key")
+    auth.clear_login_failures(bucket)
     resp = JSONResponse({"ok": True})
     if provided:
-        resp.set_cookie(auth.ADMIN_COOKIE, provided, httponly=True, samesite="lax", path="/")
+        resp.set_cookie(auth.ADMIN_COOKIE, provided, httponly=True, samesite="lax", secure=_is_https(request), path="/")
     return resp
 
 live: dict[str, dict] = {}  # run_id -> {"lines": list[str], "done": bool}
@@ -172,6 +231,7 @@ ai_live: dict[str, dict] = {}  # session_id -> {"lines": list[dict], "done": boo
 # sesi AI berstatus "running" sisa proses server sebelumnya = yatim (proses
 # agy-nya sudah mati) → tandai error supaya tidak memblokir sesi baru (409)
 ai_harness.recover_orphaned_sessions(AI_DIR)
+cms.purge_expired_runs(RUNS)
 
 
 # ---------- UI ----------
@@ -201,18 +261,17 @@ def db_viewer(request: Request):
     return FileResponse(STATIC / "db.html")
 
 
-@app.get("/axis")
-def axis_runner():
-    return FileResponse(STATIC / "axis.html")
-
-
 @app.get("/bank")
-def scenario_bank():
+def scenario_bank(request: Request):
+    if auth.auth_required() and not auth.workspace_from_request(request):
+        return RedirectResponse("/login?next=/bank", status_code=302)
     return FileResponse(STATIC / "bank.html")
 
 
 @app.get("/runner")
-def runner_legacy():
+def runner_legacy(request: Request):
+    if auth.auth_required() and not auth.workspace_from_request(request):
+        return RedirectResponse("/login?next=/runner", status_code=302)
     return FileResponse(STATIC / "runner.html")
 
 
@@ -228,12 +287,16 @@ JOURNEY_DIR = ROOT.parent / "mahyrai-journey"
 
 
 @app.get("/tasks")
-def taskboard_page():
+def taskboard_page(request: Request):
+    if auth.auth_required() and not auth.workspace_from_request(request):
+        return RedirectResponse("/login?next=/tasks", status_code=302)
     return FileResponse(TASKBOARD_DIR / "index.html")
 
 
 @app.get("/journey")
-def journey_page():
+def journey_page(request: Request):
+    if auth.auth_required() and not auth.workspace_from_request(request):
+        return RedirectResponse("/login?next=/journey", status_code=302)
     return FileResponse(JOURNEY_DIR / "index.html")
 
 
@@ -250,8 +313,11 @@ def health_check():
         except OSError:
             return False
 
+    env_info = get_env_profile()
     return {
         "ok": True,
+        "env": env_info["env"],
+        "env_label": env_info["label"],
         "deps": {
             "adb": bool(shutil.which("adb") or Path("/usr/bin/adb").is_file()),
             "ffmpeg": bool(shutil.which("ffmpeg") or Path("/usr/bin/ffmpeg").is_file()),
@@ -594,7 +660,7 @@ class RunRequest(BaseModel):
     udid: Optional[str] = None          # override target device udid (bila >1 device online)
 
 
-def _run_test_data(req: RunRequest) -> dict:
+def _run_test_data(req: RunRequest, is_superadmin: bool = False) -> dict:
     """Test data (vars) untuk satu run.
 
     Prioritas: req.vars (nilai langsung dari UI) → vars TC di DB (req.code,
@@ -602,8 +668,17 @@ def _run_test_data(req: RunRequest) -> dict:
     bukan data test, jadi tidak ikut.
     """
     if req.vars:
-        return {str(k): "" if v is None else str(v)
-                for k, v in req.vars.items() if not str(k).startswith("_")}
+        clean_vars = {
+            str(k): "" if v is None else secrets_crypto.decrypt_var(str(v))
+            for k, v in req.vars.items() if not str(k).startswith("_")
+        }
+        if not is_superadmin:
+            db_vars = vars_for_run(req.code, req.tests)
+            if clean_vars and clean_vars != db_vars:
+                ok, detail = cms.check_workspace_entitlement(resolve_workspace(), "editable_test_vars")
+                if not ok:
+                    raise HTTPException(403, detail)
+        return clean_vars
     return vars_for_run(req.code, req.tests)
 
 
@@ -659,14 +734,17 @@ def _per_test_results(xml_path: Path) -> dict:
 
 
 # ---------- Riwayat pass per TC (disk scan dashboard/runs) ----------
-def _passed_tc_paths() -> set:
-    """Path file pytest yang pernah berstatus PASSED (per-testcase, dari
-    result.xml semua run). Tidak ada tabel runs di DB — sumbernya file."""
+def _passed_tc_paths(ws: Optional[str] = None) -> set:
+    """Path file pytest yang pernah berstatus PASSED untuk workspace aktif."""
+    active_ws = ws or resolve_workspace()
     passed = set()
     if not RUNS.exists():
         return passed
     for d in RUNS.iterdir():
         if not d.is_dir():
+            continue
+        meta = _load_meta(d)
+        if not meta or meta.get("workspace_id", "default") != active_ws:
             continue
         for nodeid, status in _per_test_results(d / "result.xml").items():
             if status == "PASSED":
@@ -674,27 +752,20 @@ def _passed_tc_paths() -> set:
     return passed
 
 
-def _last_run_by_file() -> dict:
-    """Run TERAKHIR per file pytest: {path: {id, status, started, duration}}.
-
-    Scan dashboard/runs/* dari nama folder terbaru (format YYYYMMDD-HHMMSS-…).
-    Status = status testcase di result.xml run itu. Run yang tidak punya
-    result.xml (masih jalan / gagal start) dilewati.
-    """
+def _last_run_by_file(ws: Optional[str] = None) -> dict:
+    """Run TERAKHIR per file pytest untuk workspace aktif: {path: {id, status, started, duration}}."""
+    active_ws = ws or resolve_workspace()
     out = {}
     if not RUNS.exists():
         return out
     run_dirs = sorted((d for d in RUNS.iterdir() if d.is_dir()), reverse=True)
     for d in run_dirs:
+        meta = _load_meta(d)
+        if not meta or meta.get("workspace_id", "default") != active_ws:
+            continue
         results = _per_test_results(d / "result.xml")
         if not results:
             continue
-        meta = {}
-        if (d / "meta.json").exists():
-            try:
-                meta = json.loads((d / "meta.json").read_text())
-            except Exception:
-                meta = {}
         for nodeid, status in results.items():
             f = nodeid.split("::", 1)[0]
             if f in out:
@@ -710,11 +781,15 @@ def _last_run_by_file() -> dict:
 
 def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict, ws: str):
     buf = live[run_id]
+    rp = cms.get_workspace_reporting_policy(ws)
     env = {**os.environ, "CAPS": req.caps, "PYTHONUNBUFFERED": "1",
            # conftest menaruh evidence (screenshot fail + screen recording)
            # ke folder run ini.
-           "MAHYRAI_RUN_DIR": str(rdir)}
-    if "::" not in ((req.tests or [""])[0]) or str(req.code or "").startswith("MYXL-SUITE-"):
+           "MAHYRAI_RUN_DIR": str(rdir),
+           "MAHYRAI_EVIDENCE_LOG": "1" if rp.get("log", True) else "0",
+           "MAHYRAI_EVIDENCE_SCREENSHOT": "1" if rp.get("screenshot", True) else "0",
+           "MAHYRAI_EVIDENCE_VIDEO": "1" if rp.get("video", True) else "0"}
+    if "::" not in ((req.tests or [""])[0]):
         env["MAHYRAI_ONE_VIDEO"] = "1"
     if req.udid:
         env["MAHYRAI_UDID"] = req.udid
@@ -744,7 +819,7 @@ def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict, ws: str):
     status = "error" if not res else ("failed" if res["failed"] or res["errors"] else "passed")
     meta = {
         "id": run_id, "caps": req.caps, "tests": req.tests, "code": req.code,
-        "vars": data, "workspace_id": ws,
+        "vars": secrets_crypto.mask_vars(data), "workspace_id": ws,
         "started": started, "duration": round(time.time() - started, 2),
         "status": status, **res,
     }
@@ -754,13 +829,17 @@ def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict, ws: str):
 
 def _load_meta(rdir: Path):
     try:
-        return json.loads((rdir / "meta.json").read_text())
+        meta = json.loads((rdir / "meta.json").read_text())
+        if isinstance(meta, dict) and isinstance(meta.get("vars"), dict):
+            meta["vars"] = secrets_crypto.mask_vars(meta["vars"])
+        return meta
     except Exception:
         return None
 
 
 @app.post("/api/runs", status_code=201)
-def start_run(req: RunRequest):
+def start_run(req: RunRequest, request: Request):
+    RUNS.mkdir(parents=True, exist_ok=True)
     for d in RUNS.iterdir():
         m = _load_meta(d) if d.is_dir() else None
         # guard 409 hanya menilai run di workspace ini — run workspace lain
@@ -768,14 +847,16 @@ def start_run(req: RunRequest):
         if m and m.get("status") == "running" \
                 and m.get("workspace_id", "default") == resolve_workspace():
             raise HTTPException(409, "Masih ada run yang berjalan")
+    ws = resolve_workspace()
+    u = auth.get_session_user(request)
+    is_superadmin = bool(u and u.get("role") == "superadmin")
+    data = _run_test_data(req, is_superadmin=is_superadmin)
     run_id = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     rdir = RUNS / run_id
-    rdir.mkdir()
-    ws = resolve_workspace()
-    data = _run_test_data(req)
+    rdir.mkdir(parents=True, exist_ok=True)
     (rdir / "meta.json").write_text(json.dumps({
         "id": run_id, "caps": req.caps, "tests": req.tests,
-        "code": req.code, "vars": data,
+        "code": req.code, "vars": secrets_crypto.mask_vars(data),
         "workspace_id": ws,
         "started": time.time(), "status": "running",
     }, indent=2))
@@ -802,6 +883,8 @@ def list_runs(tests: Optional[str] = None):
                 wanted_files.add(t)
     runs = []
     ws = resolve_workspace()
+    if not RUNS.exists():
+        return []
     for d in sorted(RUNS.iterdir(), reverse=True):
         if d.is_dir():
             m = _load_meta(d)
@@ -842,6 +925,22 @@ def run_detail(run_id: str):
     return {"meta": meta, "log": log}
 
 
+@app.delete("/api/runs/{run_id}")
+def delete_run(run_id: str):
+    """Hapus satu run beserta seluruh evidence-nya (anti-IDOR per workspace)."""
+    rdir = RUNS / run_id
+    if not rdir.is_dir():
+        raise HTTPException(404, "Run tidak ditemukan")
+    meta = _load_meta(rdir) or {}
+    if meta.get("workspace_id", "default") != resolve_workspace():
+        raise HTTPException(404, "Run tidak ditemukan")
+    if run_id in live and not live[run_id].get("done"):
+        raise HTTPException(409, "Run masih berjalan, tunggu selesai sebelum menghapus")
+    shutil.rmtree(rdir)
+    live.pop(run_id, None)
+    return {"ok": True, "deleted": run_id}
+
+
 # ---------- Evidence ----------
 EVIDENCE_KINDS = {".png": "image", ".jpg": "image", ".jpeg": "image",
                   ".mp4": "video", ".webm": "video"}
@@ -863,11 +962,20 @@ def _evidence_dir(run_id: str) -> Path:
 def list_evidence(run_id: str):
     """Daftar file bukti milik satu run (video dulu, lalu screenshot)."""
     evdir = _evidence_dir(run_id)
+    ws = resolve_workspace()
+    ok_mail, detail_mail = cms.check_workspace_entitlement(ws, "email_report")
+    if not ok_mail:
+        raise HTTPException(403, detail_mail)
+    rp = cms.get_workspace_reporting_policy(ws)
     files = []
     if evdir.is_dir():
         for p in evdir.iterdir():
             kind = EVIDENCE_KINDS.get(p.suffix.lower())
             if not p.is_file() or not kind:
+                continue
+            if kind == "video" and not rp.get("video", True):
+                continue
+            if kind == "image" and not rp.get("screenshot", True):
                 continue
             files.append({
                 "name": p.name,
@@ -877,7 +985,7 @@ def list_evidence(run_id: str):
                 "url": f"/api/runs/{run_id}/evidence/{p.name}",
             })
     files.sort(key=lambda f: (f["kind"] != "video", f["name"]))
-    return {"files": files}
+    return {"files": files, "policy": rp}
 
 
 @app.api_route("/api/runs/{run_id}/evidence/{file_name}", methods=["GET", "HEAD"])
@@ -885,6 +993,16 @@ def get_evidence(run_id: str, file_name: str):
     evdir = _evidence_dir(run_id)
     if Path(file_name).name != file_name:
         raise HTTPException(404, "File tidak ditemukan")
+    kind = EVIDENCE_KINDS.get(Path(file_name).suffix.lower())
+    ws = resolve_workspace()
+    ok_mail, detail_mail = cms.check_workspace_entitlement(ws, "email_report")
+    if not ok_mail:
+        raise HTTPException(403, detail_mail)
+    rp = cms.get_workspace_reporting_policy(ws)
+    if kind == "video" and not rp.get("video", True):
+        raise HTTPException(403, "Video evidence is disabled for this subscription tier")
+    if kind == "image" and not rp.get("screenshot", True):
+        raise HTTPException(403, "Screenshot evidence is disabled for this subscription tier")
     path = evdir / file_name
     if not path.is_file():
         raise HTTPException(404, "File tidak ditemukan")
@@ -941,12 +1059,16 @@ def _check_media(media: list[str]):
 
 @app.post("/api/ai/media", status_code=201)
 async def upload_ai_media(file: UploadFile = File(...)):
+    ok, detail = cms.check_workspace_entitlement(resolve_workspace(), "media_upload")
+    if not ok:
+        raise HTTPException(403, detail)
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ai_harness.MEDIA_EXTS:
         raise HTTPException(400, f"Tipe file tidak didukung: {ext or '(tanpa ekstensi)'}")
     data = await file.read()
     if len(data) > ai_harness.MEDIA_MAX:
-        raise HTTPException(400, "File terlalu besar (maks 10 MB)")
+        max_mb = ai_harness.MEDIA_MAX // (1024 * 1024)
+        raise HTTPException(400, f"File terlalu besar (maks {max_mb} MB)")
     base = Path(file.filename or "lampiran").stem
     base = "".join(c if c.isalnum() or c in "-_" else "_" for c in base)[:40]
     name = f"{uuid.uuid4().hex[:8]}_{base or 'media'}{ext}"
@@ -964,7 +1086,11 @@ def get_ai_media(name: str):
 
 @app.get("/api/subscription")
 def get_subscription_info():
-    return subscription.get_subscription(resolve_workspace())
+    ws = resolve_workspace()
+    sub = subscription.get_subscription(ws)
+    sub["reporting_policy"] = cms.get_workspace_reporting_policy(ws)
+    sub["entitlements"] = cms.get_workspace_entitlements(ws)
+    return sub
 
 
 @app.put("/api/subscription")
@@ -978,6 +1104,63 @@ def update_subscription_tier(body: dict):
 
 
 # ---------- Super-User CMS (/admin + /api/admin/*) ----------
+def _admin_chart_data(days: int = 14) -> dict:
+    """Aggregate global run & AI-session metrics (last N days, WIB) for CMS dashboard charts."""
+    import datetime as _dt
+
+    tz = _dt.timezone(_dt.timedelta(hours=7))
+    today = _dt.datetime.now(tz).date()
+    keys = [(today - _dt.timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
+    runs_daily = {k: {"date": k, "passed": 0, "failed": 0} for k in keys}
+    sess_daily = {k: {"date": k, "sessions": 0, "tokens": 0} for k in keys}
+    runs_by_ws: dict[str, dict] = {}
+    sess_status: dict[str, int] = {}
+
+    def _day(ts):
+        try:
+            return _dt.datetime.fromtimestamp(float(ts), tz).date().isoformat()
+        except (TypeError, ValueError, OSError):
+            return None
+
+    if RUNS.is_dir():
+        for d in RUNS.iterdir():
+            if not d.is_dir():
+                continue
+            m = _load_meta(d) or {}
+            status = str(m.get("status") or "").lower()
+            if not status or status == "running":
+                continue
+            ok = status == "passed"
+            ws = m.get("workspace_id", "default")
+            agg = runs_by_ws.setdefault(ws, {"workspace_id": ws, "passed": 0, "failed": 0})
+            agg["passed" if ok else "failed"] += 1
+            k = _day(m.get("started"))
+            if k in runs_daily:
+                runs_daily[k]["passed" if ok else "failed"] += 1
+
+    if AI_DIR.is_dir():
+        for d in AI_DIR.iterdir():
+            if not d.is_dir():
+                continue
+            m = _load_meta(d)
+            if not m:
+                continue
+            st = str(m.get("status") or "unknown")
+            sess_status[st] = sess_status.get(st, 0) + 1
+            k = _day(m.get("started"))
+            if k in sess_daily:
+                sess_daily[k]["sessions"] += 1
+                sess_daily[k]["tokens"] += int(m.get("total_tokens") or 0)
+
+    return {
+        "days": days,
+        "runs_daily": list(runs_daily.values()),
+        "sessions_daily": list(sess_daily.values()),
+        "runs_by_workspace": sorted(runs_by_ws.values(), key=lambda r: -(r["passed"] + r["failed"])),
+        "sessions_status": sess_status,
+    }
+
+
 @app.get("/api/admin/overview")
 def admin_overview():
     workspaces = cms.list_workspaces_with_subs()
@@ -1007,6 +1190,11 @@ def admin_overview():
         "default_system_prompt": ai_harness.AI_HARNESS_CONTEXT,
         "role_routes": orchestrator.get_role_routes(),
         "role_matrix": orchestrator.get_effective_matrix(),
+        "reporting_policy": cms.get_reporting_policy(),
+        "reporting_policy_base": cms.DEFAULT_REPORTING_POLICY,
+        "tier_entitlements": cms.get_tier_entitlements(),
+        "tier_entitlements_base": cms.DEFAULT_TIER_ENTITLEMENTS,
+        "charts": _admin_chart_data(),
     }
 
 
@@ -1133,7 +1321,11 @@ def admin_update_settings(body: dict):
         out["effective_prompt"] = cms.get_system_prompt(ai_harness.AI_HARNESS_CONTEXT)
     if "role_routes" in body and isinstance(body["role_routes"], dict):
         out["role_routes"] = orchestrator.set_role_routes(body["role_routes"])
-    return out or {"system_prompt": cms.get_setting("system_prompt", ""), "role_routes": orchestrator.get_role_routes()}
+    if "reporting_policy" in body and isinstance(body["reporting_policy"], dict):
+        out["reporting_policy"] = cms.set_reporting_policy(body["reporting_policy"])
+    if "tier_entitlements" in body and isinstance(body["tier_entitlements"], dict):
+        out["tier_entitlements"] = cms.set_tier_entitlements(body["tier_entitlements"])
+    return out or {"system_prompt": cms.get_setting("system_prompt", ""), "role_routes": orchestrator.get_role_routes(), "reporting_policy": cms.get_reporting_policy(), "tier_entitlements": cms.get_tier_entitlements()}
 
 
 @app.post("/api/ai/route-preview")
@@ -1147,11 +1339,16 @@ def start_ai_session(req: AIRequest):
         raise HTTPException(400, "Prompt is empty")
     _check_media(req.media)
     ws = resolve_workspace()
+    if req.run_id:
+        ok_tr, detail_tr = cms.check_workspace_entitlement(ws, "troubleshoot_ai")
+        if not ok_tr:
+            raise HTTPException(403, detail_tr)
     prompt_to_run = req.prompt
     if req.model == "auto":
         plan = orchestrator.build_route_plan(req.prompt, ws)
         req_model = plan["primary_model"]
-        if plan["mode"] == "orchestrated":
+        ent = cms.get_workspace_entitlements(ws)
+        if plan["mode"] == "orchestrated" and ent.get("smart_orchestrator", True):
             slice_txt = "\n".join(f"  - [{s['role']}] {s['task']}" for s in plan["slices"])
             prompt_to_run = f"{req.prompt}\n\n[Orchestrator Slice Plan:\n{slice_txt}]"
     else:
@@ -1331,17 +1528,43 @@ def put_capabilities(body: dict = Body(...)):
 
 
 # ---------- Scenarios (dari DB) ----------
+def _pytest_target_exists(pytest_path: str, cache: Optional[dict[Path, str]] = None) -> bool:
+    """Return True only if the target file (and ::test_func, if specified) exists."""
+    raw = (pytest_path or "").strip()
+    if not raw:
+        return False
+    parts = raw.split("::")
+    fpath = ROOT / parts[0].strip()
+    if not fpath.is_file():
+        return False
+    if len(parts) == 1:
+        return True
+    func_name = parts[-1].split("[", 1)[0].strip()
+    if not func_name:
+        return True
+    if cache is not None and fpath in cache:
+        text = cache[fpath]
+    else:
+        try:
+            text = fpath.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return False
+        if cache is not None:
+            cache[fpath] = text
+    return bool(re.search(rf"^\s*(?:async\s+)?def\s+{re.escape(func_name)}\s*\(", text, re.M))
+
+
 @app.get("/api/scenarios")
 def list_scenarios(module: Optional[str] = None, status: Optional[str] = None,
                    only_ever_passed: bool = False):
     """Field ever_passed selalu dihitung (scan dashboard/runs/*/result.xml
     per-testcase — murah, ±34 run). only_ever_passed=True: hanya TC yang sudah
     jadi (punya pytest_path) DAN pernah PASSED yang dikembalikan."""
-    passed_files = _passed_tc_paths()
-    last_runs = _last_run_by_file()
     ws = resolve_workspace()
+    passed_files = _passed_tc_paths(ws)
+    last_runs = _last_run_by_file(ws)
     db = get_connection()
-    query = ("SELECT code, title, module, description, priority, status, "
+    query = ("SELECT code, title, module, description, priority, tags, status, "
              "created_at, updated_at FROM test_cases WHERE workspace_id = ?")
     params = [ws]
     if module:
@@ -1350,7 +1573,7 @@ def list_scenarios(module: Optional[str] = None, status: Optional[str] = None,
         query += " AND status = ?"; params.append(status)
     query += " ORDER BY code"
     rows = db.execute(query, params).fetchall()
-    cols = ["code", "title", "module", "description", "priority", "status", "created_at", "updated_at"]
+    cols = ["code", "title", "module", "description", "priority", "tags", "status", "created_at", "updated_at"]
     # step + test data per TC diambil sekali (bulk) supaya tabel bisa langsung menampilkannya
     steps_by_code, vars_by_code = {}, {}
     for code_, seq, action, tdata, expected in db.execute(
@@ -1363,12 +1586,29 @@ def list_scenarios(module: Optional[str] = None, status: Optional[str] = None,
             "SELECT tc.code, v.key, v.value FROM test_vars v "
             "JOIN test_cases tc ON tc.id = v.tc_id WHERE v.workspace_id = ? "
             "ORDER BY tc.code, v.key", (ws,)).fetchall():
-        vars_by_code.setdefault(code_, {})[key] = value
+        vars_by_code.setdefault(code_, {})[key] = secrets_crypto.decrypt_var(value)
+    att_by_code = {}
+    for code_, raw_att in db.execute(
+            "SELECT tc.code, td.value FROM test_data td "
+            "JOIN test_cases tc ON tc.id = td.tc_id "
+            "WHERE td.key = 'attachments' AND td.workspace_id = ?", (ws,)).fetchall():
+        try:
+            parsed_att = json.loads(raw_att or "[]")
+            if isinstance(parsed_att, list):
+                att_by_code[code_] = [
+                    a for a in parsed_att if isinstance(a, dict) and a.get("stored")
+                ]
+        except (TypeError, json.JSONDecodeError):
+            pass
     scenarios = []
+    file_cache: dict[Path, str] = {}
     for r in rows:
         s = dict(zip(cols, r))
-        s["title"] = re.sub(r"^\[PREPAID XL GO - EN SUBS\]\s*-\s*", "", s.get("title") or "")
-        s["title"] = re.sub(r"\s*\(MYXL-PRE-\d+\.{2,}\d+\)$", "", s["title"] or "")
+        try:
+            parsed_tags = json.loads(s.get("tags") or "[]")
+            s["tags"] = [str(t) for t in parsed_tags] if isinstance(parsed_tags, list) else []
+        except (TypeError, json.JSONDecodeError):
+            s["tags"] = []
         row = db.execute(
             "SELECT value FROM test_data WHERE tc_id = "
             "(SELECT id FROM test_cases WHERE code = ? AND workspace_id = ?) "
@@ -1392,22 +1632,167 @@ def list_scenarios(module: Optional[str] = None, status: Optional[str] = None,
             base_file = s["pytest_path"].split("::", 1)[0]
             fname = Path(base_file).name
             if fname.startswith("test_") and not fname.startswith("test_ios_"):
-                candidate = Path("tests") / ("test_ios_" + fname[len("test_"):])
+                candidate = (Path("tests") / ("test_ios_" + fname[len("test_"):])) if ws == "default" else (Path("tests") / ws / ("test_ios_" + fname[len("test_"):]))
                 if (ROOT / candidate).exists():
                     ios_path = str(candidate)
         s["ios_pytest_path"] = ios_path
         test_file = s["pytest_path"].split("::", 1)[0] if s["pytest_path"] else ""
+        s["script_exists"] = _pytest_target_exists(s["pytest_path"], file_cache)
         # pernah passed? bandingkan file test dari pytest_path dengan riwayat run
         s["ever_passed"] = bool(test_file) and test_file in passed_files
         # last run (dashboard saja — run via CLI tidak tercatat)
         s["last_run"] = last_runs.get(test_file, {}) if test_file else {}
         s["steps"] = steps_by_code.get(s["code"], [])
         s["vars"] = vars_by_code.get(s["code"], {})
+        s["attachments"] = att_by_code.get(s["code"], [])
         if only_ever_passed and not s["ever_passed"]:
             continue
         scenarios.append(s)
     db.close()
     return {"scenarios": scenarios}
+
+
+@app.post("/api/scenarios", status_code=201)
+def create_scenario(body: dict = Body(...)):
+    """Buat Draft/Active TC baru di workspace aktif dari tombol + Add TC."""
+    ws = resolve_workspace()
+    code = str(body.get("code") or "").strip()
+    title = str(body.get("title") or "").strip()
+    module = str(body.get("module") or "").strip()
+    if not code or not title or not module:
+        raise HTTPException(400, "code, title, dan module wajib diisi")
+    status = str(body.get("status") or "draft").strip()
+    if status not in ("draft", "active"):
+        raise HTTPException(400, "status harus 'draft' atau 'active'")
+
+    pytest_path = body.get("pytest_path")
+    if pytest_path is not None:
+        pp = str(pytest_path).strip()
+        if pp:
+            file_part = pp.split("::", 1)[0].strip()
+            while file_part.startswith("./"):
+                file_part = file_part[2:]
+            if ".." in Path(file_part).parts:
+                raise HTTPException(400, "pytest_path tidak boleh mengandung '..'")
+            if ws != "default" and not file_part.startswith(f"tests/{ws}/"):
+                raise HTTPException(400, f"pytest_path harus di bawah tests/{ws}/")
+            if "-SUITE-" not in code.upper():
+                pp_parts = pp.split("::")
+                if len(pp_parts) < 2 or not re.match(r"^test_[A-Za-z0-9_]+$", pp_parts[-1].strip()):
+                    raise HTTPException(
+                        400,
+                        f"pytest_path '{pp}' wajib menyertakan '::test_<func>' untuk single TC "
+                        f"(contoh: '{file_part}::test_login_valid')",
+                    )
+            pytest_path = pp
+        else:
+            pytest_path = ""
+
+    raw_vars = body.get("vars")
+    clean_vars = None
+    if raw_vars is not None:
+        if not isinstance(raw_vars, dict):
+            raise HTTPException(400, "vars harus berupa object")
+        clean_vars = {}
+        for k, v in raw_vars.items():
+            ks = str(k).strip()
+            if not ks or "_" in ks:
+                raise HTTPException(400, f"Key test_vars '{ks}' tidak boleh kosong atau mengandung '_'")
+            clean_vars[ks] = "" if v is None else str(v)
+
+    raw_steps = body.get("steps")
+    clean_steps = None
+    if raw_steps is not None:
+        if not isinstance(raw_steps, list):
+            raise HTTPException(400, "steps harus berupa list")
+        clean_steps = [
+            {
+                "action": str(st.get("action") or ""),
+                "test_data": str(st.get("test_data") or ""),
+                "expected": str(st.get("expected") or ""),
+            }
+            for st in raw_steps
+            if isinstance(st, dict)
+        ]
+
+    raw_priority = str(body.get("priority") or "normal").strip().lower()
+    if raw_priority not in ("critical", "high", "normal", "low"):
+        raise HTTPException(400, "priority harus salah satu dari: critical, high, normal, low")
+
+    raw_tags = body.get("tags")
+    clean_tags = None
+    if raw_tags is not None:
+        if isinstance(raw_tags, str):
+            raw_list = raw_tags.split(",")
+        elif isinstance(raw_tags, list):
+            raw_list = raw_tags
+        else:
+            raise HTTPException(400, "tags harus berupa list atau string dipisah koma")
+        clean_tags = [str(t).strip().lower() for t in raw_list if str(t or "").strip()]
+
+    raw_attachments = body.get("attachments")
+    clean_attachments = None
+    if raw_attachments is not None:
+        if not isinstance(raw_attachments, list):
+            raise HTTPException(400, "attachments harus berupa list")
+        clean_attachments = []
+        for a in raw_attachments:
+            if not isinstance(a, dict):
+                continue
+            stored = Path(str(a.get("stored") or "")).name
+            name = str(a.get("name") or stored).strip()
+            if stored:
+                clean_attachments.append({"stored": stored, "name": name})
+
+    res = register_test_case(
+        code=code,
+        title=title,
+        module=module,
+        steps=clean_steps,
+        vars=clean_vars,
+        pytest_path=pytest_path,
+        status=status,
+        description=str(body.get("description") or ""),
+        priority=raw_priority,
+        tags=clean_tags,
+        workspace_id=ws,
+    )
+    if clean_attachments is not None:
+        db_conn = get_connection()
+        try:
+            db_conn.execute(
+                "DELETE FROM test_data WHERE tc_id = ? AND key = 'attachments' AND workspace_id = ?",
+                (res["id"], ws),
+            )
+            if clean_attachments:
+                db_conn.execute(
+                    "INSERT INTO test_data (tc_id, key, value, workspace_id) VALUES (?, ?, ?, ?)",
+                    (res["id"], "attachments", json.dumps(clean_attachments), ws),
+                )
+            db_conn.commit()
+        finally:
+            db_conn.close()
+    return {"ok": True, **res, "attachments": clean_attachments or []}
+
+
+@app.get("/api/scenarios/version")
+def scenarios_version():
+    """Sidik jari ringan data TC workspace aktif + run terbaru. Dipoll UI (±8s)
+    supaya daftar Application/TC/hasil run ter-refresh otomatis tanpa hard refresh."""
+    ws = resolve_workspace()
+    db = get_connection()
+    try:
+        tc = db.execute("SELECT COUNT(*), COALESCE(MAX(updated_at),''), COALESCE(MAX(id),0), "
+                        "COALESCE(GROUP_CONCAT(status),'') FROM test_cases WHERE workspace_id = ?", (ws,)).fetchone()
+        st = db.execute("SELECT COUNT(*), COALESCE(MAX(id),0) FROM test_steps WHERE workspace_id = ?", (ws,)).fetchone()
+        vr = db.execute("SELECT COUNT(*), COALESCE(MAX(id),0) FROM test_vars WHERE workspace_id = ?", (ws,)).fetchone()
+        td = db.execute("SELECT COUNT(*), COALESCE(MAX(id),0) FROM test_data WHERE workspace_id = ?", (ws,)).fetchone()
+    finally:
+        db.close()
+    names = [d.name for d in RUNS.iterdir() if d.is_dir()] if RUNS.exists() else []
+    latest_run = max((n for n in names if n[:1].isdigit()), default="")
+    raw = f"{tc}|{st}|{vr}|{td}|{latest_run}|{len(names)}"
+    return {"v": hashlib.md5(raw.encode()).hexdigest()}
 
 
 @app.get("/api/scenarios/modules")
@@ -1432,7 +1817,6 @@ def scenario_detail(code: str):
         raise HTTPException(404, "Scenario tidak ditemukan")
     cols = ["code", "title", "module", "description", "priority", "status", "created_at"]
     s = dict(zip(cols, tc))
-    s["title"] = re.sub(r"^\[PREPAID XL GO - EN SUBS\]\s*-\s*", "", s.get("title") or "")
     tdata = db.execute(
         "SELECT key, value, env FROM test_data WHERE tc_id = "
         "(SELECT id FROM test_cases WHERE code = ? AND workspace_id = ?) "
@@ -1452,7 +1836,7 @@ def scenario_detail(code: str):
     return {
         "scenario": s,
         "data": [{"key": r[0], "value": r[1], "env": r[2]} for r in tdata],
-        "vars": [{"key": r[0], "value": r[1]} for r in vars_],
+        "vars": [{"key": r[0], "value": secrets_crypto.decrypt_var(r[1])} for r in vars_],
         "steps": [{"seq": r[0], "action": r[1], "test_data": r[2], "expected": r[3]}
                   for r in steps],
     }
@@ -1465,9 +1849,10 @@ def update_scenario(code: str, body: dict = Body(...)):
     Body: {"vars": {key: value}, "steps": [{action, test_data, expected}]}
     Bagian yang tidak dikirim tidak diubah. Hanya DB (bukan seed JSON).
     """
+    ws = resolve_workspace()
     db = get_connection()
     row = db.execute("SELECT id FROM test_cases WHERE code = ? AND workspace_id = ?",
-                     (code, resolve_workspace())).fetchone()
+                     (code, ws)).fetchone()
     if not row:
         db.close()
         raise HTTPException(404, "Scenario tidak ditemukan")
@@ -1475,22 +1860,49 @@ def update_scenario(code: str, body: dict = Body(...)):
     if isinstance(body.get("vars"), dict):
         db.execute("DELETE FROM test_vars WHERE tc_id = ?", (tc_id,))
         for k, v in body["vars"].items():
-            db.execute("INSERT INTO test_vars (tc_id, key, value) VALUES (?, ?, ?)",
-                       (tc_id, str(k), "" if v is None else str(v)))
+            enc_v = secrets_crypto.encrypt_var(str(k), "" if v is None else str(v))
+            db.execute(
+                "INSERT INTO test_vars (tc_id, key, value, workspace_id) VALUES (?, ?, ?, ?)",
+                (tc_id, str(k), enc_v, ws),
+            )
     if isinstance(body.get("steps"), list):
         db.execute("DELETE FROM test_steps WHERE tc_id = ?", (tc_id,))
         for seq, st in enumerate(body["steps"], 1):
             db.execute(
-                "INSERT INTO test_steps (tc_id, seq, action, test_data, expected) "
-                "VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO test_steps (tc_id, seq, action, test_data, expected, workspace_id) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
                 (tc_id, seq, st.get("action", ""), st.get("test_data", ""),
-                 st.get("expected", "")),
+                 st.get("expected", ""), ws),
             )
     db.execute("UPDATE test_cases SET updated_at = ? WHERE id = ?",
                (time.strftime("%Y-%m-%dT%H:%M:%S"), tc_id))
     db.commit()
     db.close()
     return {"ok": True}
+
+
+@app.post("/api/scenarios/{code}/approve")
+def approve_scenario(code: str):
+    """Setujui Draft TC menjadi active di workspace aktif (anti lintas-workspace)."""
+    ws = resolve_workspace()
+    try:
+        res = approve_test_case(code, workspace_id=ws)
+    except ValueError:
+        raise HTTPException(404, "Scenario tidak ditemukan")
+    return {"ok": True, **res}
+
+
+@app.delete("/api/scenarios/{code}")
+def reject_scenario(code: str):
+    """Tolak & hapus Draft TC di workspace aktif (404 lintas workspace, 409 jika sudah active)."""
+    ws = resolve_workspace()
+    try:
+        res = reject_test_case(code, workspace_id=ws)
+    except ValueError:
+        raise HTTPException(404, "Scenario tidak ditemukan")
+    except PermissionError as exc:
+        raise HTTPException(409, str(exc))
+    return {"ok": True, **res}
 
 
 def _compress_png_for_email(path: Path) -> tuple[bytes, str]:
@@ -1579,7 +1991,55 @@ def get_run_report(run_id: str):
         raise HTTPException(404, "Run tidak ditemukan")
     from dashboard.report_template import build_run_report_html
 
-    return HTMLResponse(build_run_report_html(run_dir))
+    ws = resolve_workspace()
+    ok_mail, detail_mail = cms.check_workspace_entitlement(ws, "email_report")
+    if not ok_mail:
+        raise HTTPException(403, detail_mail)
+    rp = cms.get_workspace_reporting_policy(ws)
+    return HTMLResponse(build_run_report_html(run_dir, policy=rp))
+
+
+@app.get("/api/smtp")
+def api_get_smtp():
+    """Return workspace custom SMTP settings (password masked) + default recipient."""
+    cfg = get_workspace_smtp()
+    default_to = (os.environ.get("SMTP_DEFAULT_TO") or "").strip()
+    if not cfg:
+        return {"configured": False, "host": "", "port": 465, "username": "", "has_password": False, "default_to": default_to}
+    return {
+        "configured": bool(cfg.get("host") and cfg.get("username") and cfg.get("password")),
+        "host": cfg["host"],
+        "port": int(cfg["port"]),
+        "username": cfg["username"],
+        "has_password": bool(cfg.get("password")),
+        "default_to": default_to,
+    }
+
+
+@app.put("/api/smtp")
+def api_put_smtp(body: dict = Body(...)):
+    """Save custom SMTP configuration for the active workspace."""
+    host = str(body.get("host") or "").strip()
+    username = str(body.get("username") or "").strip()
+    password = str(body.get("password") or "")
+    try:
+        port = int(body.get("port") or 465)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "SMTP port harus berupa angka")
+    if not host or not username or not (1 <= port <= 65535):
+        raise HTTPException(400, "SMTP host, port, dan sender email wajib diisi")
+    existing = get_workspace_smtp()
+    if not password.replace(" ", "") and not (existing and existing.get("password")):
+        raise HTTPException(400, "SMTP password wajib diisi")
+    saved = set_workspace_smtp(host=host, port=port, username=username, password=password)
+    return {
+        "ok": True,
+        "configured": True,
+        "host": saved["host"],
+        "port": int(saved["port"]),
+        "username": saved["username"],
+        "has_password": True,
+    }
 
 
 @app.post("/api/runs/{run_id}/ack")
@@ -1597,12 +2057,27 @@ def send_run_ack(run_id: str, body: dict = Body(...)):
     if not run_dir.exists():
         raise HTTPException(404, "Run tidak ditemukan")
 
+    ws = resolve_workspace()
+    ok_mail, detail_mail = cms.check_workspace_entitlement(ws, "email_report")
+    if not ok_mail:
+        raise HTTPException(403, detail_mail)
+    rp = cms.get_workspace_reporting_policy(ws)
+    allow_shot = bool(rp.get("screenshot", True)) and bool(body.get("include_screenshot", True))
+    allow_vid = bool(rp.get("video", True)) and bool(body.get("include_video", True))
+
     subject = body.get("subject") or f"Execution Report - {run_id}"
     html_body = body.get("html_body") or ""
     standalone_html = body.get("standalone_html") or ""
-    recipients = body.get("recipients") or ["qa-digitalplatform@xlsmart.co.id"]
+    default_to = (os.environ.get("SMTP_DEFAULT_TO") or "").strip()
+    recipients = body.get("recipients") or ([default_to] if default_to else [])
     if isinstance(recipients, str):
-        recipients = [recipients]
+        recipients = [r.strip() for r in recipients.split(",") if r.strip()]
+    if not recipients:
+        raise HTTPException(400, "Recipient email wajib diisi (atau set SMTP_DEFAULT_TO di env)")
+    smtp_mode = str(body.get("smtp_mode") or "mahyrai").strip().lower()
+    custom_smtp = get_workspace_smtp(ws) if smtp_mode == "custom" else None
+    if smtp_mode == "custom" and not (custom_smtp and custom_smtp.get("host") and custom_smtp.get("username") and custom_smtp.get("password")):
+        raise HTTPException(400, "Custom SMTP belum dikonfigurasi untuk workspace ini")
 
     def _deliver():
         nonlocal standalone_html
@@ -1616,6 +2091,12 @@ def send_run_ack(run_id: str, body: dict = Body(...)):
                     orig_name = f.name
                     ref = f"/api/runs/{run_id}/evidence/{orig_name}"
                     if ref not in standalone_html:
+                        continue
+                    if ext == ".mp4" and not allow_vid:
+                        standalone_html = standalone_html.replace(ref, "#")
+                        continue
+                    if ext in (".png", ".jpg", ".jpeg") and not allow_shot:
+                        standalone_html = standalone_html.replace(ref, "#")
                         continue
                     mime = "video/mp4" if ext == ".mp4" else "image/png" if ext == ".png" else "image/jpeg" if ext in (".jpg", ".jpeg") else None
                     if not mime:
@@ -1646,7 +2127,19 @@ def send_run_ack(run_id: str, body: dict = Body(...)):
                     f"<title>{_html.escape(subject)}</title></head><body>{html_body}</body></html>"
                 )
 
-            sender = "dtautomation@xlsmart.co.id"
+            if custom_smtp:
+                sender = custom_smtp["username"]
+                smtp_host = custom_smtp["host"]
+                smtp_port = int(custom_smtp["port"])
+                smtp_pass = (custom_smtp["password"] or "").replace(" ", "")
+            else:
+                sender = (os.environ.get("SMTP_USER") or "").strip()
+                smtp_host = os.environ.get("SMTP_HOST") or "smtp.gmail.com"
+                smtp_port = int(os.environ.get("SMTP_PORT") or 465)
+                smtp_pass = (os.environ.get("SMTP_PASSWORD") or "").replace(" ", "")
+            if not sender or not smtp_pass:
+                print(f"[ack] skipped run={run_id}: SMTP_USER/SMTP_PASSWORD env var is not set", flush=True)
+                return
             msg = MIMEMultipart("mixed")
             msg["Subject"] = subject
             msg["From"] = sender
@@ -1659,9 +2152,17 @@ def send_run_ack(run_id: str, body: dict = Body(...)):
             att.add_header("Content-Disposition", "attachment", filename="report-standalone.html")
             msg.attach(att)
 
-            with smtplib.SMTP_SSL("sg-smtp.qcloudmail.com", 465, timeout=30) as srv:
-                srv.login(sender, "C57Vfyk3zYY2Vnlbeh8B")
-                srv.sendmail(sender, recipients, msg.as_string())
+            if smtp_port == 465:
+                with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=30) as srv:
+                    srv.login(sender, smtp_pass)
+                    srv.sendmail(sender, recipients, msg.as_string())
+            else:
+                with smtplib.SMTP(smtp_host, smtp_port, timeout=30) as srv:
+                    srv.ehlo()
+                    srv.starttls()
+                    srv.ehlo()
+                    srv.login(sender, smtp_pass)
+                    srv.sendmail(sender, recipients, msg.as_string())
             print(f"[ack] sent run={run_id} size={len(standalone_html)//1024}KB -> {recipients}", flush=True)
         except Exception as exc:
             print(f"[ack] gagal run={run_id}: {exc}", flush=True)

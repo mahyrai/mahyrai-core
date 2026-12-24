@@ -1,6 +1,7 @@
 """Super-User CMS store for workspaces, model registry, and system prompt settings."""
 from __future__ import annotations
 
+import json
 import time
 from typing import Optional
 
@@ -144,6 +145,197 @@ def get_system_prompt(default_prompt: str) -> str:
     return val.strip() if val.strip() else default_prompt
 
 
+DEFAULT_REPORTING_POLICY: dict[str, dict[str, bool]] = {
+    "free": {"log": True, "screenshot": False, "video": False},
+    "bronze": {"log": True, "screenshot": True, "video": False},
+    "pro": {"log": True, "screenshot": True, "video": True},
+    "enterprise": {"log": True, "screenshot": True, "video": True},
+}
+
+
+def _normalize_reporting_policy(raw: Optional[dict]) -> dict[str, dict[str, bool]]:
+    out = {t: dict(flags) for t, flags in DEFAULT_REPORTING_POLICY.items()}
+    if not isinstance(raw, dict):
+        return out
+    for tier, flags in raw.items():
+        if tier in out and isinstance(flags, dict):
+            for key in ("log", "screenshot", "video"):
+                if key in flags:
+                    # Base package features (True in DEFAULT) cannot be unchecked
+                    out[tier][key] = DEFAULT_REPORTING_POLICY[tier][key] or bool(flags[key])
+    return out
+
+
+def get_reporting_policy() -> dict[str, dict[str, bool]]:
+    """Return per-tier reporting capabilities (log, screenshot, video)."""
+    raw_txt = get_setting("reporting_policy", "")
+    if not raw_txt:
+        return _normalize_reporting_policy(None)
+    try:
+        return _normalize_reporting_policy(json.loads(raw_txt))
+    except Exception:
+        return _normalize_reporting_policy(None)
+
+
+def set_reporting_policy(policy: dict) -> dict[str, dict[str, bool]]:
+    """Persist per-tier reporting toggles to cms_settings."""
+    normalized = _normalize_reporting_policy(policy)
+    set_setting("reporting_policy", json.dumps(normalized))
+    return normalized
+
+
+def get_workspace_reporting_policy(workspace_id: Optional[str] = None) -> dict:
+    """Resolve effective reporting policy for a workspace's subscription tier."""
+    ws = workspace_id or tc_db.resolve_workspace()
+    conn = tc_db.get_connection()
+    try:
+        row = conn.execute(
+            "SELECT tier FROM subscriptions WHERE workspace_id = ?",
+            (ws,),
+        ).fetchone()
+        tier = row[0] if row and row[0] in DEFAULT_REPORTING_POLICY else "free"
+    finally:
+        conn.close()
+    policy = get_reporting_policy()[tier]
+    return {"tier": tier, **policy}
+
+
+DEFAULT_TIER_ENTITLEMENTS: dict[str, dict] = {
+    "free": {
+        "platform_web": True,
+        "platform_api": False,
+        "platform_db": False,
+        "platform_mobile": False,
+        "troubleshoot_ai": False,
+        "smart_orchestrator": False,
+        "media_upload": False,
+        "editable_test_vars": False,
+        "email_report": False,
+        "api_key_access": False,
+        "max_users": 1,
+        "max_tcs": 10,
+    },
+    "bronze": {
+        "platform_web": True,
+        "platform_api": True,
+        "platform_db": False,
+        "platform_mobile": False,
+        "troubleshoot_ai": True,
+        "smart_orchestrator": False,
+        "media_upload": True,
+        "editable_test_vars": True,
+        "email_report": True,
+        "api_key_access": False,
+        "max_users": 5,
+        "max_tcs": 50,
+    },
+    "pro": {
+        "platform_web": True,
+        "platform_api": True,
+        "platform_db": True,
+        "platform_mobile": False,
+        "troubleshoot_ai": True,
+        "smart_orchestrator": True,
+        "media_upload": True,
+        "editable_test_vars": True,
+        "email_report": True,
+        "api_key_access": True,
+        "max_users": 15,
+        "max_tcs": 250,
+    },
+    "enterprise": {
+        "platform_web": True,
+        "platform_api": True,
+        "platform_db": True,
+        "platform_mobile": True,
+        "troubleshoot_ai": True,
+        "smart_orchestrator": True,
+        "media_upload": True,
+        "editable_test_vars": True,
+        "email_report": True,
+        "api_key_access": True,
+        "max_users": 0,
+        "max_tcs": 0,
+    },
+}
+
+_ENT_BOOL_KEYS = (
+    "platform_web",
+    "platform_api",
+    "platform_db",
+    "platform_mobile",
+    "troubleshoot_ai",
+    "smart_orchestrator",
+    "media_upload",
+    "editable_test_vars",
+    "email_report",
+    "api_key_access",
+)
+_ENT_INT_KEYS = ("max_users", "max_tcs")
+
+
+def _normalize_tier_entitlements(raw: Optional[dict]) -> dict[str, dict]:
+    out = {t: dict(cfg) for t, cfg in DEFAULT_TIER_ENTITLEMENTS.items()}
+    if not isinstance(raw, dict):
+        return out
+    for tier, cfg in raw.items():
+        if tier not in out or not isinstance(cfg, dict):
+            continue
+        for k in _ENT_BOOL_KEYS:
+            if k in cfg:
+                # Base package features (True in DEFAULT) cannot be unchecked
+                out[tier][k] = bool(DEFAULT_TIER_ENTITLEMENTS[tier][k]) or bool(cfg[k])
+        for k in _ENT_INT_KEYS:
+            if k in cfg and cfg[k] is not None:
+                try:
+                    out[tier][k] = max(0, int(cfg[k]))
+                except (TypeError, ValueError):
+                    pass
+    return out
+
+
+def get_tier_entitlements() -> dict[str, dict]:
+    """Return per-tier feature toggles and numeric limits."""
+    raw_txt = get_setting("tier_entitlements", "")
+    if not raw_txt:
+        return _normalize_tier_entitlements(None)
+    try:
+        return _normalize_tier_entitlements(json.loads(raw_txt))
+    except Exception:
+        return _normalize_tier_entitlements(None)
+
+
+def set_tier_entitlements(raw: dict) -> dict[str, dict]:
+    """Persist per-tier feature entitlements to cms_settings."""
+    normalized = _normalize_tier_entitlements(raw)
+    set_setting("tier_entitlements", json.dumps(normalized))
+    return normalized
+
+
+def get_workspace_entitlements(workspace_id: Optional[str] = None) -> dict:
+    """Resolve effective feature entitlements for a workspace's tier."""
+    ws = workspace_id or tc_db.resolve_workspace()
+    conn = tc_db.get_connection()
+    try:
+        row = conn.execute(
+            "SELECT tier FROM subscriptions WHERE workspace_id = ?",
+            (ws,),
+        ).fetchone()
+        tier = row[0] if row and row[0] in DEFAULT_TIER_ENTITLEMENTS else "free"
+    finally:
+        conn.close()
+    return {"tier": tier, **get_tier_entitlements()[tier]}
+
+
+def check_workspace_entitlement(workspace_id: Optional[str], feature: str) -> tuple[bool, str]:
+    """Return (allowed, error_detail) for a boolean entitlement feature."""
+    ent = get_workspace_entitlements(workspace_id)
+    if ent.get(feature, True):
+        return True, ""
+    label = feature.replace("_", " ").title()
+    return False, f"Feature '{label}' is not enabled for {ent['tier'].capitalize()} tier."
+
+
 def list_workspaces_with_subs() -> list[dict]:
     """List all workspaces joined with their subscription tier & quota."""
     conn = tc_db.get_connection()
@@ -232,3 +424,94 @@ def upsert_workspace(
         if w["id"] == clean_id:
             return w
     return {"id": clean_id, "name": name or clean_id, "tier": cur_tier, "tokens_used": cur_used, "tokens_limit": cur_limit}
+
+
+DEFAULT_RETENTION_DAYS: dict[str, int] = {
+    "free": 7,
+    "bronze": 30,
+    "pro": 90,
+    "enterprise": 90,
+}
+
+
+def _normalize_retention_policy(raw: Optional[dict]) -> dict[str, int]:
+    out = dict(DEFAULT_RETENTION_DAYS)
+    if not isinstance(raw, dict):
+        return out
+    for tier, val in raw.items():
+        if tier in out and val is not None:
+            try:
+                out[tier] = max(1, min(int(val), 3650))
+            except (TypeError, ValueError):
+                pass
+    return out
+
+
+def get_retention_policy() -> dict[str, int]:
+    """Return evidence/run retention days per tier."""
+    raw_txt = get_setting("retention_policy", "")
+    if not raw_txt:
+        return dict(DEFAULT_RETENTION_DAYS)
+    try:
+        return _normalize_retention_policy(json.loads(raw_txt))
+    except Exception:
+        return dict(DEFAULT_RETENTION_DAYS)
+
+
+def set_retention_policy(raw: dict) -> dict[str, int]:
+    """Persist evidence/run retention days per tier."""
+    normalized = _normalize_retention_policy(raw)
+    set_setting("retention_policy", json.dumps(normalized))
+    return normalized
+
+
+def get_workspace_retention_days(workspace_id: Optional[str] = None) -> int:
+    """Return retention days for the given (or active) workspace."""
+    ws = workspace_id or tc_db.resolve_workspace()
+    conn = tc_db.get_connection()
+    try:
+        row = conn.execute(
+            "SELECT tier FROM subscriptions WHERE workspace_id = ?",
+            (ws,),
+        ).fetchone()
+    finally:
+        conn.close()
+    tier = (row[0] if row else "free") or "free"
+    policy = get_retention_policy()
+    return int(policy.get(tier, DEFAULT_RETENTION_DAYS["free"]))
+
+
+def purge_expired_runs(runs_dir: Path, max_age_by_ws: Optional[dict[str, int]] = None) -> int:
+    """Delete run directories older than their workspace's retention policy.
+
+    Returns the number of purged run directories.
+    """
+    import shutil
+
+    if not runs_dir.is_dir():
+        return 0
+    now = time.time()
+    cache: dict[str, int] = dict(max_age_by_ws or {})
+    purged = 0
+    for d in runs_dir.iterdir():
+        if not d.is_dir():
+            continue
+        meta_file = d / "meta.json"
+        ws = "default"
+        ref_ts = d.stat().st_mtime
+        if meta_file.is_file():
+            try:
+                meta = json.loads(meta_file.read_text())
+                if isinstance(meta, dict):
+                    ws = meta.get("workspace_id", "default") or "default"
+            except Exception:
+                pass
+            ref_ts = meta_file.stat().st_mtime
+        if ws not in cache:
+            cache[ws] = get_workspace_retention_days(ws)
+        max_age_sec = max(1, int(cache[ws])) * 86400
+        if now - ref_ts > max_age_sec:
+            shutil.rmtree(d, ignore_errors=True)
+            purged += 1
+    return purged
+

@@ -1,0 +1,123 @@
+"""Zero-dependency authenticated encryption (Encrypt-then-MAC) for sensitive test_vars."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import os
+import secrets
+from pathlib import Path
+from typing import Optional
+
+_ENC_PREFIX = "enc:v1:"
+_SENSITIVE_TOKENS = (
+    "password", "passwd", "pass", "secret", "token",
+    "api_key", "apikey", "pin", "private_key", "auth_key",
+)
+_ROOT = Path(__file__).resolve().parent
+_DEFAULT_KEY_FILE = _ROOT / "data" / ".data_key"
+
+
+def is_sensitive_key(key: str) -> bool:
+    """Return True if a non-reserved test_var key holds credential/secret data."""
+    k = str(key or "").strip().lower()
+    if not k or k.startswith("_"):
+        return False
+    return any(tok in k for tok in _SENSITIVE_TOKENS)
+
+
+def _master_secret() -> bytes:
+    env_key = (os.environ.get("MAHYRA_DATA_KEY") or "").strip()
+    if env_key:
+        return hashlib.sha256(env_key.encode("utf-8")).digest()
+    _DEFAULT_KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    if _DEFAULT_KEY_FILE.is_file():
+        raw = _DEFAULT_KEY_FILE.read_text().strip()
+        if raw:
+            return hashlib.sha256(raw.encode("utf-8")).digest()
+    generated = secrets.token_urlsafe(48)
+    _DEFAULT_KEY_FILE.write_text(generated + "\n")
+    try:
+        os.chmod(_DEFAULT_KEY_FILE, 0o600)
+    except OSError:
+        pass
+    return hashlib.sha256(generated.encode("utf-8")).digest()
+
+
+def _derive_keys(master: bytes) -> tuple[bytes, bytes]:
+    enc_key = hmac.new(master, b"mahyra-enc-v1", hashlib.sha256).digest()
+    mac_key = hmac.new(master, b"mahyra-mac-v1", hashlib.sha256).digest()
+    return enc_key, mac_key
+
+
+def _keystream(enc_key: bytes, nonce: bytes, length: int) -> bytes:
+    blocks = bytearray()
+    counter = 0
+    while len(blocks) < length:
+        blocks.extend(
+            hashlib.sha256(enc_key + nonce + counter.to_bytes(4, "big")).digest()
+        )
+        counter += 1
+    return bytes(blocks[:length])
+
+
+def encrypt_value(plaintext: str) -> str:
+    """Encrypt a string with a random 16-byte nonce and HMAC-SHA256 authentication."""
+    if plaintext.startswith(_ENC_PREFIX):
+        return plaintext
+    master = _master_secret()
+    enc_key, mac_key = _derive_keys(master)
+    nonce = secrets.token_bytes(16)
+    pt = plaintext.encode("utf-8")
+    ks = _keystream(enc_key, nonce, len(pt))
+    ct = bytes(a ^ b for a, b in zip(pt, ks))
+    tag = hmac.new(mac_key, b"v1" + nonce + ct, hashlib.sha256).digest()
+    blob = base64.urlsafe_b64encode(nonce + ct + tag).decode("ascii")
+    return _ENC_PREFIX + blob
+
+
+def decrypt_value(stored: Optional[str]) -> str:
+    """Decrypt an enc:v1 value; legacy plaintext values pass through unchanged."""
+    if stored is None:
+        return ""
+    text = str(stored)
+    if not text.startswith(_ENC_PREFIX):
+        return text
+    raw = base64.urlsafe_b64decode(text[len(_ENC_PREFIX):].encode("ascii"))
+    if len(raw) < 16 + 32:
+        raise ValueError("Corrupted encrypted value")
+    nonce, ct, tag = raw[:16], raw[16:-32], raw[-32:]
+    master = _master_secret()
+    enc_key, mac_key = _derive_keys(master)
+    expected = hmac.new(mac_key, b"v1" + nonce + ct, hashlib.sha256).digest()
+    if not hmac.compare_digest(tag, expected):
+        raise ValueError("Encrypted value failed integrity check")
+    ks = _keystream(enc_key, nonce, len(ct))
+    pt = bytes(a ^ b for a, b in zip(ct, ks))
+    return pt.decode("utf-8")
+
+
+def encrypt_var(key: str, value: Optional[str]) -> str:
+    """Encrypt value at rest if key is sensitive; otherwise return string as-is."""
+    val = "" if value is None else str(value)
+    if not val or not is_sensitive_key(key):
+        return val
+    return encrypt_value(val)
+
+
+def decrypt_var(value: Optional[str]) -> str:
+    """Decrypt stored test_var value if encrypted, returning plaintext."""
+    return decrypt_value(value)
+
+
+def mask_vars(data: Optional[dict]) -> Optional[dict]:
+    """Return a copy of test_vars with non-empty sensitive values replaced by '***'."""
+    if data is None:
+        return None
+    out = {}
+    for k, v in data.items():
+        if is_sensitive_key(k) and str(v or ""):
+            out[k] = "***"
+        else:
+            out[k] = v
+    return out

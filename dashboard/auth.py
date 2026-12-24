@@ -5,7 +5,9 @@ import hashlib
 import hmac
 import os
 import secrets
+import threading
 import time
+from collections import deque
 from typing import Optional
 
 from fastapi import Request
@@ -16,6 +18,57 @@ WS_COOKIE = "mahyrai_ws_key"
 ADMIN_COOKIE = "mahyrai_admin_key"
 SESSION_COOKIE = "mahyrai_session"
 SESSION_TTL_SEC = 7 * 24 * 3600
+
+LOGIN_RATE_LIMIT_MAX = 5
+LOGIN_RATE_LIMIT_WINDOW_SEC = 300
+_login_failures: dict[str, deque[float]] = {}
+_login_lock = threading.Lock()
+
+
+def client_ip_from_request(request: Optional[Request]) -> str:
+    """Return best-effort client IP, respecting X-Forwarded-For behind reverse proxies."""
+    if request is None:
+        return "local"
+    fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    if fwd:
+        return fwd
+    return request.client.host if request.client else "local"
+
+
+def check_login_rate_limit(key: str) -> tuple[bool, int]:
+    """Return (allowed, retry_after_sec) for a login rate-limit bucket."""
+    now = time.time()
+    cutoff = now - LOGIN_RATE_LIMIT_WINDOW_SEC
+    with _login_lock:
+        q = _login_failures.get(key)
+        if not q:
+            return True, 0
+        while q and q[0] < cutoff:
+            q.popleft()
+        if not q:
+            _login_failures.pop(key, None)
+            return True, 0
+        if len(q) >= LOGIN_RATE_LIMIT_MAX:
+            retry_after = max(1, int(q[0] + LOGIN_RATE_LIMIT_WINDOW_SEC - now))
+            return False, retry_after
+        return True, 0
+
+
+def record_login_failure(key: str) -> None:
+    """Record a failed login attempt for rate limiting."""
+    now = time.time()
+    cutoff = now - LOGIN_RATE_LIMIT_WINDOW_SEC
+    with _login_lock:
+        q = _login_failures.setdefault(key, deque())
+        while q and q[0] < cutoff:
+            q.popleft()
+        q.append(now)
+
+
+def clear_login_failures(key: str) -> None:
+    """Reset failed login counter on successful authentication."""
+    with _login_lock:
+        _login_failures.pop(key, None)
 
 
 def generate_access_key() -> str:

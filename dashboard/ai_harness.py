@@ -8,11 +8,17 @@ import signal
 import subprocess
 import threading
 import time
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
 
 from dashboard import cms, subscription
+from qa_harness.prompts import (
+    QA_HARNESS_CONTEXT,
+    build_run_context,
+    build_workspace_context,
+)
+
+AI_HARNESS_CONTEXT = QA_HARNESS_CONTEXT
 
 AGY_BIN = (
     os.getenv("AGY_BIN")
@@ -41,8 +47,13 @@ AI_MODELS = {
 }
 AI_EFFORTS = {"low", "medium", "high", None}
 
-MEDIA_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf"}
-MEDIA_MAX = 10 * 1024 * 1024  # 10 MB
+MEDIA_EXTS = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp",
+    ".mp4", ".mov", ".webm", ".mkv",
+    ".pdf", ".doc", ".docx", ".txt", ".md", ".csv",
+    ".xlsx", ".xls", ".pptx", ".json", ".yaml", ".yml",
+}
+MEDIA_MAX = int(os.getenv("MAHYRAI_MEDIA_MAX_MB", "50")) * 1024 * 1024  # default 50 MB
 AI_STALL_SEC = int(os.getenv("MAHYRAI_AI_STALL_SEC", "240"))
 AI_MAX_TURNS = int(os.getenv("MAHYRAI_AI_MAX_TURNS", "80"))
 
@@ -228,7 +239,12 @@ def _extract_root_cause_from_log(log_text: str) -> str:
     return ""
 
 
-def generate_title(sdir: Path, prompt: str, root_dir: Path) -> None:
+def generate_title(
+    sdir: Path,
+    prompt: str,
+    root_dir: Path,
+    runs_dir: Optional[Path] = None,
+) -> None:
     """Buat judul singkat sesi (hemat token: potong dari prompt kecuali MAHYRAI_AI_TITLE=1)."""
     meta0 = load_meta(sdir) or {}
     run_id = meta0.get("run_id")
@@ -237,7 +253,8 @@ def generate_title(sdir: Path, prompt: str, root_dir: Path) -> None:
         if m:
             run_id = m.group(1)
     if run_id:
-        log_file = root_dir / "dashboard" / "runs" / Path(run_id).name / "output.log"
+        base_runs = runs_dir if runs_dir is not None else (root_dir / "dashboard" / "runs")
+        log_file = base_runs / Path(run_id).name / "output.log"
         if log_file.is_file():
             cause = _extract_root_cause_from_log(log_file.read_text(errors="replace"))
             if cause:
@@ -303,86 +320,6 @@ def any_running(ai_dir: Path, except_sid: Optional[str] = None) -> bool:
             if m and m.get("status") == "running":
                 return True
     return False
-
-
-def _pick_run_dir(runs_dir: Path, run_id: Optional[str]) -> Optional[Path]:
-    """Pilih folder run berdasarkan run_id, atau run terbaru (atau latest_failed)."""
-    if not runs_dir.exists():
-        return None
-    if run_id and run_id not in ("latest", "latest_failed"):
-        cand = runs_dir / Path(run_id).name
-        return cand if cand.is_dir() else None
-    dirs = sorted((d for d in runs_dir.iterdir() if d.is_dir()), key=lambda d: d.name, reverse=True)
-    if run_id == "latest_failed":
-        for d in dirs:
-            m = load_meta(d)
-            if m and m.get("status") in ("failed", "error"):
-                return d
-    return dirs[0] if dirs else None
-
-
-def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
-    """Susun ringkasan run Test Harness yang padat (hemat token) untuk AI."""
-    rdir = _pick_run_dir(runs_dir, run_id)
-    if not rdir:
-        return ""
-    meta = load_meta(rdir) or {}
-    lines = [
-        f"[Konteks Run Test Harness: {rdir.name}]",
-        f"- status: {meta.get('status', 'unknown')} | caps: {meta.get('caps', '-')} | "
-        f"duration: {meta.get('duration', '-')}s | source: {meta.get('source', 'dashboard')}",
-    ]
-    if meta.get("tests"):
-        lines.append(f"- tests: {', '.join(meta['tests'])}")
-
-    rxml = rdir / "result.xml"
-    if rxml.exists():
-        try:
-            root = ET.fromstring(rxml.read_text(errors="replace"))
-            failures = []
-            for tc in root.iter("testcase"):
-                for tag in ("failure", "error"):
-                    el = tc.find(tag)
-                    if el is not None:
-                        msg = (el.attrib.get("message") or "").strip().splitlines()[0:1]
-                        msg_s = msg[0][:180] if msg else ""
-                        body = "\n".join((el.text or "").strip().splitlines()[-6:])
-                        failures.append(
-                            f"  * {tc.attrib.get('classname', '')}::{tc.attrib.get('name', '')} [{tag}] {msg_s}\n"
-                            + (f"    {body[:400]}" if body else "")
-                        )
-            if failures:
-                lines.append("- kegagalan (result.xml):")
-                lines.extend(failures[:5])
-        except ET.ParseError:
-            pass
-
-    ev_dir = rdir / "evidence"
-    if ev_dir.is_dir():
-        files = sorted(f.name for f in ev_dir.iterdir() if f.is_file())
-        if files:
-            lines.append(f"- evidence ({ev_dir}): {', '.join(files[:10])}")
-            xmls = [str(ev_dir / f) for f in files if f.endswith(".xml")]
-            if xmls:
-                lines.append(f"- UI hierarchy XML fail: {', '.join(xmls[:3])}")
-
-    lines.extend([
-        "- panduan troubleshoot:",
-        "  1) cek docs/tracker/HANDOFF.md & docs/tracker/LESSONS.md untuk jebakan/konteks terkait",
-        "  2) inspeksi file test & evidence (.xml/.png) bila perlu",
-        "  3) jelaskan akar masalah + beri saran perbaikan konkret",
-    ])
-    return "\n".join(lines)
-
-
-AI_HARNESS_CONTEXT = (
-    "[Mahyra Harness Context — compact & on-demand:\n"
-    "- Identity: You are Mahyra. Reply in English by default; use Bahasa Indonesia only if the user writes in Bahasa Indonesia.\n"
-    "- Pre-flight REQUIRED: follow `AGENTS.md` (branch first, never `master`; read & update `docs/tracker/{HANDOFF,LESSONS,FEATURES,PROGRESS}.md`).\n"
-    "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> tests/test_x.py`. Never run `pip install` or `playwright install` at runtime.\n"
-    "- Helpers/DB: `tests/web_helpers.py` (`save_playwright_video()`), `tests/api_helpers.py`, `tests/evidence.py`, `db.py` (`db.resolve_workspace()` ONLY). See `docs/NAMING_CONVENTION.md` & `.gemini/skills/mahyra-qa-conventions/SKILL.md`.\n"
-    "- MANDATORY TC Workflow (ALL tiers): write & run `sh run_tc.sh` directly — ONLY confirm sensitive flows (payments, real OTP/SMS/email, prod/destructive). After PASSED, check `db.resolve_workspace()`: reuse existing Application (`module`) & Journey (`pytest_path`) or create if missing.]"
-)
 
 
 def build_session_handoff(sdir: Path, max_prompts: int = 4) -> str:
@@ -508,16 +445,18 @@ def run_session(
     if not meta0.get("title") and prompt.strip():
         title_thr = threading.Thread(
             target=generate_title,
-            args=(sdir, meta0.get("prompt") or prompt, root_dir),
+            args=(sdir, meta0.get("prompt") or prompt, root_dir, runs_dir),
             daemon=True,
         )
         title_thr.start()
 
     sys_ctx = cms.get_system_prompt(AI_HARNESS_CONTEXT)
-    ctx_hash = hashlib.sha256(sys_ctx.encode()).hexdigest()[:12]
+    ws_ctx = build_workspace_context(workspace_id)
+    combined_ctx = f"{sys_ctx}\n\n{ws_ctx}" if ws_ctx else sys_ctx
+    ctx_hash = hashlib.sha256(combined_ctx.encode()).hexdigest()[:12]
     full_prompt = with_media(prompt, media, media_dir)
     if full_prompt.strip() and (not resume or meta0.get("ctx_hash") != ctx_hash):
-        full_prompt = f"{full_prompt}\n\n{sys_ctx}"
+        full_prompt = f"{full_prompt}\n\n{combined_ctx}"
     if run_id and runs_dir is not None:
         ctx = build_run_context(runs_dir, run_id)
         if ctx:

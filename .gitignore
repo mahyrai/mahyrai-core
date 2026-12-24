@@ -11,6 +11,11 @@ data/known_devices.json
 *.log
 .env
 .env.*
+!.env.*.example
 .DS_Store
+data/*.db
 data/*.db-wal
 data/*.db-shm
+data/.data_key
+data/dev/
+data/staging/

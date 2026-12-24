@@ -10,9 +10,12 @@ workspace_id.
 import contextvars
 import json
 import os
+import re
 import sqlite3
 import time
 from pathlib import Path
+
+import secrets_crypto
 
 _ACTIVE_WORKSPACE: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "_active_workspace", default=None
@@ -26,8 +29,37 @@ def set_request_workspace(ws_id: str | None):
 def reset_request_workspace(token) -> None:
     _ACTIVE_WORKSPACE.reset(token)
 
+
+_NAMING_ACRONYMS = {"rscm", "api", "db", "sql", "ui", "qa", "id", "url", "otp", "sso", "sdk"}
+
+
+def normalize_module_name(module: str) -> str:
+    """Normalize module name to '<Platform> <App Name>' Title Case per docs/NAMING_CONVENTION.md."""
+    raw = (module or "").strip()
+    if not raw:
+        return "General"
+    if " " in raw and "_" not in raw:
+        return raw
+    parts = [p for p in raw.split("_") if p]
+    if not parts:
+        return "General"
+    prefix = ""
+    last = parts[-1].lower()
+    if last in ("web", "api", "mobile", "db", "sql") and len(parts) > 1:
+        parts.pop()
+        prefix = last.upper() if last in ("api", "db", "sql") else last.capitalize()
+    body_parts = []
+    for p in parts:
+        low = p.lower()
+        body_parts.append(low.upper() if low in _NAMING_ACRONYMS else p.capitalize())
+    body = " ".join(body_parts)
+    return f"{prefix} {body}".strip() if prefix else body
+
 ROOT = Path(__file__).resolve().parent          # mahyrAI/
-DB_PATH = ROOT / "data" / "testcases.db"
+from config.environments import get_db_path  # noqa: E402
+
+DB_PATH = get_db_path()
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 SEED_DIR = ROOT / "data" / "seed"
 
 # Tabel yang data-nya milik satu workspace (tenant). Filter WAJIB di tiap query.
@@ -44,7 +76,7 @@ CREATE TABLE IF NOT EXISTS workspaces (
 
 CREATE TABLE IF NOT EXISTS test_cases (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    code      TEXT UNIQUE NOT NULL,
+    code      TEXT NOT NULL,
     title     TEXT,
     module    TEXT,
     description TEXT,
@@ -53,7 +85,8 @@ CREATE TABLE IF NOT EXISTS test_cases (
     status    TEXT DEFAULT 'draft',
     created_at TEXT,
     updated_at TEXT,
-    workspace_id TEXT NOT NULL DEFAULT 'default'
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    UNIQUE(workspace_id, code)
 );
 
 CREATE TABLE IF NOT EXISTS test_data (
@@ -132,6 +165,15 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     role         TEXT NOT NULL,
     expires_at   REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS workspace_smtp (
+    workspace_id TEXT PRIMARY KEY,
+    host         TEXT NOT NULL,
+    port         INTEGER NOT NULL DEFAULT 465,
+    username     TEXT NOT NULL,
+    password     TEXT NOT NULL,
+    updated_at   TEXT
+);
 """
 
 
@@ -159,6 +201,30 @@ def _migrate(db):
     ws_cols = {r[1] for r in db.execute("PRAGMA table_info(workspaces)")}
     if "access_key" not in ws_cols:
         db.execute("ALTER TABLE workspaces ADD COLUMN access_key TEXT")
+    tc_ddl = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='test_cases'").fetchone()
+    if tc_ddl and "UNIQUE(workspace_id, code)" not in (tc_ddl[0] or ""):
+        db.execute("PRAGMA foreign_keys=OFF")
+        db.executescript("""
+            CREATE TABLE test_cases_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                code TEXT NOT NULL,
+                title TEXT,
+                module TEXT,
+                description TEXT,
+                priority TEXT DEFAULT 'normal',
+                tags TEXT DEFAULT '[]',
+                status TEXT DEFAULT 'draft',
+                created_at TEXT,
+                updated_at TEXT,
+                workspace_id TEXT NOT NULL DEFAULT 'default',
+                UNIQUE(workspace_id, code)
+            );
+            INSERT INTO test_cases_new (id, code, title, module, description, priority, tags, status, created_at, updated_at, workspace_id)
+            SELECT id, code, title, module, description, priority, tags, status, created_at, updated_at, workspace_id FROM test_cases;
+            DROP TABLE test_cases;
+            ALTER TABLE test_cases_new RENAME TO test_cases;
+        """)
+        db.execute("PRAGMA foreign_keys=ON")
     db.execute(
         "INSERT OR IGNORE INTO workspaces (id, name, created_at) "
         "VALUES ('default', 'Default', ?)",
@@ -260,7 +326,7 @@ def seed_steps_from_json(db, filepath=None):
             val = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
             db.execute(
                 "INSERT INTO test_vars (tc_id, key, value, workspace_id) "
-                "VALUES (?, ?, ?, ?)", (tc_id, k, val, ws))
+                "VALUES (?, ?, ?, ?)", (tc_id, k, secrets_crypto.encrypt_var(k, val), ws))
         # precondition disimpan sebagai var reserved (diawali "_") — dipakai
         # dashboard untuk ringkasan, tidak diedit sebagai test data.
         pre = item.get("precondition")
@@ -313,5 +379,244 @@ def vars_for_run(code=None, tests=None):
             (code, ws)).fetchall()
     finally:
         db.close()
-    return {k: ("" if v is None else str(v))
+    return {k: secrets_crypto.decrypt_var(v)
             for k, v in rows if not str(k).startswith("_")}
+
+
+def get_workspace_smtp(workspace_id=None):
+    """Return saved custom SMTP configuration for a workspace, or None."""
+    ws = workspace_id or resolve_workspace()
+    with get_connection() as con:
+        row = con.execute(
+            "SELECT workspace_id, host, port, username, password, updated_at "
+            "FROM workspace_smtp WHERE workspace_id=?",
+            (ws,),
+        ).fetchone()
+    if not row:
+        return None
+    return {
+        "workspace_id": row[0],
+        "host": row[1],
+        "port": int(row[2]),
+        "username": row[3],
+        "password": row[4],
+        "updated_at": row[5],
+    }
+
+
+def set_workspace_smtp(host, port, username, password=None, workspace_id=None):
+    """Save or update custom SMTP configuration for a workspace."""
+    ws = workspace_id or resolve_workspace()
+    clean_pass = (password or "").replace(" ", "")
+    with get_connection() as con:
+        if not clean_pass:
+            existing = con.execute(
+                "SELECT password FROM workspace_smtp WHERE workspace_id=?",
+                (ws,),
+            ).fetchone()
+            if existing:
+                clean_pass = existing[0]
+        con.execute(
+            """
+            INSERT INTO workspace_smtp (workspace_id, host, port, username, password, updated_at)
+            VALUES (?, ?, ?, ?, ?, datetime('now'))
+            ON CONFLICT(workspace_id) DO UPDATE SET
+                host=excluded.host,
+                port=excluded.port,
+                username=excluded.username,
+                password=excluded.password,
+                updated_at=excluded.updated_at
+            """,
+            (ws, host.strip(), int(port), username.strip(), clean_pass),
+        )
+        con.commit()
+    return get_workspace_smtp(ws)
+
+
+# ---------------------------------------------------------------------------
+# Draft → approve → run workflow untuk TC buatan AI / tester.
+# AI TIDAK boleh menulis SQL sendiri (sebelumnya salah `get_conn`/`testcases`
+# sehingga TC tidak pernah terdaftar). Pakai dua helper ini.
+# ---------------------------------------------------------------------------
+def _normalize_priority(raw_priority):
+    p = str(raw_priority or "normal").strip().lower()
+    return p if p in ("critical", "high", "normal", "low") else "normal"
+
+
+def _normalize_tags(raw_tags):
+    if raw_tags is None:
+        return None
+    if isinstance(raw_tags, str):
+        items = raw_tags.split(",")
+    elif isinstance(raw_tags, (list, tuple, set)):
+        items = raw_tags
+    else:
+        raise ValueError("tags harus berupa list atau string dipisah koma")
+    out = []
+    seen = set()
+    for it in items:
+        t = str(it or "").strip().lower()
+        if t and t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
+def register_test_case(code, title, module, steps=None, vars=None, pytest_path=None,
+                       status="draft", description="", priority="normal",
+                       tags=None, workspace_id=None):
+    """Daftarkan/perbarui 1 TC (idempotent per workspace+code) dengan workspace_id benar.
+
+    status='draft'  → tampil di dashboard sebagai draft untuk direview tester
+                      (belum boleh dijalankan lewat run_tc.sh di workspace non-default).
+    status='active' → siap dijalankan.
+    steps : list[{"action","test_data","expected"}]; vars : dict (key tanpa '_' = editable).
+    Bagian yang None tidak diubah. Return {"code","workspace_id","status","id"}.
+    """
+    if status not in ("draft", "active"):
+        raise ValueError("status harus 'draft' atau 'active'")
+    code = (code or "").strip()
+    if not code or not (title or "").strip():
+        raise ValueError("code dan title wajib diisi")
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    mod = normalize_module_name(module)
+    prio = _normalize_priority(priority)
+    clean_tags = _normalize_tags(tags)
+    if pytest_path is not None:
+        pp = str(pytest_path).strip()
+        if pp and "-SUITE-" not in code.upper():
+            parts = pp.split("::")
+            if len(parts) < 2 or not re.match(r"^test_[A-Za-z0-9_]+$", parts[-1].strip()):
+                raise ValueError(
+                    f"pytest_path '{pp}' wajib menyertakan '::test_<func>' untuk single TC "
+                    f"(contoh: '{parts[0]}::test_login_valid')"
+                )
+        pytest_path = pp
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    con = get_connection()
+    try:
+        row = con.execute("SELECT id FROM test_cases WHERE workspace_id = ? AND code = ?",
+                          (ws, code)).fetchone()
+        if row:
+            tc_id = row[0]
+            if clean_tags is not None:
+                con.execute(
+                    "UPDATE test_cases SET title=?, module=?, description=?, priority=?, tags=?, "
+                    "status=?, updated_at=? WHERE id=?",
+                    (title, mod, description, prio, json.dumps(clean_tags), status, now, tc_id))
+            else:
+                con.execute(
+                    "UPDATE test_cases SET title=?, module=?, description=?, priority=?, status=?, "
+                    "updated_at=? WHERE id=?",
+                    (title, mod, description, prio, status, now, tc_id))
+        else:
+            cur = con.execute(
+                "INSERT INTO test_cases (code, title, module, description, priority, tags, status, "
+                "created_at, updated_at, workspace_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (code, title, mod, description, prio, json.dumps(clean_tags or []), status, now, now, ws))
+            tc_id = cur.lastrowid
+        if steps is not None:
+            con.execute("DELETE FROM test_steps WHERE tc_id = ?", (tc_id,))
+            for seq, st in enumerate(steps, 1):
+                con.execute(
+                    "INSERT INTO test_steps (tc_id, seq, action, test_data, expected, workspace_id) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (tc_id, seq, st.get("action", ""), st.get("test_data", ""),
+                     st.get("expected", ""), ws))
+        if vars is not None:
+            con.execute("DELETE FROM test_vars WHERE tc_id = ?", (tc_id,))
+            for k, v in vars.items():
+                con.execute(
+                    "INSERT INTO test_vars (tc_id, key, value, workspace_id) VALUES (?,?,?,?)",
+                    (tc_id, str(k), secrets_crypto.encrypt_var(str(k), v), ws))
+        if pytest_path is not None:
+            con.execute("DELETE FROM test_data WHERE tc_id = ? AND key = 'pytest_path'", (tc_id,))
+            con.execute(
+                "INSERT INTO test_data (tc_id, key, value, workspace_id) VALUES (?,?,?,?)",
+                (tc_id, "pytest_path", json.dumps(pytest_path), ws))
+        con.commit()
+    finally:
+        con.close()
+    return {"id": tc_id, "code": code, "workspace_id": ws, "status": status}
+
+
+def approve_test_case(code, workspace_id=None):
+    """Ubah draft → active SETELAH tester menyetujui draft (rencana + steps)."""
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    con = get_connection()
+    try:
+        cur = con.execute(
+            "UPDATE test_cases SET status='active', updated_at=? WHERE workspace_id=? AND code=?",
+            (time.strftime("%Y-%m-%dT%H:%M:%S"), ws, code))
+        con.commit()
+        if cur.rowcount == 0:
+            raise ValueError(f"TC '{code}' tidak ditemukan di workspace '{ws}'")
+    finally:
+        con.close()
+    return {"code": code, "workspace_id": ws, "status": "active"}
+
+
+def reject_test_case(code, workspace_id=None):
+    """Tolak dan hapus Draft TC di workspace aktif (hanya status='draft')."""
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    con = get_connection()
+    try:
+        row = con.execute(
+            "SELECT id, status FROM test_cases WHERE workspace_id=? AND code=?",
+            (ws, code),
+        ).fetchone()
+        if not row:
+            raise ValueError(f"TC '{code}' tidak ditemukan di workspace '{ws}'")
+        tc_id, status = row[0], row[1]
+        if status != "draft":
+            raise PermissionError(f"TC '{code}' berstatus '{status}' (hanya draft yang bisa ditolak)")
+        for tbl in ("test_steps", "test_vars", "test_data"):
+            con.execute(f"DELETE FROM {tbl} WHERE tc_id=?", (tc_id,))
+        con.execute("DELETE FROM test_cases WHERE id=?", (tc_id,))
+        con.commit()
+    finally:
+        con.close()
+    return {"code": code, "workspace_id": ws, "status": "rejected"}
+
+
+def run_permission(test_arg, workspace_id=None):
+    """Boleh/tidaknya `run_tc.sh` menjalankan file test ini di workspace aktif.
+
+    default → selalu boleh. Workspace lain → file harus terdaftar sebagai pytest_path
+    TC milik workspace itu DAN statusnya bukan 'draft' (sudah disetujui tester).
+    Return (ok: bool, message: str).
+    """
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    if ws == "default":
+        return True, ""
+    f = str(test_arg or "").split("::", 1)[0].strip()
+    while f.startswith("./"):
+        f = f[2:]
+    con = get_connection()
+    try:
+        rows = con.execute(
+            "SELECT tc.code, tc.status, d.value FROM test_data d "
+            "JOIN test_cases tc ON tc.id = d.tc_id "
+            "WHERE d.key = 'pytest_path' AND tc.workspace_id = ?", (ws,)).fetchall()
+    finally:
+        con.close()
+    registered = []
+    for code, status, raw in rows:
+        try:
+            path = json.loads(raw)
+        except Exception:
+            path = str(raw).strip('"')
+        if str(path).split("::", 1)[0] == f:
+            registered.append((code, status))
+    if any(s != "draft" for _, s in registered):
+        return True, ""
+    if registered:
+        codes = ", ".join(c for c, _ in registered)
+        return False, (f"[GUARD] Draft TC ({codes}) di workspace '{ws}' belum disetujui. "
+                       "Tampilkan draft ke user, tunggu persetujuan, lalu "
+                       "db.approve_test_case(code) sebelum run.")
+    return False, (f"[GUARD] '{f}' belum terdaftar sebagai TC di workspace '{ws}' "
+                   f"(file milik workspace lain tidak boleh dijalankan). Buat script di "
+                   f"tests/{ws}/, daftarkan draft via db.register_test_case(..., status='draft', "
+                   "pytest_path=...), tampilkan draft ke user, setelah disetujui "
+                   "db.approve_test_case(code), baru run.")

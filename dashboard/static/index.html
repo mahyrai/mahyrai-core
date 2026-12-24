@@ -86,7 +86,8 @@
   .btn:hover { filter: brightness(1.08); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
   .btn.ghost { background: var(--surface); color: var(--brand);
-    border: 1px solid var(--border); font-weight: 500; }
+    border: 1px solid var(--border); font-weight: 600; }
+  #logoutBtn:hover { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
 
   /* ===== Nav ===== */
   nav { flex: none; max-width: var(--maxw); margin: 0 auto; width: 100%;
@@ -120,11 +121,21 @@
   @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
   /* tab AI: sidebar sesi + chat luas (modRail berada di .layout ala Finder) */
   #tab-ai .grid { grid-template-columns: 250px minmax(0, 1fr); }
+  #modMobileToggle { display: none; }
   @media (max-width: 880px) {
+    .layout { position: relative; }
     #tab-ai .grid, body:not(.split-mod-open) #tab-ai .grid.side-hidden { grid-template-columns: 1fr !important; }
     #tab-ai .grid.side-hidden > .card:first-child { display: none !important; }
     #tab-ai .grid.side-hidden .side-toggle-chat { display: inline-flex !important; }
-    #modRail { display: none !important; }
+    #modMobileToggle { display: inline-flex !important; }
+    #modRail:not(.open) { display: none !important; }
+    #modRail.open {
+      position: absolute; top: 14px; left: var(--pad); bottom: var(--pad);
+      width: 250px; z-index: 60; box-shadow: 0 12px 32px rgba(0,0,0,.28);
+    }
+    body.split-mod-open .layout { flex-direction: column !important; overflow-y: auto; }
+    body.split-mod-open .tab.split-mod-pane { flex: 1 0 auto; min-height: 360px; height: auto; }
+    body.split-mod-open #tab-ai { flex: 1 0 auto; min-width: 0; width: 100%; min-height: 420px; height: auto; }
   }
   /* sidebar riwayat sesi bisa di-minimize jadi rail 48px ala Finder (kecuali split 30% & mobile) */
   body:not(.split-mod-open) #tab-ai .grid.side-hidden { grid-template-columns: 48px minmax(0, 1fr) !important; }
@@ -154,6 +165,7 @@
   }
   #modRail:not(.open) .card-head { padding: 8px 0; justify-content: center; }
   .mod-link { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px;
+    font-family: inherit; -webkit-font-smoothing: antialiased;
     color: var(--text); text-decoration: none; font-size: 12.5px; font-weight: 700; text-transform: uppercase; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
   .mod-link:hover, .mod-link.active { background: var(--accent-soft); color: var(--brand); }
   .mod-children { padding-left: 14px; display: none; flex-direction: column; gap: 2px; margin-bottom: 4px; }
@@ -261,7 +273,10 @@
   table.axis-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .axis-table th { text-align: left; padding: 9px 12px; font-size: 10.5px; font-weight: 700;
     text-transform: uppercase; letter-spacing: .06em; color: var(--faint); white-space: nowrap;
-    background: var(--surface-2); position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--border); }
+    background: var(--surface); position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--border); }
+  .axis-table th.suite-head-title { padding: 10px 14px; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .08em; color: var(--faint);
+    max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .axis-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   .axis-table tbody tr:last-child td { border-bottom: none; }
   .axis-table tbody tr:hover { background: var(--accent-soft); }
@@ -306,8 +321,10 @@
   .sc-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .sc-detail-grid { grid-template-columns: 1fr; } }
   .sc-detail-col h4 { margin: 0 0 6px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
-  .axis-table th.col-num, .axis-table td.col-num { width: 38px; text-align: right;
-    color: var(--faint); font-family: var(--mono); font-size: 11px; padding-right: 4px; }
+  .axis-table th.col-num, .axis-table td.col-num { width: 34px; text-align: center !important;
+    color: var(--faint); font-family: var(--mono); font-size: 11px; padding-left: 4px; padding-right: 4px; }
+  .tc-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
+  .tc-meta-row .badge, .tc-meta-row .tc-tag { margin-left: 0 !important; }
   .axis-table th.col-steps, .axis-table td.col-steps { width: 360px; vertical-align: top; }
   .axis-table th.col-exp, .axis-table td.col-exp { width: 300px; vertical-align: top; }
   .pop { margin: 0; padding: 10px 14px; border: 1px solid var(--border);
@@ -330,11 +347,99 @@
   .rowrun.ios { color: var(--text); }
   .rowrun:disabled { opacity: .4; cursor: not-allowed; }
   .act-btns { display: inline-grid; grid-template-columns: 26px 26px; gap: 6px; align-items: center; justify-content: end; }
+  .act-btns.draft-acts { display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; white-space: nowrap; }
   .rowrun-slot { width: 26px; height: 26px; display: inline-block; }
-  .axis-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+  .row-approve, .row-revise, .row-reject, .row-gen { height: 24px; padding: 0 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .row-approve, .row-gen { border: 1px solid var(--brand); background: var(--accent-soft); color: var(--brand); }
+  .row-approve:hover, .row-gen:hover { background: var(--brand); color: #fff; }
+  .row-revise { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+  .row-revise:hover { border-color: var(--brand); color: var(--brand); }
+  .row-reject { border: 1px solid var(--bad); background: var(--bad-soft, transparent); color: var(--bad); }
+  .row-reject:hover { background: var(--bad); color: #fff; }
+  .row-approve:disabled, .row-revise:disabled, .row-reject:disabled, .row-gen:disabled { opacity: .6; cursor: not-allowed; }
+  .tc-tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .03em; margin-left: 5px; vertical-align: middle;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
+  .tc-tag.smoke { border-color: var(--brand); background: var(--accent-soft); color: var(--brand); }
+  .tc-tag.critical { border-color: var(--bad); background: var(--bad-soft, transparent); color: var(--bad); }
+  .tc-tag.high { border-color: #d97706; color: #d97706; }
+  .addtc-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .42); z-index: 1200;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 16px; }
+  .addtc-backdrop.open { display: flex; }
+  .addtc-modal { width: 100%; max-width: 640px; max-height: 90vh; overflow: auto;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, .35); display: flex; flex-direction: column; }
+  .addtc-modal button, .addtc-modal input, .addtc-modal select, .addtc-modal textarea {
+    font-family: inherit; -webkit-font-smoothing: antialiased; }
+  .addtc-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .addtc-head h3 { margin: 0; font-size: 14px; font-weight: 700; }
+  .addtc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .addtc-close-btn { width: 28px; height: 28px; padding: 0; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .addtc-close-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .addtc-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .addtc-grid { display: grid; grid-template-columns: 190px 1fr; gap: 10px; }
+  .addtc-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; line-height: 1.2; }
+  .addtc-lbl code { font-family: var(--mono); font-size: 11px; }
+  .addtc-inp { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12.5px; line-height: 1.4;
+    transition: border-color .15s, box-shadow .15s; }
+  .addtc-inp::placeholder { color: var(--faint); }
+  select.addtc-inp { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 30px;
+    background-color: var(--surface-2);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23646468' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; }
+  .addtc-inp.mono { font-family: var(--mono); }
+  .addtc-textarea { height: auto; min-height: 70px; padding: 8px 10px; resize: vertical; }
+  .addtc-inp:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .addtc-row { display: grid; grid-template-columns: 1fr 1fr 34px; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .addtc-var-row { display: grid; grid-template-columns: 160px 1fr 34px; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .addtc-del { height: 34px; width: 34px; padding: 0; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; transition: border-color .15s, color .15s; }
+  .addtc-del:hover { color: var(--bad); border-color: var(--bad); }
+  .addtc-drop { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 36px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 8px; box-sizing: border-box;
+    background: var(--surface-2); color: var(--faint); font-size: 12.5px; cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s; }
+  .addtc-drop:hover, .addtc-drop.drag { border-color: var(--brand); background: var(--accent-soft); color: var(--brand); }
+  .addtc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .addtc-chips:empty { display: none; margin-top: 0; }
+  .addtc-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+    padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); font-size: 11.5px; color: var(--text); }
+  .addtc-chip img { width: 24px; height: 24px; object-fit: cover; border-radius: 4px; flex: none; }
+  .addtc-chip .cname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+  .addtc-chip .csize { color: var(--faint); font-size: 10.5px; flex: none; }
+  .addtc-chip button { border: none; background: none; color: var(--muted); cursor: pointer;
+    padding: 0 2px; font-size: 13px; line-height: 1; }
+  .addtc-chip button:hover { color: var(--bad); }
+  .addtc-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .addtc-foot .btn { font-weight: 600; height: 34px; padding: 0 14px; font-size: 12.5px; border-radius: 8px; }
+  .addtc-modal .btn.ghost { font-weight: 600; }
+  #addTcCancel { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+  #addTcCancel:hover { color: var(--text); border-color: var(--muted); filter: none; }
+  #addTcSave { background: var(--brand); color: #fff; border: 1px solid var(--brand); }
+  #logoutCancel { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+  #logoutCancel:hover { color: var(--text); border-color: var(--muted); filter: none; }
+  #logoutConfirm { background: var(--bad); color: #fff; border: 1px solid var(--bad); }
+  @media (max-width: 600px) { .addtc-grid, .addtc-row, .addtc-var-row { grid-template-columns: 1fr; } }
+  .axis-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px;
     border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
+  .axis-foot-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .axis-foot .btn { background: var(--brand); color: #fff; }
   .axis-foot .btn:hover { filter: brightness(1.1); }
+  .axis-foot .btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .axis-foot .btn.ghost:hover { border-color: var(--brand); color: var(--brand); filter: none; }
+  .axis-foot .btn.add-tc-btn { background: var(--accent-soft); color: var(--brand); border: 1px solid var(--brand); font-weight: 600; }
+  .axis-foot .btn.add-tc-btn:hover { background: var(--brand); color: #fff; filter: none; }
+  .axis-foot .btn.reject-all-btn { background: var(--bad-soft, transparent); color: var(--bad); border: 1px solid var(--bad); font-weight: 600; }
+  .axis-foot .btn.reject-all-btn:hover { background: var(--bad); color: #fff; filter: none; }
   .console-wrap { flex: none; height: 300px; display: flex; flex-direction: column; min-height: 0; }
   .console-wrap .axis-card-head { flex: none; padding: 10px 14px; border-bottom: 1px solid var(--border);
     display: flex; align-items: center; gap: 8px; }
@@ -542,20 +647,19 @@
     .tab.active { display: block; }
     .grid, #tab-ai .grid { display: grid; grid-template-columns: 1fr !important; }
     .grid > *, .axis-col { max-height: none; min-height: 0; }
-    /* Tab AI, AXISnet, MyXL, Tasks & Journey di mobile: fit 1 layar penuh (100dvh), konten scroll di dalam card/iframe */
-    body.tab-ai-active, body.tab-axis-active, body.tab-myxl-active, body.tab-tasks-active, body.tab-journey-active { height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    /* Tab AI, Suites, Tasks & Journey di mobile: fit 1 layar penuh (100dvh), konten scroll di dalam card/iframe */
+    body.tab-ai-active, body.tab-axis-active, body.tab-tasks-active, body.tab-journey-active { height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
     body.tab-ai-active > header, body.tab-ai-active > nav,
     body.tab-axis-active > header, body.tab-axis-active > nav,
-    body.tab-myxl-active > header, body.tab-myxl-active > nav,
     body.tab-tasks-active > header, body.tab-tasks-active > nav,
     body.tab-journey-active > header, body.tab-journey-active > nav { flex: none; }
-    body.tab-ai-active .layout, body.tab-axis-active .layout, body.tab-myxl-active .layout,
+    body.tab-ai-active .layout, body.tab-axis-active .layout,
     body.tab-tasks-active .layout, body.tab-journey-active .layout { flex: 1; min-height: 0; display: flex; flex-direction: column;
       padding: 10px var(--pad) max(10px, env(safe-area-inset-bottom)); }
-    #tab-ai.active, #tab-axis.active, #tab-myxl.active, #tab-tasks.active, #tab-journey.active { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-    #tab-axis .axis-col, #tab-myxl .axis-col { flex: 1; min-height: 0; }
-    #tab-axis .axis-tablecard, #tab-myxl .axis-tablecard { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-    #tab-axis .axis-tablescroll, #tab-myxl .axis-tablescroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    #tab-ai.active, #tab-axis.active, #tab-tasks.active, #tab-journey.active { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #tab-axis .axis-col { flex: 1; min-height: 0; }
+    #tab-axis .axis-tablecard { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    #tab-axis .axis-tablescroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
     #tab-ai .grid { flex: 1; min-height: 0; display: flex !important; flex-direction: column; gap: 10px; }
     #tab-ai .grid > .card:first-child { flex: none; max-height: 32dvh; overflow: hidden; }
     #tab-ai .grid > .card:last-child { flex: 1; min-height: 0; overflow: hidden; }
@@ -590,7 +694,8 @@
       <span class="tagline">Mobile Automation &amp; Hybrid Runner AI</span>
     </div>
     <span class="copyright">© 2026 mahyrAI</span>
-    <span id="wsBadge" class="hint" style="display:none;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);margin-left:10px" title="Active workspace"></span>
+    <span id="envBadge" class="hint" style="display:none;font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--brand);margin-left:10px" title="Active environment"></span>
+    <span id="wsBadge" class="hint" style="display:none;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);margin-left:6px" title="Active workspace"></span>
     <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:8px" title="Super-User CMS">CMS</a>
     <button type="button" class="btn ghost" id="logoutBtn" style="display:none;height:28px;padding:0 10px;font-size:11.5px;margin-left:6px" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
@@ -626,7 +731,6 @@
                         <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                       </svg>
                     </button>
-                    <span>Action</span>
                   </div>
                 </th>
               </tr>
@@ -640,110 +744,6 @@
         </div>
       </div>
 
-    </div>
-  </section>
-
-  <section id="tab-myxl" class="tab">
-    <div class="axis-col">
-
-      <div class="axis-card axis-tablecard">
-        <div class="axis-tablescroll">
-          <table class="axis-table">
-            <thead>
-              <tr>
-                <th class="col-chk"></th>
-                <th class="col-num">#</th>
-                <th>Scenario</th>
-                <th class="col-act" style="white-space:nowrap">
-                  <div class="axis-act-head">
-                    <span id="myxlSearchWrap"><input type="search" id="myxlSearch" placeholder="Search TC…"></span>
-                    <button type="button" class="axis-sbtn" id="myxlSearchBtn" title="Search TC">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                      </svg>
-                    </button>
-                    <span>Action</span>
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody id="myxlBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
-          </table>
-        </div>
-        <div class="axis-foot">
-          <span id="myxlShown">Showing 0 TCs</span>
-          <span class="axis-runstatus" id="myxlRunStatus"></span>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <section id="tab-xlprio" class="tab">
-    <div class="axis-col">
-      <div class="axis-card axis-tablecard">
-        <div class="axis-tablescroll">
-          <table class="axis-table">
-            <thead>
-              <tr>
-                <th class="col-chk"></th>
-                <th class="col-num">#</th>
-                <th>Scenario</th>
-                <th class="col-act" style="white-space:nowrap">
-                  <div class="axis-act-head">
-                    <span id="xlprioSearchWrap"><input type="search" id="xlprioSearch" placeholder="Search TC…"></span>
-                    <button type="button" class="axis-sbtn" id="xlprioSearchBtn" title="Search TC">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                      </svg>
-                    </button>
-                    <span>Action</span>
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody id="xlprioBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
-          </table>
-        </div>
-        <div class="axis-foot">
-          <span id="xlprioShown">Showing 0 TCs</span>
-          <span class="axis-runstatus" id="xlprioRunStatus"></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tab-xlhome" class="tab">
-    <div class="axis-col">
-      <div class="axis-card axis-tablecard">
-        <div class="axis-tablescroll">
-          <table class="axis-table">
-            <thead>
-              <tr>
-                <th class="col-chk"></th>
-                <th class="col-num">#</th>
-                <th>Scenario</th>
-                <th class="col-act" style="white-space:nowrap">
-                  <div class="axis-act-head">
-                    <span id="xlhomeSearchWrap"><input type="search" id="xlhomeSearch" placeholder="Search TC…"></span>
-                    <button type="button" class="axis-sbtn" id="xlhomeSearchBtn" title="Search TC">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                      </svg>
-                    </button>
-                    <span>Action</span>
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody id="xlhomeBody"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody>
-          </table>
-        </div>
-        <div class="axis-foot">
-          <span id="xlhomeShown">Showing 0 TCs</span>
-          <span class="axis-runstatus" id="xlhomeRunStatus"></span>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -789,6 +789,7 @@
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
             <button type="button" class="side-toggle side-toggle-chat" id="aiSideToggleChat" title="Show session history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+            <button type="button" class="side-toggle" id="modMobileToggle" title="Show applications"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
             <h2>Chat</h2>
             <span id="aiChatTitle" style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </div>
@@ -817,7 +818,7 @@
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
             </svg></button>
-          <input type="file" id="aiFile" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf" multiple hidden>
+          <input type="file" id="aiFile" accept=".png,.jpg,.jpeg,.gif,.webp,.mp4,.mov,.webm,.mkv,.pdf,.doc,.docx,.txt,.md,.csv,.xlsx,.xls,.pptx,.json,.yaml,.yml" multiple hidden>
           <textarea id="aiPrompt" placeholder="Prompt for Mahyra… (Enter = send, Shift+Enter = new line)"></textarea>
           <div class="aimodel-wrap">
             <button type="button" id="aiModelBtn" class="aimodel-btn" title="Select model">
@@ -859,6 +860,94 @@
 </div>
 <div id="toast"></div>
 
+<div class="addtc-backdrop" id="addTcModal" role="dialog" aria-modal="true" aria-labelledby="addTcTitleHeading">
+  <div class="addtc-modal">
+    <div class="addtc-head">
+      <div style="flex:1;min-width:0">
+        <h3 id="addTcTitleHeading">Add Test Case</h3>
+        <div class="addtc-sub" id="addTcCtx"></div>
+      </div>
+      <button type="button" class="addtc-close-btn" id="addTcCloseX" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="addtc-body">
+      <div class="addtc-grid">
+        <div>
+          <label class="addtc-lbl" for="addTcCode">TC Code</label>
+          <input class="addtc-inp mono" id="addTcCode" placeholder="WEB-APP-004">
+        </div>
+        <div>
+          <label class="addtc-lbl" for="addTcTitle">Title</label>
+          <input class="addtc-inp" id="addTcTitle" placeholder="Login gagal dengan username kosong">
+        </div>
+      </div>
+      <div class="addtc-grid">
+        <div>
+          <label class="addtc-lbl" for="addTcPriority">Priority</label>
+          <select class="addtc-inp" id="addTcPriority">
+            <option value="normal" selected>Normal</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div>
+          <label class="addtc-lbl" for="addTcTags">Tags (comma-separated)</label>
+          <input class="addtc-inp" id="addTcTags" placeholder="smoke, regression, negative">
+        </div>
+      </div>
+      <div>
+        <label class="addtc-lbl" for="addTcCommand">Command / Instruksi (Text Only)</label>
+        <textarea class="addtc-inp addtc-textarea" id="addTcCommand" placeholder="Instruksi khusus atau konteks tambahan untuk AI (opsional, text only)…"></textarea>
+      </div>
+      <div>
+        <span class="addtc-lbl">Attach Media (Multiple · Screenshot, Video, PRD/BRD)</span>
+        <input type="file" id="addTcFiles" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.mp4,.mov,.webm,.mkv,.pdf,.doc,.docx,.txt,.md,.csv,.xlsx,.xls,.pptx,.json,.yaml,.yml" style="display:none">
+        <div class="addtc-drop" id="addTcDrop" tabindex="0">
+          <span>Klik, drag &amp; drop, atau paste file (PNG/JPG/MP4/MOV/PDF/DOCX/XLSX/MD/PPTX)</span>
+          <span style="font-weight:600;color:var(--brand);flex:none">Browse</span>
+        </div>
+        <div class="addtc-chips" id="addTcMediaList"></div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <span class="addtc-lbl" style="margin:0">Steps &amp; Expected</span>
+          <button type="button" class="btn ghost" id="addTcAddStep" style="height:24px;padding:0 10px;font-size:11px">+ Add Step</button>
+        </div>
+        <div id="addTcSteps"></div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <span class="addtc-lbl" style="margin:0">Test Data (key without <code>_</code>)</span>
+          <button type="button" class="btn ghost" id="addTcAddVar" style="height:24px;padding:0 10px;font-size:11px">+ Add Field</button>
+        </div>
+        <div id="addTcVars"></div>
+      </div>
+    </div>
+    <div class="addtc-foot">
+      <button type="button" class="btn ghost" id="addTcCancel">Cancel</button>
+      <button type="button" class="btn" id="addTcSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="addtc-backdrop" id="logoutBackdrop" role="dialog" aria-modal="true" aria-labelledby="logoutTitleHeading">
+  <div class="addtc-modal" style="max-width:400px">
+    <div class="addtc-head">
+      <div style="flex:1;min-width:0">
+        <h3 id="logoutTitleHeading">Konfirmasi Logout</h3>
+      </div>
+      <button type="button" class="addtc-close-btn" id="logoutClose" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="addtc-body">
+      <p style="margin:0;font-size:13px;line-height:1.5;color:var(--muted)">Yakin ingin keluar dari sesi ini?</p>
+    </div>
+    <div class="addtc-foot">
+      <button type="button" class="btn ghost" id="logoutCancel">Cancel</button>
+      <button type="button" class="btn" id="logoutConfirm">Logout</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = s => document.querySelector(s);
 const THEME_ICONS = {
@@ -894,7 +983,6 @@ document.querySelector('nav')?.addEventListener('click', e => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.id === 'tab-' + b.dataset.tab));
   document.body.classList.toggle('tab-ai-active', b.dataset.tab === 'ai');
   document.body.classList.toggle('tab-axis-active', b.dataset.tab === 'axis');
-  document.body.classList.toggle('tab-myxl-active', b.dataset.tab === 'myxl');
   document.body.classList.toggle('tab-tasks-active', b.dataset.tab === 'tasks');
   document.body.classList.toggle('tab-journey-active', b.dataset.tab === 'journey');
   if (b.dataset.tab === 'scenarios') { loadScnModules(); loadScenarios(); }
@@ -985,13 +1073,8 @@ $('#apkFile').onchange = async e => {
   loadApks();
 };
 
-// ---- Axis & MyXL tabs — skenario siap run lengkap dengan step ----
+// ---- Suite tabs — skenario siap run lengkap dengan step ----
 const axisState = {};     // {code: {vars:{}, steps:[{seq,action,test_data,expected}]}}
-
-// Tab Axis di index khusus AXISnet; Tab MyXL khusus skenario myxl_neo.
-const isNeoModule = m => /myxl_neo/i.test(m || '');
-const isXlPrioModule = m => /xl_prioritas/i.test(m || '');
-const isXlHomeModule = m => /xl_home_web/i.test(m || '');
 
 const SUITES = {
   axis: {
@@ -1000,27 +1083,9 @@ const SUITES = {
     searchBtnId: '#axisSearchBtn', shownId: '#axisShown',
     filter: s => isAxisLegacyModule(s.module) && s.pytest_path,
   },
-  myxl: {
-    rows: [], visible: [], open: new Set(),
-    bodyId: '#myxlBody', searchId: '#myxlSearch', searchWrapId: '#myxlSearchWrap',
-    searchBtnId: '#myxlSearchBtn', shownId: '#myxlShown',
-    filter: s => isNeoModule(s.module) && s.pytest_path,
-  },
-  xlprio: {
-    rows: [], visible: [], open: new Set(),
-    bodyId: '#xlprioBody', searchId: '#xlprioSearch', searchWrapId: '#xlprioSearchWrap',
-    searchBtnId: '#xlprioSearchBtn', shownId: '#xlprioShown',
-    filter: s => isXlPrioModule(s.module) && s.pytest_path,
-  },
-  xlhome: {
-    rows: [], visible: [], open: new Set(),
-    bodyId: '#xlhomeBody', searchId: '#xlhomeSearch', searchWrapId: '#xlhomeSearchWrap',
-    searchBtnId: '#xlhomeSearchBtn', shownId: '#xlhomeShown',
-    filter: s => isXlHomeModule(s.module) && s.pytest_path,
-  },
 };
 
-const isAxisLegacyModule = m => !isNeoModule(m) && !isXlPrioModule(m) && !isXlHomeModule(m) && !/_web$/i.test(m || '') && !/_api$/i.test(m || '');
+const isAxisLegacyModule = m => !/_web$/i.test(m || '') && !/_api$/i.test(m || '');
 function ensureDynamicProductTab(mod) {
   const key = 'prod_' + mod.replace(/[^a-z0-9]/gi, '_').toLowerCase();
   if (SUITES[key]) return key;
@@ -1032,7 +1097,7 @@ function ensureDynamicProductTab(mod) {
     const sec = document.createElement('section');
     sec.id = 'tab-' + key;
     sec.className = 'tab';
-    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th class="col-chk"></th><th class="col-num">#</th><th>Scenario</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><span>Action</span></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span><button type="button" class="btn ghost" onclick="closeModuleSplit()" style="margin-left:auto;height:24px;padding:0 10px;font-size:11px">× Close</button></div></div></div>`;
+    sec.innerHTML = `<div class="axis-col"><div class="axis-card axis-tablecard"><div class="axis-tablescroll"><table class="axis-table"><thead><tr><th colspan="3" id="${key}Title" class="suite-head-title" title="${esc(moduleLabel(mod))}">${esc(moduleLabel(mod))}</th><th class="col-act" style="white-space:nowrap"><div class="axis-act-head"><span id="${key}SearchWrap"><input type="search" id="${key}Search" placeholder="Search TC…"></span><button type="button" class="axis-sbtn" id="${key}SearchBtn" title="Search TC"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><button type="button" class="axis-sbtn" onclick="closeModuleSplit()" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div></th></tr></thead><tbody id="${key}Body"><tr><td colspan="4" style="text-align:center;color:var(--faint)">Loading…</td></tr></tbody></table></div><div class="axis-foot"><span id="${key}Shown">Showing 0 TCs</span><span class="axis-runstatus" id="${key}RunStatus"></span><div class="axis-foot-actions"><button type="button" class="btn ghost add-tc-btn" id="${key}AddTc" style="height:24px;padding:0 10px;font-size:11px">+ Add TC</button><button type="button" class="btn approve-all-btn" id="${key}ApproveAll" style="display:none;height:24px;padding:0 10px;font-size:11px"></button><button type="button" class="btn ghost reject-all-btn" id="${key}RejectAll" style="display:none;height:24px;padding:0 10px;font-size:11px"></button><button type="button" class="btn generate-all-btn" id="${key}GenerateAll" style="display:none;height:24px;padding:0 10px;font-size:11px"></button></div></div></div></div>`;
     layout.insertBefore(sec, scnSec);
   }
   SUITES[key] = {
@@ -1048,7 +1113,7 @@ function ensureDynamicProductTab(mod) {
 async function loadAxisTests() {
   const { scenarios } = await (await fetch('/api/scenarios')).json();
   for (const s of scenarios) {
-    if (s.pytest_path && s.module && (/_web$/i.test(s.module) || /_api$/i.test(s.module)) && !isXlPrioModule(s.module) && !isXlHomeModule(s.module)) {
+    if (s.pytest_path && s.module && (/_web$/i.test(s.module) || /_api$/i.test(s.module))) {
       ensureDynamicProductTab(s.module);
     }
   }
@@ -1057,22 +1122,16 @@ async function loadAxisTests() {
     SUITES[key].rows = scenarios.filter(SUITES[key].filter);
   }
   const allRows = Object.values(SUITES).flatMap(cfg => cfg.rows);
-  // detail per TC (step + test data)
-  await Promise.all(allRows.map(async s => {
-    try {
-      const r = await fetch('/api/scenarios/' + encodeURIComponent(s.code));
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
-      axisState[s.code] = {
-        vars: Object.fromEntries((d.vars || []).map(v => [v.key, v.value])),
-        steps: (d.steps || []).map(st => ({
-          seq: st.seq, action: st.action, test_data: st.test_data, expected: st.expected,
-        })),
-      };
-    } catch (e) {
-      axisState[s.code] = { vars: {}, steps: [] };
-    }
-  }));
+  // step + test data sudah ikut di /api/scenarios (bulk) — tidak perlu 1 request per TC
+  // (sebelumnya N+1 request; lewat tunnel tiap request ~1.7s).
+  for (const s of allRows) {
+    axisState[s.code] = {
+      vars: s.vars || {},
+      steps: (s.steps || []).map(st => ({
+        seq: st.seq, action: st.action, test_data: st.test_data, expected: st.expected,
+      })),
+    };
+  }
   for (const key of Object.keys(SUITES)) renderSuiteTable(key);
 }
 
@@ -1123,35 +1182,272 @@ function layananInputs(code, value) {
   }).join('')}</div>`;
 }
 
+function triggerAiGenerateScript(codes, opts = {}) {
+  if (!codes || !codes.length) return;
+  const cmdParts = [];
+  const storedMedia = Array.isArray(opts.attachments) ? [...opts.attachments] : [];
+  const seenStored = new Set(storedMedia.map(m => m.stored));
+  if (opts.command && String(opts.command).trim()) {
+    cmdParts.push(String(opts.command).trim());
+  }
+  const allRows = Object.values(SUITES).flatMap(cfg => cfg.rows || []);
+  const targetLines = [];
+  for (const code of codes) {
+    const row = allRows.find(r => r.code === code);
+    if (!row) continue;
+    if (row.pytest_path) targetLines.push(`- ${code} -> ${row.pytest_path}`);
+    if (!opts.command && row.description && String(row.description).trim()) {
+      cmdParts.push(`[${code}] ${String(row.description).trim()}`);
+    }
+    if (Array.isArray(row.attachments)) {
+      for (const a of row.attachments) {
+        if (a && a.stored && !seenStored.has(a.stored)) {
+          seenStored.add(a.stored);
+          storedMedia.push({ stored: a.stored, name: a.name || a.stored });
+        }
+      }
+    }
+  }
+  let prompt = `Draft TC berikut sudah di-approve: ${codes.join(', ')}. Silakan lanjut Fase 3 & 4: tulis file test script sesuai pytest_path di workspace aktif dan jalankan via sh run_tc.sh untuk verifikasi PASSED.`;
+  if (targetLines.length) {
+    prompt += `\n\nGunakan nama fungsi persis sesuai pytest_path berikut:\n${targetLines.join('\n')}`;
+  }
+  if (cmdParts.length) {
+    prompt += `\n\n[Command / Instruksi Tambahan]\n${cmdParts.join('\n')}`;
+  }
+  const payload = { prompt, pending: [], storedMedia, runCtx: null };
+  if (aiRunning) {
+    aiQueue.push(payload);
+    aiRenderQueue();
+    if (typeof toast === 'function') toast('Permintaan generate script masuk antrean AI');
+  } else {
+    aiDispatch(payload);
+  }
+}
+
+let addTcContext = { module: '', filePath: '' };
+function suggestNextTcCode(rows) {
+  let bestPrefix = 'TC-';
+  let bestNum = 0;
+  let bestWidth = 3;
+  for (const r of (rows || [])) {
+    const m = String(r.code || '').match(/^(.*?)(\d+)$/);
+    if (!m) continue;
+    const n = parseInt(m[2], 10);
+    if (n >= bestNum) {
+      bestNum = n;
+      bestPrefix = m[1];
+      bestWidth = m[2].length;
+    }
+  }
+  return bestPrefix + String(bestNum + 1).padStart(bestWidth, '0');
+}
+function slugTestFunc(text) {
+  const s = String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
+  return 'test_' + (s || 'case');
+}
+function addTcStepRow(action = '', expected = '') {
+  const wrap = document.getElementById('addTcSteps');
+  if (!wrap) return;
+  const row = document.createElement('div');
+  row.className = 'addtc-row';
+  row.innerHTML = `<input class="addtc-inp st-act" placeholder="Action / langkah" value="${esc(action)}"><input class="addtc-inp st-exp" placeholder="Expected result" value="${esc(expected)}"><button type="button" class="addtc-del" title="Remove step">×</button>`;
+  row.querySelector('.addtc-del').onclick = () => row.remove();
+  wrap.appendChild(row);
+}
+function addTcVarRow(key = '', val = '') {
+  const wrap = document.getElementById('addTcVars');
+  if (!wrap) return;
+  const row = document.createElement('div');
+  row.className = 'addtc-var-row';
+  row.innerHTML = `<input class="addtc-inp mono vr-key" placeholder="key (e.g. username)" value="${esc(key)}"><input class="addtc-inp vr-val" placeholder="value" value="${esc(val)}"><button type="button" class="addtc-del" title="Remove field">×</button>`;
+  row.querySelector('.addtc-del').onclick = () => row.remove();
+  wrap.appendChild(row);
+}
+let addTcPendingFiles = [];
+function addTcAddFiles(fileList) {
+  for (const file of [...(fileList || [])]) {
+    const isImg = /^image\//.test(file.type || '') || /\.(png|jpe?g|gif|webp)$/i.test(file.name || '');
+    const url = isImg ? URL.createObjectURL(file) : '';
+    addTcPendingFiles.push({ file, isImg, url });
+  }
+  renderAddTcMedia();
+}
+function clearAddTcMedia() {
+  for (const a of addTcPendingFiles) {
+    if (a.url) URL.revokeObjectURL(a.url);
+  }
+  addTcPendingFiles = [];
+  renderAddTcMedia();
+}
+function renderAddTcMedia() {
+  const wrap = document.getElementById('addTcMediaList');
+  if (!wrap) return;
+  wrap.innerHTML = addTcPendingFiles.map((a, i) => `
+    <span class="addtc-chip" title="${esc(a.file.name)}">
+      ${a.isImg && a.url ? `<img src="${a.url}" alt="">` : ''}
+      <span class="cname">${esc(a.file.name)}</span>
+      <span class="csize">${esc(fmtSize(a.file.size || 0))}</span>
+      <button type="button" data-i="${i}" title="Remove file">×</button>
+    </span>`).join('');
+  wrap.querySelectorAll('button[data-i]').forEach(btn => {
+    btn.onclick = () => {
+      const idx = +btn.dataset.i;
+      if (addTcPendingFiles[idx] && addTcPendingFiles[idx].url) {
+        URL.revokeObjectURL(addTcPendingFiles[idx].url);
+      }
+      addTcPendingFiles.splice(idx, 1);
+      renderAddTcMedia();
+    };
+  });
+}
+
+function openAddTcModal(mod, filePath, rows) {
+  addTcContext = { module: mod || 'General', filePath: filePath || '' };
+  const ctxEl = document.getElementById('addTcCtx');
+  if (ctxEl) ctxEl.textContent = addTcContext.module + (addTcContext.filePath ? ' · ' + addTcContext.filePath : '');
+  document.getElementById('addTcCode').value = suggestNextTcCode(rows);
+  document.getElementById('addTcTitle').value = '';
+  document.getElementById('addTcPriority').value = 'normal';
+  document.getElementById('addTcTags').value = '';
+  document.getElementById('addTcCommand').value = '';
+  clearAddTcMedia();
+  document.getElementById('addTcSteps').innerHTML = '';
+  document.getElementById('addTcVars').innerHTML = '';
+  addTcStepRow();
+  document.getElementById('addTcModal').classList.add('open');
+  document.getElementById('addTcTitle').focus();
+}
+function closeAddTcModal() {
+  const m = document.getElementById('addTcModal');
+  if (m) m.classList.remove('open');
+}
+async function submitAddTc(mode) {
+  const code = document.getElementById('addTcCode').value.trim();
+  const title = document.getElementById('addTcTitle').value.trim();
+  if (!code || !title) { alert('TC Code dan Title wajib diisi'); return; }
+  const steps = [...document.querySelectorAll('#addTcSteps .addtc-row')].map(row => ({
+    action: row.querySelector('.st-act').value.trim(),
+    test_data: '',
+    expected: row.querySelector('.st-exp').value.trim(),
+  })).filter(st => st.action || st.expected);
+  const vars = {};
+  for (const row of document.querySelectorAll('#addTcVars .addtc-var-row')) {
+    const k = row.querySelector('.vr-key').value.trim();
+    const v = row.querySelector('.vr-val').value;
+    if (!k) continue;
+    if (k.includes('_')) { alert(`Key test_vars "${k}" tidak boleh mengandung underscore (_)`); return; }
+    vars[k] = v;
+  }
+  const priority = document.getElementById('addTcPriority').value || 'normal';
+  const tags = document.getElementById('addTcTags').value
+    .split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  const command = document.getElementById('addTcCommand').value.trim();
+  const pytestPath = addTcContext.filePath ? `${addTcContext.filePath}::${slugTestFunc(code || title)}` : '';
+  const btnSave = document.getElementById('addTcSave');
+  btnSave.disabled = true;
+  try {
+    const uploaded = [];
+    for (const a of addTcPendingFiles) {
+      const fd = new FormData();
+      fd.append('file', a.file);
+      const ur = await fetch('/api/ai/media', { method: 'POST', body: fd });
+      const ud = await ur.json().catch(() => ({}));
+      if (!ur.ok) {
+        alert(ud.detail || (`Gagal upload lampiran: ${a.file.name}`));
+        return;
+      }
+      uploaded.push(ud);
+    }
+    const r = await fetch('/api/scenarios', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code, title, module: addTcContext.module,
+        priority, tags,
+        description: command,
+        attachments: uploaded,
+        pytest_path: pytestPath,
+        steps, vars,
+        status: 'active',
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { alert(data.detail || ('Gagal menyimpan TC: ' + r.status)); return; }
+    clearAddTcMedia();
+    closeAddTcModal();
+    await loadAxisTests();
+    await loadModRail();
+    if (typeof toast === 'function') {
+      toast(`TC ${code} tersimpan — klik Generate untuk membuat script`);
+    }
+  } catch (err) {
+    alert('Gagal menyimpan TC: ' + err.message);
+  } finally {
+    btnSave.disabled = false;
+  }
+}
+(function bindAddTcModal() {
+  const m = document.getElementById('addTcModal');
+  if (!m) return;
+  const fInp = document.getElementById('addTcFiles');
+  const drop = document.getElementById('addTcDrop');
+  if (drop && fInp) {
+    drop.onclick = () => fInp.click();
+    drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fInp.click(); } };
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('drag'); };
+    drop.ondragleave = () => drop.classList.remove('drag');
+    drop.ondrop = e => {
+      e.preventDefault();
+      drop.classList.remove('drag');
+      if (e.dataTransfer && e.dataTransfer.files.length) addTcAddFiles(e.dataTransfer.files);
+    };
+    fInp.onchange = e => {
+      if (e.target.files.length) addTcAddFiles(e.target.files);
+      e.target.value = '';
+    };
+  }
+  m.addEventListener('paste', e => {
+    const files = [...((e.clipboardData && e.clipboardData.files) || [])];
+    if (files.length) addTcAddFiles(files);
+  });
+  document.getElementById('addTcCloseX').onclick = closeAddTcModal;
+  document.getElementById('addTcCancel').onclick = closeAddTcModal;
+  document.getElementById('addTcAddStep').onclick = () => addTcStepRow();
+  document.getElementById('addTcAddVar').onclick = () => addTcVarRow();
+  document.getElementById('addTcSave').onclick = () => submitAddTc();
+  m.addEventListener('click', e => { if (e.target === m) closeAddTcModal(); });
+})();
+
+function renderMetaTags(s) {
+  const pills = [];
+  const prio = String(s.priority || 'normal').toLowerCase();
+  if (prio === 'critical' || prio === 'high') {
+    pills.push(`<span class="tc-tag ${prio}">${esc(prio)}</span>`);
+  }
+  const tags = Array.isArray(s.tags) ? s.tags : [];
+  for (const t of tags.slice(0, 3)) {
+    const tl = String(t || '').trim().toLowerCase();
+    if (!tl) continue;
+    const cls = tl === 'smoke' ? ' smoke' : (tl === 'critical' ? ' critical' : '');
+    pills.push(`<span class="tc-tag${cls}">${esc(tl)}</span>`);
+  }
+  return pills.join('');
+}
+
 function renderSuiteTable(suite) {
   const cfg = SUITES[suite];
   const q = ($(cfg.searchId).value || '').toLowerCase();
-  cfg.visible = cfg.rows.filter(s => !q || (s.title || '').toLowerCase().includes(q));
+  cfg.visible = cfg.rows.filter(s => {
+    if (!q) return true;
+    const hay = [s.title || '', s.code || '', s.priority || '', (s.tags || []).join(' ')].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
 
-  const renderRow = (s, idx) => {
-    const st = axisState[s.code] || { vars: {}, steps: [] };
-    const open = cfg.open.has(s.code);
-    const dataFields = Object.entries(st.vars).filter(([k]) => !k.startsWith('_'));
-    const varInputs = dataFields
-      .map(([k, v]) => k === 'layanan'
-        ? layananInputs(s.code, v)
-        : `<input class="vfield" data-var="${esc(k)}" data-code="${esc(s.code)}"
-          value="${esc(v ?? '')}" placeholder="${esc(fieldLabel(k))}"
-          title="${esc(fieldLabel(k))} (${esc(k)})">`).join('');
-
-    const stepsHtml = st.steps.length
-      ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.action ?? '')}</li>`).join('')}</ol></div>`
-      : '<div class="pop"><span class="dim">No steps yet</span></div>';
-    const dataHtml = dataFields.length
-      ? `<div class="pop"><div class="fieldlist">${varInputs}</div></div>`
-      : '<div class="pop"><span class="dim">Not used</span></div>';
-    const expHtml = st.steps.length
-      ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.expected ?? '')}</li>`).join('')}</ol></div>`
-      : '<div class="pop"><span class="dim">No expected result</span></div>';
-
+  const renderActionSlots = (s) => {
     const isDbRow = /-DB-|-SQL-/i.test(s.code || '') || /_(db|sql)(_web)?$/i.test(s.module || '') || /\b(db|sql)\b/i.test(s.module || '');
     const isApiRow = !isDbRow && (/-API-/i.test(s.code || '') || /_api(_web)?$/i.test(s.module || '') || /^api\b/i.test(s.module || ''));
-    const isWebRow = !isDbRow && !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || /^web\b/i.test(s.module || '') || suite === 'xlprio' || suite === 'xlhome');
+    const isWebRow = !isDbRow && !isApiRow && (/-WEB-/i.test(s.code || '') || /_web$/i.test(s.module || '') || /^web\b/i.test(s.module || ''));
     const dbBtn = isDbRow && s.pytest_path
       ? `<button class="rowrun db" data-platform="api" data-path="${esc(s.pytest_path)}" title="Run SQL / DB · ${esc(s.pytest_path)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1180,7 +1476,6 @@ function renderSuiteTable(suite) {
           </svg>
         </button>`
       : '';
-
     const androidBtn = !isWebRow && s.pytest_path
       ? `<button class="rowrun android" data-platform="android" data-path="${esc(s.pytest_path)}" title="Run Android · ${esc(s.pytest_path)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1195,16 +1490,50 @@ function renderSuiteTable(suite) {
           </svg>
         </button>`
       : '';
+    const slot1 = (isDbRow ? dbBtn : isApiRow ? apiBtn : isWebRow ? chromeBtn : androidBtn) || '<span class="rowrun-slot" aria-hidden="true"></span>';
+    const slot2 = ((isDbRow || isApiRow) ? '' : isWebRow ? firefoxBtn : iosBtn) || '<span class="rowrun-slot" aria-hidden="true"></span>';
+    return slot1 + slot2;
+  };
 
-    const slotAndroid = (isDbRow ? dbBtn : isApiRow ? apiBtn : isWebRow ? chromeBtn : androidBtn) || '<span class="rowrun-slot" aria-hidden="true"></span>';
-    const slotIos = ((isDbRow || isApiRow) ? '' : isWebRow ? firefoxBtn : iosBtn) || '<span class="rowrun-slot" aria-hidden="true"></span>';
+  const renderRow = (s, idx) => {
+    const st = axisState[s.code] || { vars: {}, steps: [] };
+    const open = cfg.open.has(s.code);
+    const dataFields = Object.entries(st.vars).filter(([k]) => !k.startsWith('_'));
+    const varInputs = dataFields
+      .map(([k, v]) => k === 'layanan'
+        ? layananInputs(s.code, v)
+        : `<input class="vfield" data-var="${esc(k)}" data-code="${esc(s.code)}"
+          value="${esc(v ?? '')}" placeholder="${esc(fieldLabel(k))}"
+          title="${esc(fieldLabel(k))} (${esc(k)})">`).join('');
 
+    const stepsHtml = st.steps.length
+      ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.action ?? '')}</li>`).join('')}</ol></div>`
+      : '<div class="pop"><span class="dim">No steps yet</span></div>';
+    const dataHtml = dataFields.length
+      ? `<div class="pop"><div class="fieldlist">${varInputs}</div></div>`
+      : '<div class="pop"><span class="dim">Not used</span></div>';
+    const expHtml = st.steps.length
+      ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.expected ?? '')}</li>`).join('')}</ol></div>`
+      : '<div class="pop"><span class="dim">No expected result</span></div>';
+
+    const isDraft = (s.status || 'active') === 'draft';
+    const hasScript = s.script_exists !== false;
+    const draftBadge = isDraft
+      ? '<span class="badge draft" style="margin-left:6px;font-size:10px;vertical-align:middle">DRAFT</span>'
+      : (!hasScript ? '<span class="badge draft" style="margin-left:6px;font-size:10px;vertical-align:middle">NO SCRIPT</span>' : '');
+    const actionHtml = isDraft
+      ? `<div class="act-btns draft-acts"><button class="row-approve" data-code="${esc(s.code)}" title="Approve draft TC">Approve</button><button class="row-revise" data-code="${esc(s.code)}" data-title="${esc(s.title)}" title="Give feedback / revise via AI chat">Revise</button><button class="row-reject" data-code="${esc(s.code)}" title="Reject and remove draft TC">Reject</button></div>`
+      : (!hasScript
+        ? `<div class="act-btns draft-acts"><button class="row-gen" data-code="${esc(s.code)}" title="Generate & run test script with Mahyra AI">Generate</button></div>`
+        : `<div class="act-btns">${renderActionSlots(s)}</div>`);
+
+    const metaHtml = `${draftBadge}${renderMetaTags(s)}`;
     return `
       <tr class="sc-sum${open ? ' open' : ''}" data-code="${esc(s.code)}">
         <td class="col-chk"><button class="exp-arrow" data-code="${esc(s.code)}" title="${open ? 'Collapse' : 'Expand steps, test data & expected'}">${open ? '▾' : '▸'}</button></td>
         <td class="col-num">${idx}</td>
-        <td class="nm"><span class="sctitle" title="${esc(s.title)}">${esc(s.title)}</span></td>
-        <td class="col-act"><div class="act-btns">${slotAndroid}${slotIos}</div></td>
+        <td class="nm"><div class="sctitle" title="${esc(s.title)}">${esc(s.title)}</div>${metaHtml ? `<div class="tc-meta-row">${metaHtml}</div>` : ''}</td>
+        <td class="col-act">${actionHtml}</td>
       </tr>${open ? `
       <tr class="sc-detail" data-code="${esc(s.code)}">
         <td colspan="4">
@@ -1224,7 +1553,7 @@ function renderSuiteTable(suite) {
         <td class="col-chk"><button class="exp-arrow" data-code="${esc(su.code)}" title="${open ? 'Collapse' : 'Expand test cases'}">${open ? '▾' : '▸'}</button></td>
         <td class="col-num">${idx}</td>
         <td class="nm"><span class="sctitle" title="${esc(su.title)}">${esc(su.title)}</span></td>
-        <td class="col-act"><div class="act-btns">${su.pytest_path ? `<button class="rowrun android" data-platform="android" data-path="${esc(su.pytest_path)}" title="Run Android · ${esc(su.pytest_path)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.63.63 0 0 0-.87-.22c-.29.16-.4.54-.23.85L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></button>` : '<span class="rowrun-slot" aria-hidden="true"></span>'}${su.ios_pytest_path ? `<button class="rowrun ios" data-platform="ios" data-path="${esc(su.ios_pytest_path)}" title="Run iOS · ${esc(su.ios_pytest_path)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.68-.83 1.14-1.98 1.01-3.12-.98.04-2.17.65-2.87 1.48-.63.73-1.18 1.9-1.03 3.02 1.1.09 2.21-.55 2.89-1.38z"/></svg></button>` : '<span class="rowrun-slot" aria-hidden="true"></span>'}</div></td>
+        <td class="col-act"><div class="act-btns">${renderActionSlots(su)}</div></td>
       </tr>`;
   };
 
@@ -1249,12 +1578,24 @@ function renderSuiteTable(suite) {
       ? `<div class="pop"><ol class="poplist">${st.steps.map(step => `<li>${esc(step.expected ?? '')}</li>`).join('')}</ol></div>`
       : '<div class="pop"><span class="dim">No expected result</span></div>';
 
+    const isDraft = (tc.status || 'active') === 'draft';
+    const hasScript = tc.script_exists !== false;
+    const draftBadge = isDraft
+      ? '<span class="badge draft" style="margin-left:6px;font-size:10px;vertical-align:middle">DRAFT</span>'
+      : (!hasScript ? '<span class="badge draft" style="margin-left:6px;font-size:10px;vertical-align:middle">NO SCRIPT</span>' : '');
+    const actionHtml = isDraft
+      ? `<div class="act-btns draft-acts"><button class="row-approve" data-code="${esc(tc.code)}" title="Approve draft TC">Approve</button><button class="row-revise" data-code="${esc(tc.code)}" data-title="${esc(tc.title)}" title="Give feedback / revise via AI chat">Revise</button><button class="row-reject" data-code="${esc(tc.code)}" title="Reject and remove draft TC">Reject</button></div>`
+      : (!hasScript
+        ? `<div class="act-btns draft-acts"><button class="row-gen" data-code="${esc(tc.code)}" title="Generate & run test script with Mahyra AI">Generate</button></div>`
+        : '<span class="rowrun-slot" aria-hidden="true"></span>');
+
+    const metaHtml = `${draftBadge}${renderMetaTags(tc)}`;
     return `
       <tr class="sc-sub${open ? ' open' : ''}" data-code="${esc(tc.code)}">
         <td class="col-chk"><button class="exp-arrow" data-code="${esc(tc.code)}" title="${open ? 'Collapse' : 'Expand steps, test data & expected'}">${open ? '▾' : '▸'}</button></td>
         <td class="col-num"><span class="tc-dot"></span></td>
-        <td class="nm"><span class="sctitle" title="${esc(tc.title)}">${esc(tc.code)} — ${esc(tc.title)}</span></td>
-        <td class="col-act"><span class="rowrun-slot" aria-hidden="true"></span></td>
+        <td class="nm"><div class="sctitle" title="${esc(tc.title)}">${esc(tc.code)} — ${esc(tc.title)}</div>${metaHtml ? `<div class="tc-meta-row">${metaHtml}</div>` : ''}</td>
+        <td class="col-act">${actionHtml}</td>
       </tr>${open ? `
       <tr class="sc-detail sc-sub-detail" data-code="${esc(tc.code)}">
         <td colspan="4">
@@ -1270,7 +1611,7 @@ function renderSuiteTable(suite) {
   const hasSuiteRows = cfg.rows.some(s => /-SUITE-/i.test(s.code || ''));
   if (!cfg.visible.length) {
     $(cfg.bodyId).innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--faint);padding:24px">No matching TCs — create a test file first, run it, and it will appear here.</td></tr>';
-  } else if (suite === 'myxl' || hasSuiteRows) {
+  } else if (hasSuiteRows) {
     const allRows = cfg.rows;
     const suiteRows = allRows.filter(s => /-SUITE-/i.test(s.code || ''));
     const tcRows = allRows.filter(s => !/-SUITE-/i.test(s.code || ''));
@@ -1304,6 +1645,93 @@ function renderSuiteTable(suite) {
   }
 
   $(cfg.shownId).textContent = `Showing ${cfg.visible.length} of ${cfg.rows.length} TCs`;
+  const addTcBtn = document.getElementById(suite + 'AddTc');
+  if (addTcBtn) {
+    addTcBtn.onclick = () => {
+      const mod = activeSplitMod || (cfg.rows[0] && cfg.rows[0].module) || '';
+      const filePath = activeSplitFile || ((cfg.rows[0] && cfg.rows[0].pytest_path) || '').split('::')[0];
+      openAddTcModal(mod, filePath, cfg.rows);
+    };
+  }
+  const draftRows = cfg.visible.filter(s => (s.status || 'active') === 'draft');
+  const approveAllBtn = document.getElementById(suite + 'ApproveAll');
+  if (approveAllBtn) {
+    if (draftRows.length > 0) {
+      approveAllBtn.style.display = 'inline-flex';
+      approveAllBtn.disabled = false;
+      approveAllBtn.textContent = `Approve All Drafts (${draftRows.length})`;
+      approveAllBtn.onclick = async () => {
+        approveAllBtn.disabled = true;
+        approveAllBtn.textContent = 'Approving...';
+        const approvedNoScript = [];
+        try {
+          for (const s of draftRows) {
+            if (saveTimers[s.code]) {
+              clearTimeout(saveTimers[s.code]); delete saveTimers[s.code];
+              try { await saveTcNow(s.code); } catch (_) {}
+            }
+            const r = await fetch('/api/scenarios/' + encodeURIComponent(s.code) + '/approve', { method: 'POST' });
+            if (!r.ok) {
+              const err = await r.json().catch(() => ({}));
+              alert(err.detail || (`Approve failed (${s.code}): ` + r.status));
+              break;
+            }
+            if (s.script_exists === false) approvedNoScript.push(s.code);
+          }
+          await loadAxisTests();
+          loadModRail();
+          if (approvedNoScript.length > 0) triggerAiGenerateScript(approvedNoScript);
+        } catch (err) {
+          alert('Approve failed: ' + err.message);
+          approveAllBtn.disabled = false;
+        }
+      };
+    } else {
+      approveAllBtn.style.display = 'none';
+    }
+  }
+  const rejectAllBtn = document.getElementById(suite + 'RejectAll');
+  if (rejectAllBtn) {
+    if (draftRows.length > 0) {
+      rejectAllBtn.style.display = 'inline-flex';
+      rejectAllBtn.disabled = false;
+      rejectAllBtn.textContent = `Reject All (${draftRows.length})`;
+      rejectAllBtn.onclick = async () => {
+        if (!confirm(`Tolak dan hapus ${draftRows.length} draft TC?`)) return;
+        rejectAllBtn.disabled = true;
+        rejectAllBtn.textContent = 'Rejecting...';
+        try {
+          for (const s of draftRows) {
+            const r = await fetch('/api/scenarios/' + encodeURIComponent(s.code), { method: 'DELETE' });
+            if (!r.ok) {
+              const err = await r.json().catch(() => ({}));
+              alert(err.detail || (`Reject failed (${s.code}): ` + r.status));
+              break;
+            }
+          }
+          await loadAxisTests();
+          await loadModRail();
+        } catch (err) {
+          alert('Reject failed: ' + err.message);
+          rejectAllBtn.disabled = false;
+        }
+      };
+    } else {
+      rejectAllBtn.style.display = 'none';
+    }
+  }
+  const noScriptRows = cfg.visible.filter(s => (s.status || 'active') !== 'draft' && s.script_exists === false);
+  const genAllBtn = document.getElementById(suite + 'GenerateAll');
+  if (genAllBtn) {
+    if (noScriptRows.length > 0) {
+      genAllBtn.style.display = 'inline-flex';
+      genAllBtn.disabled = false;
+      genAllBtn.textContent = `Generate All (${noScriptRows.length})`;
+      genAllBtn.onclick = () => triggerAiGenerateScript(noScriptRows.map(s => s.code));
+    } else {
+      genAllBtn.style.display = 'none';
+    }
+  }
 
   document.querySelectorAll(`${cfg.bodyId} .rowrun`).forEach(b =>
     b.onclick = async e => {
@@ -1320,6 +1748,82 @@ function renderSuiteTable(suite) {
         + '&platform=' + encodeURIComponent(platform)
         + (browser ? '&browser=' + encodeURIComponent(browser) : '');
     });
+  document.querySelectorAll(`${cfg.bodyId} .row-approve`).forEach(b =>
+    b.onclick = async e => {
+      e.stopPropagation();
+      const code = b.dataset.code;
+      b.disabled = true;
+      b.textContent = 'Approving...';
+      try {
+        if (saveTimers[code]) {
+          clearTimeout(saveTimers[code]); delete saveTimers[code];
+          try { await saveTcNow(code); } catch (_) {}
+        }
+        const r = await fetch('/api/scenarios/' + encodeURIComponent(code) + '/approve', { method: 'POST' });
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          alert(err.detail || ('Approve failed: ' + r.status));
+          b.disabled = false;
+          b.textContent = 'Approve';
+          return;
+        }
+        const approvedRow = cfg.rows.find(s => s.code === code);
+        await loadAxisTests();
+        loadModRail();
+        if (approvedRow && approvedRow.script_exists === false) {
+          triggerAiGenerateScript([code]);
+        }
+      } catch (err) {
+        alert('Approve failed: ' + err.message);
+        b.disabled = false;
+        b.textContent = 'Approve';
+      }
+    });
+  document.querySelectorAll(`${cfg.bodyId} .row-gen`).forEach(b =>
+    b.onclick = e => {
+      e.stopPropagation();
+      triggerAiGenerateScript([b.dataset.code]);
+    });
+  document.querySelectorAll(`${cfg.bodyId} .row-revise`).forEach(b =>
+    b.onclick = e => {
+      e.stopPropagation();
+      const code = b.dataset.code;
+      const title = b.dataset.title || '';
+      const promptEl = document.getElementById('aiPrompt');
+      const prefix = `Revisi draft ${code} (${title}): `;
+      if (promptEl) {
+        promptEl.value = promptEl.value.trim()
+          ? `${promptEl.value.trimEnd()}\n${prefix}`
+          : prefix;
+        promptEl.focus();
+        promptEl.setSelectionRange(promptEl.value.length, promptEl.value.length);
+      }
+      if (typeof toast === 'function') toast('Ketik masukan/revisi di chat AI lalu kirim');
+    });
+  document.querySelectorAll(`${cfg.bodyId} .row-reject`).forEach(b =>
+    b.onclick = async e => {
+      e.stopPropagation();
+      const code = b.dataset.code;
+      b.disabled = true;
+      b.textContent = 'Rejecting...';
+      try {
+        const r = await fetch('/api/scenarios/' + encodeURIComponent(code), { method: 'DELETE' });
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          alert(err.detail || ('Reject failed: ' + r.status));
+          b.disabled = false;
+          b.textContent = 'Reject';
+          return;
+        }
+        await loadAxisTests();
+        await loadModRail();
+        if (typeof toast === 'function') toast(`Draft ${code} ditolak`);
+      } catch (err) {
+        alert('Reject failed: ' + err.message);
+        b.disabled = false;
+        b.textContent = 'Reject';
+      }
+    });
   document.querySelectorAll(`${cfg.bodyId} tr.sc-sum`).forEach(tr =>
     tr.onclick = e => {
       if (e.target.closest('button,input,label')) return;
@@ -1328,7 +1832,7 @@ function renderSuiteTable(suite) {
       if (isSuiteClass && !cfg.open.has(code)) {
         // Accordion: close all suite codes, open this one
         for (const k of cfg.open) {
-          if (/^MYXL-SUITE-/i.test(k)) cfg.open.delete(k);
+          if (/-SUITE-/i.test(k)) cfg.open.delete(k);
         }
         cfg.open.add(code);
       } else if (isSuiteClass) {
@@ -1565,6 +2069,13 @@ async function loadSubscription() {
     if (cl) {
       const isSuper = (me.user && me.user.role === 'superadmin') || (!me.auth_required && me.admin_authorized);
       cl.style.display = isSuper ? 'inline-flex' : 'none';
+    }
+    const eb = $('#envBadge');
+    if (eb && me.env_label) {
+      eb.textContent = me.env_label;
+      eb.style.display = 'inline-flex';
+      if (me.env === 'staging') { eb.style.color = '#d97706'; eb.style.borderColor = 'rgba(217,119,6,.35)'; }
+      else if (me.env === 'production') { eb.style.color = '#dc2626'; eb.style.borderColor = 'rgba(220,38,38,.35)'; }
     }
     const wb = $('#wsBadge');
     if (wb && me.workspace_id) {
@@ -1981,16 +2492,19 @@ function aiRenderEvent(ev) {
         const dur = r.duration ? ` · ${r.duration}s` : '';
         const tests = (r.tests || []).filter(Boolean).join(', ');
         const card = aiAddBubble('sys', '');
-        card.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-top:6px;font-style:normal;color:var(--text)';
+        card.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin-top:6px;font-style:normal;color:var(--text);text-align:left;width:100%;max-width:100%;box-sizing:border-box';
         card.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
-            <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${pass ? 'var(--accent-soft)' : 'var(--bad-soft)'};color:${pass ? 'var(--brand)' : 'var(--bad)'}">${esc(String(r.status || '').toUpperCase())}</span>
-            <span class="mono" style="font-size:11.5px;font-weight:600">${esc(r.id)}</span>
-            <span style="font-size:11.5px;color:var(--muted)">${esc(counts + dur)}${tests ? ' · ' + esc(tests) : ''}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
+            <span style="font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;flex:none;background:${pass ? 'var(--accent-soft)' : 'var(--bad-soft)'};color:${pass ? 'var(--brand)' : 'var(--bad)'}">${esc(String(r.status || '').toUpperCase())}</span>
+            <span class="mono" style="font-size:11.5px;font-weight:600;white-space:nowrap;flex:none">${esc(r.id)}</span>
+            <span style="font-size:11.5px;color:var(--muted);white-space:nowrap;margin-left:auto">${esc(counts + dur)}</span>
           </div>
-          <div style="display:flex;gap:6px;flex:none">
-            <a class="btn" href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" style="height:26px;padding:0 10px;font-size:11px;text-decoration:none">View HTML Report</a>
-            <a class="btn ghost" href="/runner?run_id=${encodeURIComponent(r.id)}" target="_blank" style="height:26px;padding:0 10px;font-size:11px;text-decoration:none">Runner</a>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0">
+            <span class="mono" title="${esc(tests)}" style="font-size:11px;color:var(--muted);padding-left:8px;min-width:0;flex:1 1 160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tests ? esc(tests) : ''}</span>
+            <div style="display:flex;gap:6px;flex:none;margin-left:auto">
+              <a class="btn" href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" style="height:26px;padding:0 10px;font-size:11px;text-decoration:none;white-space:nowrap">View HTML Report</a>
+              <a class="btn ghost" href="/runner?run_id=${encodeURIComponent(r.id)}" target="_blank" style="height:26px;padding:0 10px;font-size:11px;text-decoration:none;white-space:nowrap">Runner</a>
+            </div>
           </div>`;
       });
     }
@@ -2155,10 +2669,12 @@ async function aiSend() {
 }
 
 async function aiDispatch(item) {
-  const { prompt, pending, runCtx } = item;
+  const { prompt, pending = [], storedMedia = [], runCtx } = item;
   aiSetRunning(true);
-  // 1) upload lampiran dulu
-  const media = [];
+  // 1) upload lampiran baru dulu (+ gabungkan lampiran yang sudah ter-upload)
+  const media = Array.isArray(storedMedia)
+    ? storedMedia.filter(m => m && m.stored).map(m => ({ stored: m.stored, name: m.name || m.stored }))
+    : [];
   for (const a of pending) {
     const fd = new FormData();
     fd.append('file', a.file);
@@ -2178,11 +2694,14 @@ async function aiDispatch(item) {
     $('#aiChat').innerHTML = '';  // sesi baru = tampilan bersih
     $('#aiChatTitle').textContent = prompt.slice(0, 60);
   }
-  // bubble user: preview lokal instan (objectURL), tidak perlu tunggu server
-  aiAddBubble('msg user', esc(prompt) +
-    '<div class="atts">' + pending.map(a =>
-      a.isImg ? `<a href="${a.url}" target="_blank"><img src="${a.url}"></a>`
-              : `<span class="doc">${_SVG_ICO.file} ${esc(a.file.name)}</span>`).join('') + '</div>');
+  // bubble user: preview lokal instan (objectURL) + lampiran tersimpan
+  const preAtt = aiAttHtml(Array.isArray(storedMedia) ? storedMedia : []);
+  const locAtt = pending.length
+    ? '<div class="atts">' + pending.map(a =>
+        a.isImg ? `<a href="${a.url}" target="_blank"><img src="${a.url}"></a>`
+                : `<span class="doc">${_SVG_ICO.file} ${esc(a.file.name)}</span>`).join('') + '</div>'
+    : '';
+  aiAddBubble('msg user', esc(prompt) + preAtt + locAtt);
   aiClearPending();
   aiClearStatus();
   aiScroll(true);           // user baru kirim → paksa turun ke bawah
@@ -2217,6 +2736,7 @@ function aiAttachStream(id) {
     aiSetRunning(false);
     await loadAiSessions();
     loadAxisTests().catch(() => {});
+    loadModRail().catch(() => {});
     if (aiQueue.length) {
       const next = aiQueue.shift();
       aiRenderQueue();
@@ -2253,6 +2773,12 @@ async function openModuleSplit(mod, filePath) {
   activeSplitMod = mod;
   activeSplitFile = filePath || null;
   const key = ensureDynamicProductTab(mod);
+  const titleEl = document.getElementById(key + 'Title');
+  if (titleEl) {
+    const headTitle = activeSplitFile ? `${moduleLabel(mod)} / ${journeyLabel(mod, activeSplitFile)}` : moduleLabel(mod);
+    titleEl.textContent = headTitle;
+    titleEl.title = headTitle;
+  }
   SUITES[key].filter = s => (s.module || '') === mod && (!activeSplitFile || (s.pytest_path || '').split('::')[0] === activeSplitFile);
   await loadAxisTests();
   document.querySelectorAll('.tab.split-mod-pane').forEach(x => x.classList.remove('split-mod-pane'));
@@ -2309,6 +2835,7 @@ function journeyLabel(mod, filePath) {
   return stem.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'General';
 }
 
+let knownDraftCodes = null;
 async function loadModRail() {
   try {
     const r = await fetch('/api/scenarios');
@@ -2317,6 +2844,7 @@ async function loadModRail() {
     const list = $('#modRailList');
     if (!list) return;
     if (!scenarios || !scenarios.length) {
+      knownDraftCodes = new Set();
       list.innerHTML = '<div class="empty" style="padding:14px">No applications yet.</div>';
       return;
     }
@@ -2324,20 +2852,33 @@ async function loadModRail() {
     for (const s of scenarios) {
       const m = s.module || 'general';
       const f = (s.pytest_path || '').split('::')[0];
-      if (!tree[m]) tree[m] = { total: 0, files: {} };
+      const isDraft = (s.status || 'active') === 'draft';
+      if (!tree[m]) tree[m] = { total: 0, drafts: 0, files: {} };
+      if (!tree[m].files[f]) tree[m].files[f] = { total: 0, drafts: 0 };
       tree[m].total += 1;
-      tree[m].files[f] = (tree[m].files[f] || 0) + 1;
+      tree[m].files[f].total += 1;
+      if (isDraft) {
+        tree[m].drafts += 1;
+        tree[m].files[f].drafts += 1;
+      }
     }
     list.innerHTML = Object.entries(tree).map(([m, info]) => {
-      const isOpen = activeSplitMod === m ? ' open' : '';
-      const children = Object.entries(info.files).map(([f, cnt]) => {
+      const isOpen = activeSplitMod === m || info.drafts > 0 ? ' open' : '';
+      const draftPillStyle = "display:inline-flex;align-items:center;justify-content:flex-end;width:62px;height:18px;padding:0 8px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;font-size:9px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1;box-sizing:border-box;white-space:nowrap;flex:none;margin-left:auto;margin-right:4px";
+      const parentDraft = info.drafts > 0
+        ? `<span class="badge draft" style="${draftPillStyle}">${info.drafts} draft</span>`
+        : '';
+      const children = Object.entries(info.files).map(([f, infoF]) => {
         const lbl = journeyLabel(m, f);
         const isAct = activeSplitMod === m && (activeSplitFile || '') === f ? ' active' : '';
-        return `<a class="mod-link mod-sub${isAct}" data-mod="${esc(m)}" data-file="${esc(f)}" href="/?module=${encodeURIComponent(m)}&file=${encodeURIComponent(f)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ ${esc(lbl)}</span><span class="hint">${cnt}</span></a>`;
+        const draftChip = infoF.drafts > 0
+          ? `<span class="badge draft" style="${draftPillStyle}">${infoF.drafts} draft</span>`
+          : '';
+        return `<a class="mod-link mod-sub${isAct}" data-mod="${esc(m)}" data-file="${esc(f)}" href="/?module=${encodeURIComponent(m)}&file=${encodeURIComponent(f)}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ ${esc(lbl)}</span>${draftChip}<span class="hint" style="min-width:18px;text-align:right;flex:none">${infoF.total}</span></a>`;
       }).join('');
       return `
         <div class="mod-grp${isOpen}" data-mod="${esc(m)}">
-          <button type="button" class="mod-link mod-parent"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="m-arr">${isOpen ? '▾' : '▸'}</span> ${esc(moduleLabel(m))}</span><span class="hint">${info.total}</span></button>
+          <button type="button" class="mod-link mod-parent"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="m-arr">${isOpen ? '▾' : '▸'}</span> ${esc(moduleLabel(m))}</span>${parentDraft}<span class="hint" style="min-width:18px;text-align:right;flex:none">${info.total}</span></button>
           <div class="mod-children">${children}</div>
         </div>`;
     }).join('');
@@ -2352,9 +2893,26 @@ async function loadModRail() {
     list.querySelectorAll('.mod-sub').forEach(a => {
       a.onclick = e => {
         e.preventDefault();
+        if (window.innerWidth <= 880) $('#modRail').classList.remove('open');
         openModuleSplit(a.dataset.mod, a.dataset.file);
       };
     });
+
+    const draftScenarios = scenarios.filter(s => (s.status || 'active') === 'draft');
+    if (knownDraftCodes === null) {
+      knownDraftCodes = new Set(draftScenarios.map(s => s.code));
+      if (draftScenarios.length > 0 && !activeSplitMod) {
+        const first = draftScenarios[0];
+        openModuleSplit(first.module, (first.pytest_path || '').split('::')[0]);
+      }
+    } else {
+      const newDraft = draftScenarios.find(s => !knownDraftCodes.has(s.code));
+      knownDraftCodes = new Set(draftScenarios.map(s => s.code));
+      if (newDraft) {
+        openModuleSplit(newDraft.module, (newDraft.pytest_path || '').split('::')[0]);
+        if (typeof toast === 'function') toast('Draft TC ready for review — click Approve');
+      }
+    }
   } catch (_) {}
 }
 
@@ -2362,11 +2920,14 @@ const initModQs = new URLSearchParams(location.search).get('module');
 const initFileQs = new URLSearchParams(location.search).get('file');
 if (initModQs) openModuleSplit(initModQs, initFileQs);
 
+if (window.innerWidth <= 880) $('#modRail').classList.remove('open');
+
 $('#modRailToggle').onclick = () => {
   const rail = $('#modRail');
   const open = rail.classList.toggle('open');
   $('#modRailToggle').style.margin = open ? '0' : '0 auto';
 };
+$('#modMobileToggle').onclick = () => $('#modRail').classList.toggle('open');
 
 async function loadAiSessions() {
   loadModRail();
@@ -2558,13 +3119,49 @@ document.getElementById('scnStatusFilter').onchange = () =>
   loadScenarios(document.getElementById('scnModuleFilter').value, document.getElementById('scnStatusFilter').value);
 
 document.body.classList.add('tab-ai-active');
-$('#logoutBtn').onclick = async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
-  location.href = '/login?next=/';
-};
+(() => {
+  const modal = $('#logoutBackdrop');
+  const confirmBtn = $('#logoutConfirm');
+  const closeModal = () => modal.classList.remove('open');
+  $('#logoutBtn').onclick = () => {
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = 'Logout';
+    modal.classList.add('open');
+  };
+  $('#logoutClose').onclick = closeModal;
+  $('#logoutCancel').onclick = closeModal;
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  confirmBtn.onclick = async () => {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Signing out…';
+    await fetch('/api/auth/logout', { method: 'POST' });
+    location.href = '/login?next=/';
+  };
+})();
 loadSubscription();
 loadAiSessions();
 loadAxisTests();
+
+// Auto-refresh daftar TC/aplikasi saat data berubah di server (mis. AI/tester mendaftarkan TC,
+// perbaikan dari belakang) — tanpa hard refresh. Ringan: 1 request kecil per 8 detik, hanya saat tab aktif.
+let scnVersion = null;
+async function pollScenarioVersion() {
+  if (document.hidden) return;
+  const ae = document.activeElement;
+  // jangan render ulang saat user sedang mengetik di editor test data (chat composer boleh)
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.id !== 'aiPrompt') return;
+  try {
+    const r = await fetch('/api/scenarios/version');
+    if (!r.ok) return;
+    const { v } = await r.json();
+    const changed = scnVersion !== null && v !== scnVersion;
+    scnVersion = v;
+    if (changed) { await loadAxisTests(); loadModRail(); }
+  } catch (e) { /* offline/tunnel putus — coba lagi di tick berikutnya */ }
+}
+setInterval(pollScenarioVersion, 8000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollScenarioVersion(); });
 </script>
 </body>
 </html>
