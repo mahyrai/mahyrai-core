@@ -199,7 +199,7 @@
     .layout.side-hidden .side a span { display: inline; }
     .charts { grid-template-columns: 1fr; }
   }
-  #toast { position: fixed; bottom: 20px; right: 20px; background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast { position: fixed; bottom: 20px; right: 20px; z-index: 1500; background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.22); opacity: 0; transition: opacity .2s; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -552,7 +552,8 @@ applySide(localStorage.getItem('mahyrai_cms_side_hidden') === '1');
 $('#sideToggle').onclick = () => applySide(!$('.layout')?.classList.contains('side-hidden'));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n || 0).toLocaleString();
-const toast = m => { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 2200); };
+let _toastTimer = null;
+const toast = (m, isErr = false) => { const t = $('#toast'); t.textContent = m; t.style.background = isErr ? 'var(--bad)' : 'var(--brand)'; t.style.opacity = 1; clearTimeout(_toastTimer); _toastTimer = setTimeout(() => t.style.opacity = 0, isErr ? 4200 : 2200); };
 
 async function loadOverview() {
   const res = await fetch('/api/admin/overview');
@@ -1545,7 +1546,7 @@ $('#ciRunBtn').onclick = async () => {
       body: JSON.stringify({ ref }),
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) return toast(d.detail || 'Failed to dispatch CI');
+    if (!r.ok) return toast(d.detail || 'Failed to dispatch CI', true);
     toast(`CI triggered on ${d.ref}`);
     setTimeout(() => loadCiRuns(true), 2000);
   } finally {
@@ -1583,7 +1584,7 @@ $('#ciRunBtn').onclick = async () => {
         body: JSON.stringify({ ref }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return toast(d.detail || 'Failed to trigger staging deploy');
+      if (!r.ok) { closeModal(); return toast(d.detail || 'Failed to trigger staging deploy', true); }
       closeModal();
       toast(`Staging deploy triggered on ${d.ref}`);
       setTimeout(() => loadCiRuns(true), 2000);
@@ -1631,7 +1632,7 @@ $('#ciRunBtn').onclick = async () => {
         body: JSON.stringify({ ref }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return toast(d.detail || 'Failed to trigger production deploy');
+      if (!r.ok) { closeModal(); return toast(d.detail || 'Failed to trigger production deploy', true); }
       closeModal();
       toast(`Production deploy triggered on ${d.ref}`);
       setTimeout(() => loadCiRuns(true), 2000);

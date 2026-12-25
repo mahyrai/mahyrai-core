@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-25 22:54 WIB*
+*Last updated: 2026-12-25 23:58 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -165,3 +165,4 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |
 | 02:48 | `[HYGIENE]` | `feat/mobile-helpers-and-responsive` | Removed legacy telecom/carrier code references from `dashboard/app.py`, `index.html`, `runner.html`, and replaced sample phone in `tests/tcdata.py` with a generic dummy number (`47 passed`). |
+| 23:58 | `[FIX]` | `fix/admin-deploy-toast-visibility` | Raised `#toast` `z-index` (`1500`) above `.confirm-backdrop` (`1200`), added error styling (`--bad`, 4.2s) in `toast()`, and closed Staging/Production deploy modals before showing dispatch error toasts in `dashboard/static/admin.html` (`unit_tests/`: `76 passed in 2.09s`). |

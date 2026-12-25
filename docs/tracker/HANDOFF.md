@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 22:54 WIB*
+*Last updated: 2026-12-25 23:58 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -122,3 +122,4 @@
 | 2026-12-25 22:36 | `[SETUP]` | Added manual `Deploy Production` pipeline (`.github/workflows/deploy-production.yml` via Tailscale OAuth + SSH to `mahyr-server`), `POST /api/admin/ci/deploy-production`, `Backup → Pull → Restart → Smoke` pipeline nodes/snippets, and typed `DEPLOY` confirmation modal in `/admin#cicd` (`unit_tests/`: `75 passed in 0.83s`). |
 | 2026-12-25 22:45 | `[SETUP]` | Implemented Staging → Production commit-SHA promotion gate in `dashboard/ci_client.py`, HTTP `409` guards in `dashboard/app.py`, and auto-disable button states/tooltips in `dashboard/static/admin.html` (`unit_tests/`: `76 passed in 0.80s`). |
 | 2026-12-25 22:54 | `[PROCESS]` | Added `docs/DEPLOY_PRODUCTION_SETUP.md` one-time setup guide for `mahyr-server` (SSH deploy key, Tailscale OAuth/ACL, GitHub Secrets, release & rollback flow). |
+| 2026-12-25 23:58 | `[FIX]` | Fixed `#toast` stacking (`z-index: 1500` above `.confirm-backdrop`) + error styling (`--bad`) and closed Staging/Production deploy modals on API errors in `dashboard/static/admin.html` (`unit_tests/`: `76 passed in 2.09s`). |
