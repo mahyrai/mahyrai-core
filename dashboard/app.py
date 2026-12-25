@@ -1360,6 +1360,8 @@ def admin_ci_deploy_staging(body: dict = Body(default={})):
         return ci_client.dispatch_staging_deploy(ref=ref)
     except (ValueError, PermissionError) as exc:
         raise HTTPException(400, str(exc))
+    except ci_client.PromotionGateError as exc:
+        raise HTTPException(409, str(exc))
     except RuntimeError as exc:
         raise HTTPException(502, str(exc))
 
@@ -1372,6 +1374,8 @@ def admin_ci_deploy_production(body: dict = Body(default={})):
         return ci_client.dispatch_production_deploy(ref=ref)
     except (ValueError, PermissionError) as exc:
         raise HTTPException(400, str(exc))
+    except ci_client.PromotionGateError as exc:
+        raise HTTPException(409, str(exc))
     except RuntimeError as exc:
         raise HTTPException(502, str(exc))
 

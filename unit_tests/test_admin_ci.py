@@ -230,11 +230,32 @@ def test_dispatch_staging_deploy(monkeypatch):
     monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
     posted = []
 
-    def _fake_post(url, method="GET", token="", payload=None, timeout=8):
-        posted.append((url, method, payload))
-        return 204, {}
+    def _fake_req(url, method="GET", token="", payload=None, timeout=8):
+        if method == "POST":
+            posted.append((url, method, payload))
+            return 204, {}
+        if "/jobs" in url:
+            return 200, {"jobs": []}
+        return 200, {
+            "workflow_runs": [
+                {
+                    "id": 1,
+                    "name": "CI",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "head_branch": "master",
+                    "head_sha": "aaa1111deadbeef",
+                    "head_commit": {"message": "feat: new"},
+                    "event": "push",
+                    "created_at": "2026-12-25T15:00:00Z",
+                    "run_started_at": "2026-12-25T15:00:00Z",
+                    "updated_at": "2026-12-25T15:01:00Z",
+                    "html_url": "https://github.com/org/demo/actions/runs/1",
+                }
+            ]
+        }
 
-    monkeypatch.setattr(ci_client, "_github_request", _fake_post)
+    monkeypatch.setattr(ci_client, "_github_request", _fake_req)
     out = dash_app.admin_ci_deploy_staging({"ref": "master"})
     assert out == {"ok": True, "repo": "org/demo", "workflow": "deploy-staging.yml", "ref": "master"}
     assert posted == [
@@ -308,11 +329,32 @@ def test_dispatch_production_deploy(monkeypatch):
     monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
     posted = []
 
-    def _fake_post(url, method="GET", token="", payload=None, timeout=8):
-        posted.append((url, method, payload))
-        return 204, {}
+    def _fake_req(url, method="GET", token="", payload=None, timeout=8):
+        if method == "POST":
+            posted.append((url, method, payload))
+            return 204, {}
+        if "/jobs" in url:
+            return 200, {"jobs": []}
+        return 200, {
+            "workflow_runs": [
+                {
+                    "id": 2,
+                    "name": "Deploy Staging",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "head_branch": "master",
+                    "head_sha": "aaa1111deadbeef",
+                    "head_commit": {"message": "staged"},
+                    "event": "workflow_dispatch",
+                    "created_at": "2026-12-25T15:02:00Z",
+                    "run_started_at": "2026-12-25T15:02:00Z",
+                    "updated_at": "2026-12-25T15:03:00Z",
+                    "html_url": "https://github.com/org/demo/actions/runs/2",
+                }
+            ]
+        }
 
-    monkeypatch.setattr(ci_client, "_github_request", _fake_post)
+    monkeypatch.setattr(ci_client, "_github_request", _fake_req)
     out = dash_app.admin_ci_deploy_production({"ref": "master"})
     assert out == {"ok": True, "repo": "org/demo", "workflow": "deploy-production.yml", "ref": "master"}
     assert posted == [
@@ -341,3 +383,72 @@ def test_dispatch_production_deploy(monkeypatch):
     assert "Pulled master" in parsed["step_snippets"]["pull"]
     assert "Restarted mahyrai-core.service" in parsed["step_snippets"]["restart"]
     assert "HTTP 200 on /login" in parsed["step_snippets"]["prod_smoke"]
+
+
+def test_promotion_gate_transitions_and_guards(monkeypatch):
+    def _mk_run(name, sha, status="completed", conclusion="success", branch="master"):
+        return {
+            "name": name,
+            "sha": sha,
+            "status": status,
+            "conclusion": conclusion,
+            "branch": branch,
+        }
+
+    # 1. New commit (CI passed, not yet staged) -> Staging ON, Prod OFF
+    p1 = ci_client.compute_promotion_state([_mk_run("CI", "aaa1111")])
+    assert p1["can_deploy_staging"] is True
+    assert p1["can_deploy_production"] is False
+    assert "aaa1111" in p1["production_reason"]
+
+    # 2. Deploy Staging passed -> Staging OFF, Prod ON
+    staged = [_mk_run("Deploy Staging", "aaa1111"), _mk_run("CI", "aaa1111")]
+    p2 = ci_client.compute_promotion_state(staged)
+    assert p2["can_deploy_staging"] is False
+    assert p2["can_deploy_production"] is True
+
+    # 3. Deploy Production passed -> both OFF
+    prod_done = [_mk_run("Deploy Production", "aaa1111")] + staged
+    p3 = ci_client.compute_promotion_state(prod_done)
+    assert p3["can_deploy_staging"] is False
+    assert p3["can_deploy_production"] is False
+
+    # 4. Deploy currently running -> both OFF
+    running = [_mk_run("Deploy Staging", "aaa1111", status="in_progress", conclusion="")]
+    p4 = ci_client.compute_promotion_state(running)
+    assert p4["can_deploy_staging"] is False
+    assert p4["can_deploy_production"] is False
+
+    # 5. Deploy Staging failed -> retry allowed, Prod still OFF
+    failed_stg = [_mk_run("Deploy Staging", "aaa1111", status="completed", conclusion="failure")]
+    p5 = ci_client.compute_promotion_state(failed_stg)
+    assert p5["can_deploy_staging"] is True
+    assert p5["can_deploy_production"] is False
+
+    # 6. Newer commit lands on master -> resets to Staging ON, Prod OFF
+    p6 = ci_client.compute_promotion_state([_mk_run("CI", "bbb2222")] + prod_done)
+    assert p6["target_sha"] == "bbb2222"
+    assert p6["can_deploy_staging"] is True
+    assert p6["can_deploy_production"] is False
+
+    # Backend HTTP 409 guards
+    monkeypatch.setenv("GITHUB_REPO", "org/demo")
+    monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
+
+    monkeypatch.setattr(ci_client, "fetch_ci_runs", lambda limit=15, refresh=True: {"ok": True, "runs": [_mk_run("CI", "aaa1111")]})
+    with pytest.raises(HTTPException) as exc1:
+        dash_app.admin_ci_deploy_production({"ref": "master"})
+    assert exc1.value.status_code == 409
+
+    monkeypatch.setattr(ci_client, "fetch_ci_runs", lambda limit=15, refresh=True: {"ok": True, "runs": staged})
+    with pytest.raises(HTTPException) as exc2:
+        dash_app.admin_ci_deploy_staging({"ref": "master"})
+    assert exc2.value.status_code == 409
+
+    monkeypatch.setattr(ci_client, "fetch_ci_runs", lambda limit=15, refresh=True: {"ok": True, "runs": prod_done})
+    with pytest.raises(HTTPException) as exc3:
+        dash_app.admin_ci_deploy_staging({"ref": "master"})
+    assert exc3.value.status_code == 409
+    with pytest.raises(HTTPException) as exc4:
+        dash_app.admin_ci_deploy_production({"ref": "master"})
+    assert exc4.value.status_code == 409
