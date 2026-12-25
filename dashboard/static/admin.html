@@ -1020,57 +1020,53 @@ function ciStatusPill(status, conclusion) {
   return `<span class="pill warn">${esc(conclusion || 'done')}</span>`;
 }
 function ciNodeState(item) {
-  if (!item) return { cls: 'skip', ico: '○', text: 'pending' };
-  if (item.status !== 'completed') return { cls: 'run', ico: '●', text: item.status || 'running' };
-  if (item.conclusion === 'success') return { cls: 'ok', ico: '✓', text: 'passed' };
-  if (item.conclusion === 'failure' || item.conclusion === 'timed_out') return { cls: 'err', ico: '✕', text: item.conclusion };
-  if (item.conclusion === 'skipped') return { cls: 'skip', ico: '○', text: 'skipped' };
-  return { cls: 'skip', ico: '○', text: item.conclusion || 'done' };
+  if (!item || !item.status || item.status === 'queued' || item.status === 'waiting' || item.status === 'pending') {
+    return { cls: 'skip', ico: '○', text: item && item.status ? item.status : 'not run' };
+  }
+  if (item.status === 'in_progress') return { cls: 'run', ico: '●', text: 'running' };
+  if (item.status === 'completed' && item.conclusion === 'success') return { cls: 'ok', ico: '✓', text: 'passed' };
+  if (item.status === 'completed' && ['failure', 'timed_out', 'cancelled'].includes(item.conclusion)) {
+    return { cls: 'err', ico: '✕', text: item.conclusion };
+  }
+  return { cls: 'skip', ico: '○', text: item.conclusion || 'skipped' };
 }
 function buildMiniPipelineNodes(run) {
   const jobs = run.jobs || [];
-  if (!jobs.length) return [];
   const unitJob = jobs.find(j => /unit/i.test(j.name || ''));
   const e2eJob = jobs.find(j => /e2e/i.test(j.name || ''));
   const buildJob = jobs.find(j => /build/i.test(j.name || ''));
   const deployJob = jobs.find(j => /deploy/i.test(j.name || ''));
   const findStep = (job, re) => (job && job.steps || []).find(s => re.test(s.name || ''));
-  if (deployJob && !unitJob) {
-    const sBuild = findStep(deployJob, /build/i) || deployJob;
-    const sSmoke = findStep(deployJob, /smoke/i);
-    const out = [];
-    out.push({ kind: 'build', label: 'Build', title: sBuild.name || 'Build staging image', jobId: deployJob.id, stepStatus: sBuild.status, stepConclusion: sBuild.conclusion, ...ciNodeState(sBuild), dur: sBuild.duration_s });
-    if (sSmoke) out.push({ kind: 'smoke', label: 'Smoke', title: sSmoke.name, jobId: deployJob.id, stepStatus: sSmoke.status, stepConclusion: sSmoke.conclusion, ...ciNodeState(sSmoke), dur: sSmoke.duration_s });
-    return out;
+  const mk = (kind, label, fallbackTitle, job, item) => ({
+    kind,
+    label,
+    title: (item && item.name) || fallbackTitle,
+    jobId: job ? job.id : '',
+    stepStatus: item ? (item.status || '') : 'pending',
+    stepConclusion: item ? (item.conclusion || '') : '',
+    ...ciNodeState(item || null),
+    dur: item ? item.duration_s : null,
+  });
+
+  const isDeploy = /deploy/i.test(run.name || '') || Boolean(deployJob && !unitJob);
+  if (isDeploy) {
+    const sBuild = findStep(deployJob, /build/i) || deployJob || null;
+    const sSmoke = findStep(deployJob, /smoke/i) || null;
+    return [
+      mk('build', 'Build', 'Build staging image', deployJob, sBuild),
+      mk('smoke', 'Smoke', 'Staging container smoke check', deployJob, sSmoke),
+    ];
   }
-  const sSyntax = findStep(unitJob, /syntax/i);
-  const sHygiene = findStep(unitJob, /hygiene/i);
-  const sLint = findStep(unitJob, /lint/i);
-  const sSec = findStep(unitJob, /security/i);
-  const sUnit = findStep(unitJob, /unit test/i);
-  const sE2e = findStep(e2eJob, /e2e/i) || e2eJob;
-  const sBuildCi = findStep(buildJob, /build/i) || buildJob;
-  if (unitJob && (sSyntax || sHygiene || sLint || sSec || sUnit || sE2e || sBuildCi)) {
-    const out = [];
-    if (sSyntax) out.push({ kind: 'syntax', label: 'Syntax', title: sSyntax.name, jobId: unitJob.id, stepStatus: sSyntax.status, stepConclusion: sSyntax.conclusion, ...ciNodeState(sSyntax), dur: sSyntax.duration_s });
-    if (sHygiene) out.push({ kind: 'hygiene', label: 'Hygiene', title: sHygiene.name, jobId: unitJob.id, stepStatus: sHygiene.status, stepConclusion: sHygiene.conclusion, ...ciNodeState(sHygiene), dur: sHygiene.duration_s });
-    if (sLint) out.push({ kind: 'lint', label: 'Lint', title: sLint.name, jobId: unitJob.id, stepStatus: sLint.status, stepConclusion: sLint.conclusion, ...ciNodeState(sLint), dur: sLint.duration_s });
-    if (sSec) out.push({ kind: 'security', label: 'Security', title: sSec.name, jobId: unitJob.id, stepStatus: sSec.status, stepConclusion: sSec.conclusion, ...ciNodeState(sSec), dur: sSec.duration_s });
-    if (sUnit) out.push({ kind: 'unit', label: 'Unit', title: sUnit.name, jobId: unitJob.id, stepStatus: sUnit.status, stepConclusion: sUnit.conclusion, ...ciNodeState(sUnit), dur: sUnit.duration_s });
-    if (sE2e) out.push({ kind: 'e2e', label: 'E2E', title: sE2e.name || (e2eJob && e2eJob.name) || 'self-e2e', jobId: e2eJob ? e2eJob.id : '', stepStatus: sE2e.status, stepConclusion: sE2e.conclusion, ...ciNodeState(sE2e), dur: sE2e.duration_s });
-    if (sBuildCi) out.push({ kind: 'build', label: 'Build', title: sBuildCi.name || (buildJob && buildJob.name) || 'build-check', jobId: buildJob ? buildJob.id : '', stepStatus: sBuildCi.status, stepConclusion: sBuildCi.conclusion, ...ciNodeState(sBuildCi), dur: sBuildCi.duration_s });
-    return out;
-  }
-  return jobs.map(j => ({
-    kind: 'job',
-    label: (j.name || 'job').slice(0, 10),
-    title: j.name || 'job',
-    jobId: j.id,
-    stepStatus: j.status,
-    stepConclusion: j.conclusion,
-    ...ciNodeState(j),
-    dur: j.duration_s,
-  }));
+
+  return [
+    mk('syntax', 'Syntax', 'Syntax check core modules', unitJob, findStep(unitJob, /syntax/i) || null),
+    mk('hygiene', 'Hygiene', 'Hygiene check', unitJob, findStep(unitJob, /hygiene/i) || null),
+    mk('lint', 'Lint', 'Lint check (ruff)', unitJob, findStep(unitJob, /lint/i) || null),
+    mk('security', 'Security', 'Security scan (secrets & dependencies)', unitJob, findStep(unitJob, /security/i) || null),
+    mk('unit', 'Unit', 'Run unit tests', unitJob, findStep(unitJob, /unit test/i) || null),
+    mk('e2e', 'E2E', 'Self-E2E Playwright suite', e2eJob, findStep(e2eJob, /e2e/i) || e2eJob || null),
+    mk('build', 'Build', 'Build container image', buildJob, findStep(buildJob, /build/i) || buildJob || null),
+  ];
 }
 function renderCiMiniPipeline(run) {
   const nodes = buildMiniPipelineNodes(run);
@@ -1224,35 +1220,44 @@ async function openCiFloatForNode(btn, pin = false) {
   const stepConclusion = btn.dataset.stepConclusion || '';
   const stepDur = btn.dataset.stepDur === '' ? null : Number(btn.dataset.stepDur);
   const run = ciRunsState.find(r => Number(r.id) === Number(runId));
-  const job = run && (run.jobs || []).find(j => Number(j.id) === Number(jobId));
-  if (!run || !job) return;
+  const job = run && jobId ? (run.jobs || []).find(j => Number(j.id) === Number(jobId)) : null;
+  if (!run) return;
 
   clearTimeout(ciFloatCloseTimer);
   if (pin) ciFloatPinned = true;
   ciFloatAnchor = btn;
   ciSelectedRunId = run.id;
-  ciSelectedJobId = job.id;
-  ciSelectedNodeMeta = { kind, status: stepStatus || job.status, conclusion: stepConclusion || job.conclusion, name: stepName };
+  ciSelectedJobId = job ? job.id : null;
+  const nodeStatus = stepStatus || (job ? job.status : 'pending');
+  const nodeConclusion = stepConclusion || (job ? job.conclusion : '');
+  const nodeDur = stepDur !== null && !Number.isNaN(stepDur) ? stepDur : (job ? job.duration_s : null);
+  ciSelectedNodeMeta = { kind, status: nodeStatus, conclusion: nodeConclusion, name: stepName };
   ciTestFilter = 'all';
 
   document.querySelectorAll('.ci-node.sel').forEach(el => el.classList.remove('sel'));
   btn.classList.add('sel');
 
-  const nodeStatus = stepStatus || job.status;
-  const nodeConclusion = stepConclusion || job.conclusion;
-  const nodeDur = stepDur !== null && !Number.isNaN(stepDur) ? stepDur : job.duration_s;
-
-  $('#ciFloatTitle').textContent = stepName || job.name;
+  $('#ciFloatTitle').textContent = stepName || (job ? job.name : stageLbl);
   $('#ciFloatMeta').textContent = `${stageLbl ? stageLbl + ' · ' : ''}${run.branch} · ${run.sha} · ${fmtDur(nodeDur)}`;
-  $('#ciFloatPill').innerHTML = ciStatusPill(nodeStatus, nodeConclusion);
+  const isUnrun = !job || !nodeStatus || ['queued', 'waiting', 'pending'].includes(nodeStatus);
+  $('#ciFloatPill').innerHTML = isUnrun
+    ? `<span class="pill" style="background:var(--surface-2);color:var(--faint);border:1px solid var(--border)">○ ${esc(nodeStatus || 'pending')}</span>`
+    : ciStatusPill(nodeStatus, nodeConclusion);
   const ll = $('#ciFloatLogLink');
-  if (ll) ll.href = job.html_url || run.html_url || '#';
+  if (ll) ll.href = (job && job.html_url) || run.html_url || '#';
 
   const pop = $('#ciFloatPop');
   pop.classList.add('open');
   positionCiFloat(btn);
 
   $('#ciTestsTitle').textContent = ['syntax', 'hygiene', 'lint', 'security', 'build', 'smoke'].includes(kind) ? `${stageLbl} Check` : `${stageLbl || 'Job'} Results`;
+  if (isUnrun) {
+    document.querySelectorAll('.ci-filter-btn').forEach(b => { b.style.display = 'none'; });
+    $('#ciTestsSummary').textContent = 'Not run';
+    $('#ciTestsBody').innerHTML = '<div style="padding:16px 14px;color:var(--faint);font-size:12px">○ Stage ini belum dijalankan.</div>';
+    positionCiFloat(btn);
+    return;
+  }
   if (ciJobLogCache.has(job.id)) {
     ciJobLogData = ciJobLogCache.get(job.id);
     renderCiTestPanel();
