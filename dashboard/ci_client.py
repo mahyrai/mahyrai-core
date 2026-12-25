@@ -254,7 +254,7 @@ def parse_pytest_log(raw_text: str) -> dict:
         start_i = next((i for i, ln in enumerate(cleaned_lines) if marker in ln), -1)
         if start_i >= 0:
             buf: list[str] = []
-            for ln in cleaned_lines[start_i:start_i + 30]:
+            for ln in cleaned_lines[start_i:start_i + 65]:
                 if buf and ln.startswith("##[group]"):
                     break
                 buf.append(ln)
