@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 22:07 WIB*
+*Last updated: 2026-12-25 22:19 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -116,3 +116,5 @@
 | 2026-12-25 09:25 | `[FIX]` | Removed duplicate `pull_request` CI trigger, added `_COMPLETED_JOBS_CACHE`, upgraded running node to `ciBlink` + spinner SVG, added `ciLastRenderSig` DOM diff skip, and fixed `showPage()` TDZ init order in `admin.html` (`unit_tests/`: `73 passed in 0.78s`). |
 | 2026-12-25 11:24 | `[UI]` | Aligned `#ciStats` card typography to `.stat .k`/`.v`/`.d` (matching Dashboard `#statsGrid`) with semantic `Latest Status` color in `dashboard/static/admin.html` (`unit_tests/`: `73 passed in 0.78s`). |
 | 2026-12-25 22:07 | `[FIX]` | Upgraded `pytest` (`9.2.0`), `fastapi` (`0.168.4`), `uvicorn` (`0.58.0`), and `python-multipart` (`0.0.37`) in `requirements.txt` clearing 24 `pip-audit` advisories; ignored unfixed Pillow `CVE-2026-137940` in `ci.yml` and widened `step_snippets` window in `ci_client.py`. |
+| 2026-12-25 22:15 | `[UI]` | Updated branding to `mahyrAI Super-User CMS` / `mahyrAI Database Viewer` and removed `Mahyra CLI` link from `admin.html` & `db.html`. |
+| 2026-12-25 22:19 | `[SETUP]` | Separated `staging` DB (`data/staging/testcases.db`) and runs dir (`dashboard/runs/staging`) from `dev` in `config/environments.py`, updated `unit_tests/test_environments.py`, `run_tc.sh` comment, and `.github/workflows/ci.yml` hygiene check (`unit_tests/`: `73 passed in 0.78s`). |

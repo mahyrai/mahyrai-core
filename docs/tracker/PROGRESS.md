@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-25 00:40 WIB*
+*Last updated: 2026-12-25 22:19 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -155,6 +155,8 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 09:25 | `[FIX]` | `fix/ci-live-polling-and-perf` | Removed duplicate `pull_request` CI trigger in `.github/workflows/ci.yml`, added immutable `_COMPLETED_JOBS_CACHE` in `dashboard/ci_client.py`, upgraded `.ci-dot.run` to `ciBlink` + rotating spinner SVG, added `ciLastRenderSig` DOM diff skip, and moved initial `showPage()` to bottom of `admin.html` to eliminate TDZ & lazy-load overview (`unit_tests/`: `73 passed in 0.78s`). |
 | 11:24 | `[UI]` | `fix/ci-stats-card-styling` | Switched `#ciStats` cards in `dashboard/static/admin.html` from unmatched `.lbl`/`.val`/`.hint` classes to Dashboard `.stat .k`/`.v`/`.d` classes and added title-cased semantic color for `Latest Status` (`unit_tests/`: `73 passed in 0.78s`). |
 | 22:07 | `[FIX]` | `fix/upgrade-deps-pip-audit` | Upgraded `pytest` (`9.2.0`), `fastapi` (`0.168.4`, pulling `starlette>=1.6.0`), `uvicorn` (`0.58.0`), and `python-multipart` (`0.0.37`) in `requirements.txt` to resolve 24 fixable `pip-audit` advisories, ignored unfixed upstream Pillow `CVE-2026-137940` in `.github/workflows/ci.yml`, and expanded `step_snippets` window to 65 lines in `dashboard/ci_client.py`. |
+| 22:15 | `[UI]` | `fix/cms-branding-and-header` | Renamed Super-User CMS branding to `mahyrAI Super-User CMS` / `mahyrAI Database Viewer` and removed the `Mahyra CLI` header link from `dashboard/static/admin.html` and `dashboard/static/db.html`. |
+| 22:19 | `[SETUP]` | `fix/cms-branding-and-header` | Isolated `staging` DB (`data/staging/testcases.db`) and runs dir (`dashboard/runs/staging`) from `dev` in `config/environments.py`; updated `unit_tests/test_environments.py`, `run_tc.sh` comment, and added `data/staging/*` to `.github/workflows/ci.yml` hygiene check (`unit_tests/`: `73 passed in 0.78s`). |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |

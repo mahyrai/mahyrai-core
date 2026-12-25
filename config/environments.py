@@ -30,8 +30,8 @@ ENV_PROFILES = {
         "host": "0.0.0.0",
         "port": 8001,
         "require_auth": True,
-        "db_path": ROOT / "data" / "dev" / "testcases.db",
-        "runs_dir": ROOT / "dashboard" / "runs" / "dev",
+        "db_path": ROOT / "data" / "staging" / "testcases.db",
+        "runs_dir": ROOT / "dashboard" / "runs" / "staging",
     },
     "production": {
         "label": "PROD",

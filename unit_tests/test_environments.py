@@ -22,8 +22,10 @@ def test_env_resolution_and_aliases(monkeypatch):
     monkeypatch.setenv("MAHYRAI_ENV", "staging")
     assert envs.resolve_env() == "staging"
     assert envs.get_env_profile()["label"] == "STAGING"
-    assert envs.get_db_path() == envs.ROOT / "data" / "dev" / "testcases.db"
-    assert envs.get_runs_dir() == envs.ROOT / "dashboard" / "runs" / "dev"
+    assert envs.get_db_path() == envs.ROOT / "data" / "staging" / "testcases.db"
+    assert envs.get_runs_dir() == envs.ROOT / "dashboard" / "runs" / "staging"
+    assert envs.get_db_path("staging") != envs.get_db_path("dev")
+    assert envs.get_runs_dir("staging") != envs.get_runs_dir("dev")
 
     monkeypatch.setenv("MAHYRAI_ENV", "prod")
     assert envs.resolve_env() == "production"
