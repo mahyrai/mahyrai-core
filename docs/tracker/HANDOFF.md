@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 23:35 WIB*
+*Last updated: 2026-12-26 00:48 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -124,3 +124,4 @@
 | 2026-12-25 22:54 | `[PROCESS]` | Added `docs/DEPLOY_PRODUCTION_SETUP.md` one-time setup guide for `mahyr-server` (SSH deploy key, Tailscale OAuth/ACL, GitHub Secrets, release & rollback flow). |
 | 2026-12-25 22:55 | `[HYGIENE]` | Removed 4 external/sample test scripts from `tests/` and cleaned non-superuser accounts/external TCs in local DBs, leaving only `admin@mahyrai.local` (`superadmin`, `default`) plus `unit_tests/` (`76 passed in 0.77s`) and `self_tests/`. |
 | 2026-12-25 23:35 | `[FIX]` | Isolated `dev`, `staging`, and `production` across `get_ai_dir()` (`dashboard/ai/<env>`), sibling `get_runs_dir()` (`dashboard/runs/production`), `get_data_dir()` (`.data_key` & `known_devices.json`), and per-env auth cookie suffixes (`_dev`, `_staging`, `""`) in `config/environments.py`, `dashboard/auth.py`, `dashboard/app.py`, `secrets_crypto.py`, and `unit_tests/test_environments.py` (`unit_tests/`: `77 passed in 0.80s`). |
+| 2026-12-26 00:48 | `[UI]` | Added `Connect` pre-flight node (`Validate`, `Tailscale`, `SSH`) to `Deploy Production` stepper and universal `ensureFailureVisible()` fallback in `dashboard/static/admin.html`, plus `connect` step snippet parsing in `dashboard/ci_client.py` and `test_parse_pytest_log_prod_connect_snippets()` in `unit_tests/test_admin_ci.py` (`unit_tests/`: `78 passed in 0.80s`). |

@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-25 23:35 WIB*
+*Last updated: 2026-12-26 00:48 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -163,6 +163,11 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 22:54 | `[PROCESS]` | `docs/deploy-production-setup` | Added `docs/DEPLOY_PRODUCTION_SETUP.md` documenting one-time `mahyr-server` SSH deploy key, Tailscale OAuth/ACL, GitHub Secrets, daily release flow, and backup/rollback steps. |
 | 22:55 | `[HYGIENE]` | `chore/clean-sample-tcs-and-users` | Removed the 4 external/sample test scripts from `tests/` (`test_donor_rscm_admin_login.py`, `test_saucedemo.py`, `test_dummy_api.py`, `test_dummy_db.py`) keeping only runtime helpers, `unit_tests/`, and `self_tests/`; cleared external TCs and non-superuser accounts/workspaces from local DBs leaving only `admin@mahyrai.local` (`superadmin`, `default`; `unit_tests/`: `76 passed in 0.77s`). |
 | 23:35 | `[FIX]` | `feat/env-isolation` | Isolated `dev`, `staging`, and `production` across AI sessions/media (`get_ai_dir()` -> `dashboard/ai/<env>`), sibling runs dirs (`dashboard/runs/production`), data/encryption keys (`get_data_dir()` for `.data_key` & `known_devices.json`, with legacy prod fallback), and per-env auth cookie names (`_dev`, `_staging`, `""`) across `config/environments.py`, `dashboard/auth.py`, `dashboard/app.py`, `secrets_crypto.py`, and `unit_tests/test_environments.py` (`unit_tests/`: `77 passed in 0.80s`). |
+
+## 2026-12-26
+| Time (WIB) | Prefix | Commit / Ref | Summary |
+|---|---|---|---|
+| 00:48 | `[UI]` | `fix/ci-prod-connect-node` | Added `Connect` pre-flight node (`Validate production secrets`, `Connect to Tailscale`, `Configure SSH key`) before `Backup` in `Deploy Production` pipeline stepper and universal `ensureFailureVisible()` `Setup` fallback in `dashboard/static/admin.html`, plus `connect` snippet extraction in `dashboard/ci_client.py` and `test_parse_pytest_log_prod_connect_snippets()` in `unit_tests/test_admin_ci.py` (`unit_tests/`: `78 passed in 0.80s`). |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |

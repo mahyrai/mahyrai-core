@@ -268,6 +268,22 @@ def parse_pytest_log(raw_text: str) -> dict:
                 buf.append(ln)
             step_snippets[key] = "\n".join(buf)
 
+    if "connect" not in step_snippets:
+        for marker in (
+            "##[group]Run mkdir -p ~/.ssh",
+            "##[group]Run MISSING=\"\"",
+            "tailscale/github-action",
+        ):
+            start_i = next((i for i, ln in enumerate(cleaned_lines) if marker in ln), -1)
+            if start_i >= 0:
+                buf = []
+                for ln in cleaned_lines[start_i:start_i + 65]:
+                    if buf and ln.startswith("##[group]"):
+                        break
+                    buf.append(ln)
+                step_snippets["connect"] = "\n".join(buf)
+                break
+
     return {
         "summary": summary,
         "passed": passed,
