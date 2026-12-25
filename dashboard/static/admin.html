@@ -64,6 +64,7 @@
   textarea { width: 100%; min-height: 180px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: none; background: var(--brand); color: #fff; font-family: var(--sans); font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
   .btn:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; filter: none; }
   .btn.ghost { background: var(--surface); color: var(--brand); border: 1px solid var(--border); }
   .btn.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--border); }
   .btn.bad { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--border); }
@@ -429,7 +430,7 @@
       <datalist id="ciBranchList"><option value="master"></option></datalist>
       <button type="button" class="btn" id="ciRunBtn">Run CI Now</button>
       <button type="button" class="btn ghost" id="ciDeployBtn" style="border-color:var(--brand);font-weight:600">Deploy Staging</button>
-      <button type="button" class="btn ghost" id="ciDeployProdBtn" style="border-color:var(--bad);color:var(--bad);font-weight:600">Deploy Production</button>
+      <button type="button" class="btn ghost" id="ciDeployProdBtn" disabled title="Run Deploy Staging first" style="border-color:var(--bad);color:var(--bad);font-weight:600">Deploy Production</button>
       <button type="button" class="btn ghost" id="ciRefreshBtn">Refresh</button>
       <a class="btn ghost" id="ciGhLink" href="https://github.com/mahyrai/mahyrai-core/actions" target="_blank" rel="noopener">Open GitHub ↗</a>
     </div>
@@ -1126,7 +1127,43 @@ function renderCiMiniPipeline(run) {
   }).join('')}</div>`;
 }
 let ciRunsState = [];
+let ciServerPromotion = null;
 let ciSelectedRunId = null;
+
+function computePromotionState(runs, branch = 'master') {
+  const bRuns = (runs || []).filter(r => (r.branch || '') === branch);
+  const targetSha = (bRuns.find(r => r.sha) || {}).sha || '';
+  const isStg = r => { const n = String(r.name || '').toLowerCase(); return n.includes('deploy') && n.includes('staging'); };
+  const isProd = r => { const n = String(r.name || '').toLowerCase(); return n.includes('deploy') && n.includes('prod'); };
+  const deployRunning = bRuns.some(r => (isStg(r) || isProd(r)) && r.status !== 'completed');
+  const stagingPassed = Boolean(targetSha) && bRuns.some(r => isStg(r) && r.sha === targetSha && r.status === 'completed' && r.conclusion === 'success');
+  const prodPassed = Boolean(targetSha) && bRuns.some(r => isProd(r) && r.sha === targetSha && r.status === 'completed' && r.conclusion === 'success');
+  if (deployRunning) {
+    return { can_deploy_staging: false, can_deploy_production: false, staging_reason: 'A deploy workflow is currently running.', production_reason: 'A deploy workflow is currently running.' };
+  }
+  if (!targetSha) {
+    return { can_deploy_staging: true, can_deploy_production: false, staging_reason: `Deploy latest ${branch} to Staging.`, production_reason: `Run Deploy Staging on ${branch} first.` };
+  }
+  if (prodPassed) {
+    return { can_deploy_staging: false, can_deploy_production: false, staging_reason: `Staging already deployed for ${targetSha}.`, production_reason: `Production already deployed for ${targetSha}.` };
+  }
+  if (stagingPassed) {
+    return { can_deploy_staging: false, can_deploy_production: true, staging_reason: `Staging already deployed for ${targetSha}.`, production_reason: `Promote ${targetSha} from Staging to Production.` };
+  }
+  return { can_deploy_staging: true, can_deploy_production: false, staging_reason: `Deploy ${targetSha} to Staging.`, production_reason: `Run Deploy Staging for ${targetSha} first.` };
+}
+
+function applyPromotionGate() {
+  const stgBtn = $('#ciDeployBtn');
+  const prodBtn = $('#ciDeployProdBtn');
+  if (!stgBtn || !prodBtn) return;
+  const branch = ($('#ciBranch').value || 'master').trim();
+  const promo = (branch === 'master' && ciServerPromotion) ? ciServerPromotion : computePromotionState(ciRunsState, branch);
+  stgBtn.disabled = !promo.can_deploy_staging;
+  stgBtn.title = promo.staging_reason || '';
+  prodBtn.disabled = !promo.can_deploy_production;
+  prodBtn.title = promo.production_reason || '';
+}
 let ciSelectedJobId = null;
 let ciSelectedNodeMeta = null;
 let ciJobLogData = null;
@@ -1412,6 +1449,8 @@ async function loadCiRuns(forceRefresh = false, silent = false) {
     notice.style.display = 'none';
     const runs = data.runs || [];
     ciRunsState = runs;
+    ciServerPromotion = data.promotion || null;
+    applyPromotionGate();
     const hasActiveRun = runs.some(r => r.status !== 'completed');
     const latest = runs[0];
     const completed = runs.filter(r => r.status === 'completed');
@@ -1493,6 +1532,7 @@ async function loadCiRuns(forceRefresh = false, silent = false) {
 }
 
 $('#ciRefreshBtn').onclick = () => loadCiRuns(true);
+$('#ciBranch').addEventListener('input', applyPromotionGate);
 $('#ciRunBtn').onclick = async () => {
   const btn = $('#ciRunBtn');
   const ref = ($('#ciBranch').value || 'master').trim();
