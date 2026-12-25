@@ -452,3 +452,24 @@ def test_promotion_gate_transitions_and_guards(monkeypatch):
     with pytest.raises(HTTPException) as exc4:
         dash_app.admin_ci_deploy_production({"ref": "master"})
     assert exc4.value.status_code == 409
+
+
+def test_parse_pytest_log_prod_connect_snippets():
+    ssh_fail_log = "\n".join([
+        "2026-12-25T17:44:07Z ##[group]Run MISSING=\"\"",
+        "2026-12-25T17:44:07Z All required production secrets are configured.",
+        "2026-12-25T17:45:31Z ##[group]Run mkdir -p ~/.ssh",
+        "2026-12-25T17:45:31Z ssh-keyscan -H \"$PROD_SSH_HOST\" >> ~/.ssh/known_hosts",
+        "2026-12-25T17:45:36Z ##[error]Process completed with exit code 1.",
+    ])
+    parsed_ssh = ci_client.parse_pytest_log(ssh_fail_log)
+    assert "ssh-keyscan" in parsed_ssh["step_snippets"]["connect"]
+    assert "exit code 1" in parsed_ssh["step_snippets"]["connect"]
+
+    secrets_fail_log = "\n".join([
+        "2026-12-25T17:44:07Z ##[group]Run MISSING=\"\"",
+        "2026-12-25T17:44:07Z ERROR: Missing required GitHub Secrets for production deploy: PROD_SSH_HOST",
+        "2026-12-25T17:44:07Z ##[error]Process completed with exit code 1.",
+    ])
+    parsed_sec = ci_client.parse_pytest_log(secrets_fail_log)
+    assert "Missing required GitHub Secrets" in parsed_sec["step_snippets"]["connect"]

@@ -32,15 +32,15 @@ from db import (  # noqa: E402
     set_request_workspace, set_workspace_smtp, vars_for_run,
 )
 import secrets_crypto  # noqa: E402
-from config.environments import get_env_profile, get_runs_dir, resolve_env  # noqa: E402
+from config.environments import get_ai_dir, get_data_dir, get_env_profile, get_runs_dir, resolve_env  # noqa: E402
 from dashboard import ai_harness, auth, ci_client, cms, orchestrator, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = get_runs_dir()
 RUNS.mkdir(parents=True, exist_ok=True)
-AI_DIR = DASH / "ai"
-AI_DIR.mkdir(exist_ok=True)
+AI_DIR = get_ai_dir()
+AI_DIR.mkdir(parents=True, exist_ok=True)
 CAPS_FILE = ROOT / "config" / "capabilities.json"
-KNOWN_DEVICES_FILE = ROOT / "data" / "known_devices.json"
+KNOWN_DEVICES_FILE = get_data_dir() / "known_devices.json"
 
 
 def _load_known_devices() -> dict:
@@ -171,7 +171,7 @@ def auth_login(body: dict, request: Request = None):
         auth.clear_login_failures(bucket)
         token = auth.create_session(user)
         resp = JSONResponse({"ok": True, "workspace_id": user["workspace_id"], "role": user["role"], "email": user["email"]})
-        resp.set_cookie(auth.SESSION_COOKIE, token, httponly=True, samesite="lax", secure=is_secure, path="/", max_age=auth.SESSION_TTL_SEC)
+        resp.set_cookie(auth.session_cookie_name(), token, httponly=True, samesite="lax", secure=is_secure, path="/", max_age=auth.SESSION_TTL_SEC)
         return resp
 
     key = (body.get("access_key") or "").strip()
@@ -189,17 +189,17 @@ def auth_login(body: dict, request: Request = None):
         raise HTTPException(401, "Invalid credentials")
     auth.clear_login_failures(key_bucket)
     resp = JSONResponse({"ok": True, "workspace_id": ws, "role": "user"})
-    resp.set_cookie(auth.WS_COOKIE, key, httponly=True, samesite="lax", secure=is_secure, path="/")
+    resp.set_cookie(auth.ws_cookie_name(), key, httponly=True, samesite="lax", secure=is_secure, path="/")
     return resp
 
 
 @app.post("/api/auth/logout")
 def auth_logout(request: Request):
-    auth.delete_session(request.cookies.get(auth.SESSION_COOKIE) or "")
+    auth.delete_session(request.cookies.get(auth.session_cookie_name()) or "")
     resp = JSONResponse({"ok": True})
-    resp.delete_cookie(auth.SESSION_COOKIE, path="/")
-    resp.delete_cookie(auth.WS_COOKIE, path="/")
-    resp.delete_cookie(auth.ADMIN_COOKIE, path="/")
+    resp.delete_cookie(auth.session_cookie_name(), path="/")
+    resp.delete_cookie(auth.ws_cookie_name(), path="/")
+    resp.delete_cookie(auth.admin_cookie_name(), path="/")
     return resp
 
 
@@ -222,7 +222,7 @@ def admin_auth_login(body: dict, request: Request = None):
     auth.clear_login_failures(bucket)
     resp = JSONResponse({"ok": True})
     if provided:
-        resp.set_cookie(auth.ADMIN_COOKIE, provided, httponly=True, samesite="lax", secure=_is_https(request), path="/")
+        resp.set_cookie(auth.admin_cookie_name(), provided, httponly=True, samesite="lax", secure=_is_https(request), path="/")
     return resp
 
 live: dict[str, dict] = {}  # run_id -> {"lines": list[str], "done": bool}
@@ -1032,7 +1032,7 @@ def stream_run(run_id: str):
 
 # ---------- AI (agy headless via dashboard/ai_harness.py) ----------
 MEDIA = AI_DIR / "media"
-MEDIA.mkdir(exist_ok=True)
+MEDIA.mkdir(parents=True, exist_ok=True)
 
 
 class AIRequest(BaseModel):

@@ -1078,29 +1078,70 @@ function buildMiniPipelineNodes(run) {
     dur: item ? item.duration_s : null,
   });
 
+  const ensureFailureVisible = (nodes) => {
+    const failedRun = run.status === 'completed' && ['failure', 'timed_out', 'cancelled'].includes(run.conclusion);
+    if (!failedRun || nodes.some(n => n.cls === 'err')) return nodes;
+    let failJob = null;
+    let failItem = null;
+    for (const j of jobs) {
+      const badStep = (j.steps || []).find(s => s.status === 'completed' && ['failure', 'timed_out', 'cancelled'].includes(s.conclusion));
+      if (badStep) { failJob = j; failItem = badStep; break; }
+    }
+    if (!failItem) {
+      failJob = jobs.find(j => j.status === 'completed' && ['failure', 'timed_out', 'cancelled'].includes(j.conclusion)) || null;
+      failItem = failJob;
+    }
+    if (!failItem) return nodes;
+    return [mk('preflight', 'Setup', failItem.name || 'Setup failed', failJob, failItem), ...nodes];
+  };
+
   const prodJobMatch = jobs.find(j => /deploy-production/i.test(j.name || ''));
   const isProdDeploy = /deploy.*prod|production/i.test(run.name || '') || Boolean(prodJobMatch);
   if (isProdDeploy) {
     const prodJob = prodJobMatch || deployJob;
-    return [
+    const preSteps = [
+      findStep(prodJob, /validate.*secret/i),
+      findStep(prodJob, /tailscale/i),
+      findStep(prodJob, /ssh/i),
+    ].filter(Boolean);
+    const failedPre = preSteps.find(s => s.status === 'completed' && ['failure', 'timed_out', 'cancelled'].includes(s.conclusion));
+    const runningPre = preSteps.find(s => s.status === 'in_progress');
+    const allPreOk = preSteps.length === 3 && preSteps.every(s => s.status === 'completed' && s.conclusion === 'success');
+    let connectItem = null;
+    if (failedPre) {
+      connectItem = failedPre;
+    } else if (runningPre) {
+      connectItem = runningPre;
+    } else if (allPreOk) {
+      connectItem = {
+        name: 'Connect (Secrets, Tailscale & SSH)',
+        status: 'completed',
+        conclusion: 'success',
+        duration_s: preSteps.reduce((acc, s) => acc + (s.duration_s || 0), 0),
+      };
+    } else {
+      connectItem = preSteps[0] || null;
+    }
+    return ensureFailureVisible([
+      mk('connect', 'Connect', 'Connect (Secrets, Tailscale & SSH)', prodJob, connectItem),
       mk('backup', 'Backup', 'Backup production DB', prodJob, findStep(prodJob, /backup/i) || null),
       mk('pull', 'Pull', 'Pull latest code & dependencies', prodJob, findStep(prodJob, /pull/i) || null),
       mk('restart', 'Restart', 'Restart production service', prodJob, findStep(prodJob, /restart/i) || null),
       mk('prod_smoke', 'Smoke', 'Production smoke check', prodJob, findStep(prodJob, /smoke/i) || null),
-    ];
+    ]);
   }
 
   const isDeploy = /deploy/i.test(run.name || '') || Boolean(deployJob && !unitJob);
   if (isDeploy) {
     const sBuild = findStep(deployJob, /build/i) || deployJob || null;
     const sSmoke = findStep(deployJob, /smoke/i) || null;
-    return [
+    return ensureFailureVisible([
       mk('build', 'Build', 'Build staging image', deployJob, sBuild),
       mk('smoke', 'Smoke', 'Staging container smoke check', deployJob, sSmoke),
-    ];
+    ]);
   }
 
-  return [
+  return ensureFailureVisible([
     mk('syntax', 'Syntax', 'Syntax check core modules', unitJob, findStep(unitJob, /syntax/i) || null),
     mk('hygiene', 'Hygiene', 'Hygiene check', unitJob, findStep(unitJob, /hygiene/i) || null),
     mk('lint', 'Lint', 'Lint check (ruff)', unitJob, findStep(unitJob, /lint/i) || null),
@@ -1108,7 +1149,7 @@ function buildMiniPipelineNodes(run) {
     mk('unit', 'Unit', 'Run unit tests', unitJob, findStep(unitJob, /unit test/i) || null),
     mk('e2e', 'E2E', 'Self-E2E Playwright suite', e2eJob, findStep(e2eJob, /e2e/i) || e2eJob || null),
     mk('build', 'Build', 'Build container image', buildJob, findStep(buildJob, /build/i) || buildJob || null),
-  ];
+  ]);
 }
 function renderCiMiniPipeline(run) {
   const nodes = buildMiniPipelineNodes(run);
@@ -1210,7 +1251,7 @@ function renderCiTestPanel() {
   const sumEl = $('#ciTestsSummary');
   if (!body || !sumEl) return;
   const meta = ciSelectedNodeMeta || { kind: 'job', status: 'completed', conclusion: '' };
-  const isCheckOnly = ['syntax', 'hygiene', 'lint', 'security', 'build', 'smoke', 'backup', 'pull', 'restart', 'prod_smoke'].includes(meta.kind);
+  const isCheckOnly = ['syntax', 'hygiene', 'lint', 'security', 'build', 'smoke', 'connect', 'preflight', 'backup', 'pull', 'restart', 'prod_smoke'].includes(meta.kind);
 
   document.querySelectorAll('.ci-filter-btn').forEach(b => {
     const mode = b.dataset.cif;
@@ -1250,6 +1291,8 @@ function renderCiTestPanel() {
       security: 'Secret scan passed (0 leaked keys) & pip-audit dependency check completed.',
       build: 'Docker container image built cleanly and verified.',
       smoke: 'Staging container smoke check passed (HTTP 200 on /login).',
+      connect: 'Secrets validated, Tailscale connected, and SSH key configured.',
+      preflight: 'Pre-flight setup completed.',
       backup: 'Production SQLite DB backed up on mahyr-server.',
       pull: 'Latest master code & dependencies pulled on mahyr-server.',
       restart: 'Production service restarted via systemctl --user.',
