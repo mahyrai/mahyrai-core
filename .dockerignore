@@ -11,6 +11,7 @@ __pycache__/
 data/
 dashboard/runs/
 dashboard/ai/
+dashboard/ai_workspaces/
 sideload/
 docs/tracker/
 report.html

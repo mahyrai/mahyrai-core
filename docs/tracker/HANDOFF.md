@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 11:24 WIB*
+*Last updated: 2026-12-25 22:02 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/test_ai_harness.py` (7/7 passed) + `unit_tests/test_subscription.py` (4/4 passed) + `unit_tests/test_cms.py` (2/2 passed) + `unit_tests/test_auth.py` (3/3 passed) + `unit_tests/test_orchestrator.py` (3/3 passed) + `unit_tests/test_mobile_helpers.py` (5/5 passed) + `unit_tests/test_smtp_ack.py` (3/3 passed) + `tests/test_dummy_db.py` (6/6 passed).
+- **Test Baseline:** `unit_tests/` (`81 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E), `tests/test_dummy_db.py` (`6/6 passed`).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -115,3 +115,8 @@
 | 2026-12-25 09:20 | `[UI]` | Parallelized GitHub job fetches (`ThreadPoolExecutor`, `4s`/`15s` TTL), added yellow pulsing `ciPulse` animation on running nodes, adaptive `5s`/`20s` auto-polling with `#ciLiveDot`, and skipped background `loadOverview()` on `#cicd` (`unit_tests/`: `73 passed in 0.77s`). |
 | 2026-12-25 09:25 | `[FIX]` | Removed duplicate `pull_request` CI trigger, added `_COMPLETED_JOBS_CACHE`, upgraded running node to `ciBlink` + spinner SVG, added `ciLastRenderSig` DOM diff skip, and fixed `showPage()` TDZ init order in `admin.html` (`unit_tests/`: `73 passed in 0.78s`). |
 | 2026-12-25 11:24 | `[UI]` | Aligned `#ciStats` card typography to `.stat .k`/`.v`/`.d` (matching Dashboard `#statsGrid`) with semantic `Latest Status` color in `dashboard/static/admin.html` (`unit_tests/`: `73 passed in 0.78s`). |
+| 2026-12-25 21:42 | `[AI]` | Tahap 2 Technical Harness: added `qa_harness/isolation.py` (`prepare_workspace_cwd()` isolating non-`default` `cwd` from `AGENTS.md`/`docs/`/`.env*`/foreign tests), real-time token tracking + `MAHYRAI_MAX_TOKENS_PER_TURN` cap in `dashboard/ai_harness.py`, and `unit_tests/test_harness_isolation.py` (`unit_tests/`: `75 passed in 0.79s`). |
+| 2026-12-25 21:46 | `[SETUP]` | Hardened `Dockerfile` (`USER mahyra`, `HEALTHCHECK`, optional `INSTALL_PLAYWRIGHT=1` for `ffmpeg` + Chromium) and added `docker-compose.yml` (`staging`/`production` profiles, `docker compose config --quiet` OK, `unit_tests/`: `76 passed in 0.77s`). |
+| 2026-12-25 21:47 | `[PROCESS]` | Synced `docs/tracker/FEATURES.md` (`UI-09`, `UI-10`, `AI-05`, `TEST-07`, `TEST-08`, `INFRA-01`) and updated `HANDOFF.md` test baseline. |
+| 2026-12-25 21:57 | `[AI]` | QA Tracker Tahap A: added tenant-scoped `qa_notes` table & helpers in `db.py`, `tc_cli note add/list`, open note injection in `build_workspace_context()`, and `unit_tests/test_qa_tracker_phase_a.py` (`unit_tests/`: `79 passed in 0.91s`). |
+| 2026-12-25 22:02 | `[UI]` | QA Tracker Tahap B: added `/api/qa/tracker`, `/api/qa/notes` CRUD in `dashboard/app.py`, header `QA Tracker` button & modal in `dashboard/static/index.html`, `UI-11` in `FEATURES.md`, and `unit_tests/test_qa_tracker_phase_b.py` (`unit_tests/`: `81 passed in 0.87s`). |

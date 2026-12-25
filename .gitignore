@@ -5,6 +5,7 @@ __pycache__/
 report.html
 dashboard/runs/
 dashboard/ai/
+dashboard/ai_workspaces/
 sideload/*.apk
 sideload/*.ipa
 data/known_devices.json
