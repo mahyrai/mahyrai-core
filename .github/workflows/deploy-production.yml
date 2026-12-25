@@ -1,0 +1,148 @@
+name: Deploy Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Optional deployment note
+        required: false
+        default: Manual production deploy from CMS
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    env:
+      PROD_APP_DIR: ${{ secrets.PROD_APP_DIR }}
+      PROD_SERVICE: ${{ secrets.PROD_SERVICE }}
+    steps:
+      - name: Validate production secrets
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+        run: |
+          MISSING=""
+          for k in TS_OAUTH_CLIENT_ID TS_OAUTH_SECRET PROD_SSH_HOST PROD_SSH_USER PROD_SSH_KEY; do
+            eval "val=\${$k:-}"
+            if [ -z "$val" ]; then
+              MISSING="$MISSING $k"
+            fi
+          done
+          if [ -n "$MISSING" ]; then
+            echo "ERROR: Missing required GitHub Secrets for production deploy:$MISSING"
+            echo "Optional secrets: PROD_APP_DIR (default: \$HOME/mahyrai-core), PROD_SERVICE (default: mahyrai-core.service)"
+            exit 1
+          fi
+          echo "All required production secrets are configured."
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Configure SSH key
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$PROD_SSH_KEY" > ~/.ssh/prod_deploy_key
+          chmod 600 ~/.ssh/prod_deploy_key
+          ssh-keyscan -H "$PROD_SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Backup production DB
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+        run: |
+          ssh -i ~/.ssh/prod_deploy_key "${PROD_SSH_USER}@${PROD_SSH_HOST}" \
+            "APP_DIR='${PROD_APP_DIR}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          echo "[prod:backup]"
+          APP_DIR="${APP_DIR:-$HOME/mahyrai-core}"
+          DB_FILE="$APP_DIR/data/testcases.db"
+          BACKUP_DIR="$APP_DIR/data/backups"
+          mkdir -p "$BACKUP_DIR"
+          TS="$(date +%Y%m%d-%H%M%S)"
+          if [ -f "$DB_FILE" ]; then
+            if command -v sqlite3 >/dev/null 2>&1; then
+              sqlite3 "$DB_FILE" ".backup '$BACKUP_DIR/testcases-$TS.db'"
+            else
+              cp "$DB_FILE" "$BACKUP_DIR/testcases-$TS.db"
+            fi
+            echo "Backup saved: $BACKUP_DIR/testcases-$TS.db"
+            ls -1t "$BACKUP_DIR"/testcases-*.db 2>/dev/null | tail -n +15 | xargs -r rm -f
+          else
+            echo "No existing DB at $DB_FILE — skipping backup."
+          fi
+          REMOTE
+
+      - name: Pull latest code & dependencies
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+        run: |
+          ssh -i ~/.ssh/prod_deploy_key "${PROD_SSH_USER}@${PROD_SSH_HOST}" \
+            "APP_DIR='${PROD_APP_DIR}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          echo "[prod:pull]"
+          APP_DIR="${APP_DIR:-$HOME/mahyrai-core}"
+          cd "$APP_DIR"
+          git fetch origin master
+          git checkout master
+          git pull --ff-only origin master
+          if [ -x ".venv/bin/pip" ]; then
+            .venv/bin/pip install -q -r requirements.txt
+          fi
+          echo "Pulled master at $(git rev-parse --short HEAD)"
+          REMOTE
+
+      - name: Restart production service
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+        run: |
+          ssh -i ~/.ssh/prod_deploy_key "${PROD_SSH_USER}@${PROD_SSH_HOST}" \
+            "SERVICE='${PROD_SERVICE}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          echo "[prod:restart]"
+          SERVICE="${SERVICE:-mahyrai-core.service}"
+          systemctl --user restart "$SERVICE"
+          echo "Restarted $SERVICE"
+          REMOTE
+
+      - name: Production smoke check
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+        run: |
+          ssh -i ~/.ssh/prod_deploy_key "${PROD_SSH_USER}@${PROD_SSH_HOST}" \
+            "SERVICE='${PROD_SERVICE}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          echo "[prod:smoke]"
+          SERVICE="${SERVICE:-mahyrai-core.service}"
+          READY=0
+          for i in $(seq 1 20); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/login || true)
+            if [ "$CODE" = "200" ]; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then
+            echo "Production smoke check failed:"
+            journalctl --user -u "$SERVICE" -n 40 --no-pager || true
+            exit 1
+          fi
+          echo "Production smoke check passed: HTTP 200 on /login"
+          REMOTE

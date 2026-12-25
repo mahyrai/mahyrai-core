@@ -79,6 +79,10 @@ def resolve_staging_workflow() -> str:
     return (os.environ.get("GITHUB_STAGING_WORKFLOW") or "deploy-staging.yml").strip() or "deploy-staging.yml"
 
 
+def resolve_production_workflow() -> str:
+    return (os.environ.get("GITHUB_PRODUCTION_WORKFLOW") or "deploy-production.yml").strip() or "deploy-production.yml"
+
+
 def resolve_token() -> str:
     global _TOKEN_CACHE
     env_tok = (os.environ.get("GITHUB_TOKEN") or "").strip()
@@ -250,6 +254,10 @@ def parse_pytest_log(raw_text: str) -> dict:
         ("security", "##[group]Run python - <<'PY'"),
         ("build", "##[group]Run docker build"),
         ("smoke", "##[group]Run docker run -d"),
+        ("backup", "[prod:backup]"),
+        ("pull", "[prod:pull]"),
+        ("restart", "[prod:restart]"),
+        ("prod_smoke", "[prod:smoke]"),
     ):
         start_i = next((i for i, ln in enumerate(cleaned_lines) if marker in ln), -1)
         if start_i >= 0:
@@ -445,3 +453,7 @@ def dispatch_ci_workflow(ref: str = "master") -> dict:
 
 def dispatch_staging_deploy(ref: str = "master") -> dict:
     return dispatch_workflow(resolve_staging_workflow(), ref=ref)
+
+
+def dispatch_production_deploy(ref: str = "master") -> dict:
+    return dispatch_workflow(resolve_production_workflow(), ref=ref)
