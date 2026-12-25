@@ -10,37 +10,90 @@ def test_env_resolution_and_aliases(monkeypatch):
     monkeypatch.delenv("MAHYRAI_ENV", raising=False)
     monkeypatch.delenv("MAHYRAI_DB_PATH", raising=False)
     monkeypatch.delenv("MAHYRAI_RUNS_DIR", raising=False)
+    monkeypatch.delenv("MAHYRAI_AI_DIR", raising=False)
+    monkeypatch.delenv("MAHYRAI_DATA_DIR", raising=False)
 
     assert envs.resolve_env() == "production"
 
     monkeypatch.setenv("MAHYRAI_ENV", "dev")
     assert envs.resolve_env() == "dev"
     assert envs.get_env_profile()["label"] == "DEV"
+    assert envs.get_data_dir() == envs.ROOT / "data" / "dev"
     assert envs.get_db_path() == envs.ROOT / "data" / "dev" / "testcases.db"
     assert envs.get_runs_dir() == envs.ROOT / "dashboard" / "runs" / "dev"
+    assert envs.get_ai_dir() == envs.ROOT / "dashboard" / "ai" / "dev"
 
     monkeypatch.setenv("MAHYRAI_ENV", "staging")
     assert envs.resolve_env() == "staging"
     assert envs.get_env_profile()["label"] == "STAGING"
+    assert envs.get_data_dir() == envs.ROOT / "data" / "staging"
     assert envs.get_db_path() == envs.ROOT / "data" / "staging" / "testcases.db"
     assert envs.get_runs_dir() == envs.ROOT / "dashboard" / "runs" / "staging"
+    assert envs.get_ai_dir() == envs.ROOT / "dashboard" / "ai" / "staging"
     assert envs.get_db_path("staging") != envs.get_db_path("dev")
     assert envs.get_runs_dir("staging") != envs.get_runs_dir("dev")
+    assert envs.get_ai_dir("staging") != envs.get_ai_dir("dev")
 
     monkeypatch.setenv("MAHYRAI_ENV", "prod")
     assert envs.resolve_env() == "production"
     assert envs.get_env_profile()["label"] == "PROD"
+    assert envs.get_data_dir() == envs.ROOT / "data" / "production"
     assert envs.get_db_path() == envs.ROOT / "data" / "testcases.db"
-    assert envs.get_runs_dir() == envs.ROOT / "dashboard" / "runs"
+    assert envs.get_runs_dir() == envs.ROOT / "dashboard" / "runs" / "production"
+    assert envs.get_ai_dir() == envs.ROOT / "dashboard" / "ai" / "production"
 
 
 def test_env_path_overrides(monkeypatch):
     monkeypatch.setenv("MAHYRAI_ENV", "dev")
     monkeypatch.setenv("MAHYRAI_DB_PATH", "data/custom.db")
     monkeypatch.setenv("MAHYRAI_RUNS_DIR", "/tmp/mahyrai-runs-test")
+    monkeypatch.setenv("MAHYRAI_AI_DIR", "/tmp/mahyrai-ai-test")
+    monkeypatch.setenv("MAHYRAI_DATA_DIR", "data/custom-env")
 
     assert envs.get_db_path() == envs.ROOT / "data" / "custom.db"
     assert envs.get_runs_dir() == Path("/tmp/mahyrai-runs-test")
+    assert envs.get_ai_dir() == Path("/tmp/mahyrai-ai-test")
+    assert envs.get_data_dir() == envs.ROOT / "data" / "custom-env"
+
+
+def test_three_env_full_isolation(monkeypatch, tmp_path):
+    import pytest
+    from dashboard import auth
+    import secrets_crypto
+
+    monkeypatch.delenv("MAHYRAI_DB_PATH", raising=False)
+    monkeypatch.delenv("MAHYRAI_RUNS_DIR", raising=False)
+    monkeypatch.delenv("MAHYRAI_AI_DIR", raising=False)
+    monkeypatch.delenv("MAHYRAI_DATA_DIR", raising=False)
+    monkeypatch.delenv("MAHYRA_DATA_KEY", raising=False)
+
+    env_names = ("dev", "staging", "production")
+    for getter in (envs.get_db_path, envs.get_runs_dir, envs.get_ai_dir, envs.get_data_dir):
+        vals = [getter(e) for e in env_names]
+        assert len(set(vals)) == 3, f"Expected distinct paths for {getter.__name__}: {vals}"
+
+    for getter in (envs.get_runs_dir, envs.get_ai_dir):
+        vals = {e: getter(e) for e in env_names}
+        for a in env_names:
+            for b in env_names:
+                if a != b:
+                    assert vals[a] not in vals[b].parents, f"{vals[a]} must not nest inside {vals[b]}"
+
+    for cookie_fn in (auth.session_cookie_name, auth.ws_cookie_name, auth.admin_cookie_name):
+        cnames = [cookie_fn(e) for e in env_names]
+        assert len(set(cnames)) == 3, f"Expected distinct cookie names for {cookie_fn.__name__}: {cnames}"
+
+    # Verify encryption keys are isolated per environment data directory
+    monkeypatch.setenv("MAHYRAI_ENV", "dev")
+    monkeypatch.setenv("MAHYRAI_DATA_DIR", str(tmp_path / "dev"))
+    cipher_dev = secrets_crypto.encrypt_var("api_password", "super-secret-value")
+    assert cipher_dev.startswith("enc:v1:")
+    assert secrets_crypto.decrypt_var(cipher_dev) == "super-secret-value"
+
+    monkeypatch.setenv("MAHYRAI_ENV", "staging")
+    monkeypatch.setenv("MAHYRAI_DATA_DIR", str(tmp_path / "staging"))
+    with pytest.raises(ValueError):
+        secrets_crypto.decrypt_var(cipher_dev)
 
 
 def test_stg_and_dev_account_env_guards(monkeypatch, tmp_path):
