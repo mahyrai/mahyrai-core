@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 02:36 WIB*
+*Last updated: 2026-12-25 09:02 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -103,3 +103,10 @@
 | 2026-12-25 02:15 | `[SETUP]` | Added Stage 1 GitHub Actions CI (`.github/workflows/ci.yml`: `unit-and-hygiene` + `self-e2e`) and `SELF_E2E_BROWSER_CHANNEL` env override in `self_tests/conftest.py` (`unit_tests/`: `68 passed in 0.75s`, `self_tests/`: `5 passed in 29.69s`). |
 | 2026-12-25 02:29 | `[FIX]` | Made `test_01_login_and_dashboard_layout` (`self_tests/test_mahyrai_self_e2e.py`) self-contained on fresh empty CI DBs via temporary `SELF-E2E-LAYOUT-01` seed (`self_tests/`: `5 passed in 16.61s`). |
 | 2026-12-25 02:36 | `[SETUP]` | Upgraded `.github/workflows/ci.yml` to `actions/checkout@v7` & `actions/setup-python@v7` (Node.js 24) and added `workflow_dispatch`. |
+| 2026-12-25 02:45 | `[UI]` | Added Super-User CI/CD Dashboard in `/admin#cicd` (`dashboard/ci_client.py`, `GET /api/admin/ci/runs`, `POST /api/admin/ci/dispatch`, `dashboard/static/admin.html`, `unit_tests/test_admin_ci.py`; `unit_tests/`: `71 passed in 0.79s`, `self_tests/`: `5 passed in 24.68s`). |
+| 2026-12-25 02:50 | `[UI]` | Added visual Pipeline Stage Flow, Steps Timeline, and live Unit/E2E Test Results Inspector (`GET /api/admin/ci/jobs/{job_id}/logs`, `parse_pytest_log`, `All`/`Failed`/`Passed`/`Raw Log`) in `/admin#cicd` (`unit_tests/`: `72 passed in 0.80s`, live smoke-test: `68/68` unit & `5/5` E2E parsed). |
+| 2026-12-25 02:55 | `[UI]` | Replaced `JOBS` pills with compact horizontal `PIPELINE` stepper (`Syntax → Hygiene → Unit → E2E`, green `✓` / red `✕` circles) and single-line `.pill` in `dashboard/static/admin.html` (`unit_tests/`: `72 passed in 0.78s`). |
+| 2026-12-25 02:59 | `[UI]` | Converted static `#ciPipelineCard` into floating hover/click popover (`#ciFloatPop`) anchored to pipeline nodes with step chips, cached pytest results, and filters in `dashboard/static/admin.html` (`unit_tests/`: `72 passed in 0.75s`). |
+| 2026-12-25 03:03 | `[UI]` | Scoped `#ciFloatPop` strictly per pipeline node (`Syntax`/`Hygiene` check summary + `step_snippets`, `Unit` → `unit_tests/*`, `E2E` → `self_tests/*`) in `dashboard/ci_client.py` and `dashboard/static/admin.html` (`unit_tests/`: `72 passed in 0.78s`). |
+| 2026-12-25 08:47 | `[SETUP]` | Added `Lint` (`ruff`) and `Security` (secret scan + `pip-audit`) stages to `.github/workflows/ci.yml` and wired `lint`/`security` nodes & snippets into `/admin#cicd` (`unit_tests/`: `72 passed in 0.83s`). |
+| 2026-12-25 09:02 | `[SETUP]` | Added `Dockerfile`, `build-check` CI stage, manual `deploy-staging.yml` workflow, `POST /api/admin/ci/deploy-staging`, and **`Deploy Staging`** button with frosted confirmation modal in `/admin#cicd` (`unit_tests/`: `73 passed in 0.79s`). |

@@ -88,8 +88,56 @@
   #logoutConfirm { background: var(--bad); color: #fff; border: 1px solid var(--bad); }
   .row-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
   .mono { font-family: var(--mono); font-size: 11.5px; }
-  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--brand); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--brand); white-space: nowrap; }
   .pill.err { background: var(--bad-soft); color: var(--bad); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .ci-mini-pipe { display: inline-flex; align-items: flex-start; gap: 0; vertical-align: middle; }
+  .ci-node { display: inline-flex; flex-direction: column; align-items: center; padding: 0; margin: 0;
+    border: none; background: transparent; cursor: pointer; font-family: inherit; min-width: 36px; }
+  .ci-node:hover .ci-dot { transform: scale(1.1); }
+  .ci-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; line-height: 1; transition: transform .12s ease; }
+  .ci-dot.ok { background: #16a34a; color: #fff; }
+  .ci-dot.err { background: #dc2626; color: #fff; }
+  .ci-dot.run { background: #d97706; color: #fff; }
+  .ci-dot.skip { background: var(--surface-2); color: var(--faint); border: 1.5px dashed var(--border); }
+  .ci-conn { width: 16px; height: 2px; margin-top: 10px; background: var(--border); flex: none; }
+  .ci-conn.ok { background: #16a34a; }
+  .ci-conn.err { background: #dc2626; }
+  .ci-node-lbl { font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+  .ci-notice { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--warn-soft); color: var(--warn); font-size: 12px; margin-bottom: 12px; }
+  .ci-float-pop { position: fixed; z-index: 1150; width: 540px; max-width: calc(100vw - 24px);
+    max-height: min(520px, calc(100vh - 24px)); display: none; flex-direction: column;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: 0 18px 44px rgba(0, 0, 0, .24); overflow: hidden; }
+  .ci-float-pop.open { display: flex; }
+  .ci-float-head { padding: 11px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+    display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .ci-float-title { flex: 1; min-width: 0; }
+  .ci-float-title strong { display: block; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ci-float-title span { display: block; font-size: 11px; color: var(--muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .ci-float-steps { padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 5px; background: var(--surface); }
+  .ci-step-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2); font-size: 10.5px; color: var(--text); white-space: nowrap; }
+  .ci-step-chip.ok .ico { color: #16a34a; font-weight: 800; }
+  .ci-step-chip.err .ico { color: #dc2626; font-weight: 800; }
+  .ci-step-chip.run .ico { color: #d97706; font-weight: 800; }
+  .ci-step-chip .sdur { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+  .ci-float-bar { padding: 7px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ci-float-bar h3 { margin: 0; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .ci-tests-list { max-height: 260px; overflow-y: auto; }
+  .ci-test-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 11.5px; }
+  .ci-test-row:last-child { border-bottom: none; }
+  .ci-test-node { flex: 1; min-width: 0; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ci-test-file { color: var(--faint); }
+  .ci-log-pre { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; font-family: var(--mono); font-size: 11px; line-height: 1.5; background: var(--surface-2); color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .ci-filter-btn { height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 10.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .ci-filter-btn.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .ci-node.sel .ci-dot { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .ci-row { cursor: default; }
+  .ci-row:hover td { background: var(--accent-soft); }
   /* ---- Multi-page layout ---- */
   .layout { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 200px 1fr; gap: 0; transition: grid-template-columns .16s ease; }
   .layout.side-hidden { grid-template-columns: 48px 1fr; }
@@ -180,6 +228,8 @@
   <a href="#models" data-page="models" title="Models &amp; Router"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg><span>Models &amp; Router</span></a>
   <a href="#prompt" data-page="prompt" title="System Prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg><span>System Prompt</span></a>
   <a href="#sessions" data-page="sessions" title="AI Sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>AI Sessions</span></a>
+  <div class="grp">Operations</div>
+  <a href="#cicd" data-page="cicd" title="CI / CD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg><span>CI / CD</span></a>
 </nav>
 <main class="wrap">
 <section class="page" data-page="dashboard">
@@ -360,6 +410,40 @@
     </div>
   </div>
 </section>
+
+<section class="page" data-page="cicd">
+  <div class="page-title"><h2>CI / CD</h2><span>GitHub Actions pipeline status &amp; manual dispatch</span></div>
+  <div class="stats" id="ciStats"></div>
+  <div class="card">
+    <div class="card-head">
+      <h2>GitHub Actions Runs</h2>
+      <div class="spacer"></div>
+      <input id="ciBranch" list="ciBranchList" value="master" placeholder="Branch (e.g. master)" style="width:180px;height:32px">
+      <datalist id="ciBranchList"><option value="master"></option></datalist>
+      <button type="button" class="btn" id="ciRunBtn">Run CI Now</button>
+      <button type="button" class="btn ghost" id="ciDeployBtn" style="border-color:var(--brand);font-weight:600">Deploy Staging</button>
+      <button type="button" class="btn ghost" id="ciRefreshBtn">Refresh</button>
+      <a class="btn ghost" id="ciGhLink" href="https://github.com/mahyrai/mahyrai-core/actions" target="_blank" rel="noopener">Open GitHub ↗</a>
+    </div>
+    <div class="card-body">
+      <div id="ciNotice" class="ci-notice" style="display:none"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Workflow &amp; Commit</th>
+            <th>Branch</th>
+            <th>Pipeline</th>
+            <th>Duration</th>
+            <th>Triggered (WIB)</th>
+            <th class="r">Logs</th>
+          </tr>
+        </thead>
+        <tbody id="ciBody"><tr><td colspan="7" style="text-align:center;color:var(--faint)">Open this tab to load CI runs…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
 </main>
 </div>
 
@@ -375,6 +459,42 @@
       <button type="button" class="btn" id="logoutConfirm">Logout</button>
     </div>
   </div>
+</div>
+
+<div class="confirm-backdrop" id="deployBackdrop" role="dialog" aria-modal="true" aria-labelledby="deployTitleHeading">
+  <div class="confirm-modal">
+    <div class="confirm-head">
+      <h3 id="deployTitleHeading">Deploy to Staging</h3>
+      <button type="button" class="confirm-close-btn" id="deployClose" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="confirm-body">Build container image &amp; trigger smoke check deploy to <b>Staging</b> from branch <code class="mono" id="deployBranchLbl">master</code>?</div>
+    <div class="confirm-foot">
+      <button type="button" class="btn ghost" id="deployCancel">Cancel</button>
+      <button type="button" class="btn" id="deployConfirm">Deploy Staging</button>
+    </div>
+  </div>
+</div>
+
+<div class="ci-float-pop" id="ciFloatPop" role="dialog" aria-label="Pipeline stage details">
+  <div class="ci-float-head">
+    <div class="ci-float-title">
+      <strong id="ciFloatTitle">Pipeline Stage</strong>
+      <span id="ciFloatMeta"></span>
+    </div>
+    <span id="ciFloatPill"></span>
+    <a class="btn ghost" id="ciFloatLogLink" href="#" target="_blank" rel="noopener" style="height:24px;padding:0 8px;font-size:10.5px">GitHub ↗</a>
+    <button type="button" class="confirm-close-btn" id="ciFloatClose" title="Close" aria-label="Close" style="width:24px;height:24px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+  <div class="ci-float-bar">
+    <h3 id="ciTestsTitle">Result</h3>
+    <div class="spacer"></div>
+    <span id="ciTestsSummary" style="font-size:10.5px;font-weight:600;color:var(--muted)"></span>
+    <button type="button" class="ci-filter-btn on" data-cif="all">All</button>
+    <button type="button" class="ci-filter-btn" data-cif="fail">Failed</button>
+    <button type="button" class="ci-filter-btn" data-cif="pass">Passed</button>
+    <button type="button" class="ci-filter-btn" data-cif="raw">Raw Log</button>
+  </div>
+  <div id="ciTestsBody" class="ci-tests-list"><div style="padding:14px;color:var(--faint);font-size:12px">Hover a pipeline checkmark to inspect its result.</div></div>
 </div>
 
 <div id="toast"></div>
@@ -739,12 +859,13 @@ function renderDashboard(data) {
 }
 
 // ---------- Page routing (hash-based) ----------
-const PAGES = ['dashboard', 'workspaces', 'users', 'plans', 'models', 'prompt', 'sessions'];
+const PAGES = ['dashboard', 'workspaces', 'users', 'plans', 'models', 'prompt', 'sessions', 'cicd'];
 function showPage() {
   const want = location.hash.slice(1);
   const page = PAGES.includes(want) ? want : 'dashboard';
   document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.dataset.page === page));
   document.querySelectorAll('#sideNav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+  if (page === 'cicd') loadCiRuns(false);
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', showPage);
@@ -878,6 +999,449 @@ $('#addUserBtn').onclick = async () => {
     confirmBtn.textContent = 'Signing out…';
     await fetch('/api/auth/logout', { method: 'POST' });
     location.href = '/login?next=/admin';
+  };
+})();
+
+function fmtDur(sec) {
+  if (sec === null || sec === undefined) return '—';
+  const s = Math.max(0, Math.round(Number(sec)));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+}
+function fmtWib(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return esc(iso);
+  return d.toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 16) + ' WIB';
+}
+function ciStatusPill(status, conclusion) {
+  if (status !== 'completed') return `<span class="pill warn">● ${esc(status || 'running')}</span>`;
+  if (conclusion === 'success') return `<span class="pill">✓ success</span>`;
+  if (conclusion === 'failure' || conclusion === 'timed_out') return `<span class="pill err">✕ ${esc(conclusion)}</span>`;
+  return `<span class="pill warn">${esc(conclusion || 'done')}</span>`;
+}
+function ciNodeState(item) {
+  if (!item) return { cls: 'skip', ico: '○', text: 'pending' };
+  if (item.status !== 'completed') return { cls: 'run', ico: '●', text: item.status || 'running' };
+  if (item.conclusion === 'success') return { cls: 'ok', ico: '✓', text: 'passed' };
+  if (item.conclusion === 'failure' || item.conclusion === 'timed_out') return { cls: 'err', ico: '✕', text: item.conclusion };
+  if (item.conclusion === 'skipped') return { cls: 'skip', ico: '○', text: 'skipped' };
+  return { cls: 'skip', ico: '○', text: item.conclusion || 'done' };
+}
+function buildMiniPipelineNodes(run) {
+  const jobs = run.jobs || [];
+  if (!jobs.length) return [];
+  const unitJob = jobs.find(j => /unit/i.test(j.name || ''));
+  const e2eJob = jobs.find(j => /e2e/i.test(j.name || ''));
+  const buildJob = jobs.find(j => /build/i.test(j.name || ''));
+  const deployJob = jobs.find(j => /deploy/i.test(j.name || ''));
+  const findStep = (job, re) => (job && job.steps || []).find(s => re.test(s.name || ''));
+  if (deployJob && !unitJob) {
+    const sBuild = findStep(deployJob, /build/i) || deployJob;
+    const sSmoke = findStep(deployJob, /smoke/i);
+    const out = [];
+    out.push({ kind: 'build', label: 'Build', title: sBuild.name || 'Build staging image', jobId: deployJob.id, stepStatus: sBuild.status, stepConclusion: sBuild.conclusion, ...ciNodeState(sBuild), dur: sBuild.duration_s });
+    if (sSmoke) out.push({ kind: 'smoke', label: 'Smoke', title: sSmoke.name, jobId: deployJob.id, stepStatus: sSmoke.status, stepConclusion: sSmoke.conclusion, ...ciNodeState(sSmoke), dur: sSmoke.duration_s });
+    return out;
+  }
+  const sSyntax = findStep(unitJob, /syntax/i);
+  const sHygiene = findStep(unitJob, /hygiene/i);
+  const sLint = findStep(unitJob, /lint/i);
+  const sSec = findStep(unitJob, /security/i);
+  const sUnit = findStep(unitJob, /unit test/i);
+  const sE2e = findStep(e2eJob, /e2e/i) || e2eJob;
+  const sBuildCi = findStep(buildJob, /build/i) || buildJob;
+  if (unitJob && (sSyntax || sHygiene || sLint || sSec || sUnit || sE2e || sBuildCi)) {
+    const out = [];
+    if (sSyntax) out.push({ kind: 'syntax', label: 'Syntax', title: sSyntax.name, jobId: unitJob.id, stepStatus: sSyntax.status, stepConclusion: sSyntax.conclusion, ...ciNodeState(sSyntax), dur: sSyntax.duration_s });
+    if (sHygiene) out.push({ kind: 'hygiene', label: 'Hygiene', title: sHygiene.name, jobId: unitJob.id, stepStatus: sHygiene.status, stepConclusion: sHygiene.conclusion, ...ciNodeState(sHygiene), dur: sHygiene.duration_s });
+    if (sLint) out.push({ kind: 'lint', label: 'Lint', title: sLint.name, jobId: unitJob.id, stepStatus: sLint.status, stepConclusion: sLint.conclusion, ...ciNodeState(sLint), dur: sLint.duration_s });
+    if (sSec) out.push({ kind: 'security', label: 'Security', title: sSec.name, jobId: unitJob.id, stepStatus: sSec.status, stepConclusion: sSec.conclusion, ...ciNodeState(sSec), dur: sSec.duration_s });
+    if (sUnit) out.push({ kind: 'unit', label: 'Unit', title: sUnit.name, jobId: unitJob.id, stepStatus: sUnit.status, stepConclusion: sUnit.conclusion, ...ciNodeState(sUnit), dur: sUnit.duration_s });
+    if (sE2e) out.push({ kind: 'e2e', label: 'E2E', title: sE2e.name || (e2eJob && e2eJob.name) || 'self-e2e', jobId: e2eJob ? e2eJob.id : '', stepStatus: sE2e.status, stepConclusion: sE2e.conclusion, ...ciNodeState(sE2e), dur: sE2e.duration_s });
+    if (sBuildCi) out.push({ kind: 'build', label: 'Build', title: sBuildCi.name || (buildJob && buildJob.name) || 'build-check', jobId: buildJob ? buildJob.id : '', stepStatus: sBuildCi.status, stepConclusion: sBuildCi.conclusion, ...ciNodeState(sBuildCi), dur: sBuildCi.duration_s });
+    return out;
+  }
+  return jobs.map(j => ({
+    kind: 'job',
+    label: (j.name || 'job').slice(0, 10),
+    title: j.name || 'job',
+    jobId: j.id,
+    stepStatus: j.status,
+    stepConclusion: j.conclusion,
+    ...ciNodeState(j),
+    dur: j.duration_s,
+  }));
+}
+function renderCiMiniPipeline(run) {
+  const nodes = buildMiniPipelineNodes(run);
+  if (!nodes.length) return '<span style="color:var(--faint)">—</span>';
+  return `<div class="ci-mini-pipe">${nodes.map((n, i) => {
+    const prevCls = i > 0 ? (nodes[i - 1].cls === 'ok' ? 'ok' : (nodes[i - 1].cls === 'err' ? 'err' : '')) : '';
+    const conn = i > 0 ? `<span class="ci-conn ${prevCls}"></span>` : '';
+    const dur = n.dur !== null && n.dur !== undefined ? ` · ${fmtDur(n.dur)}` : '';
+    return `${conn}<button type="button" class="ci-node" data-run-id="${esc(run.id)}" data-job-id="${esc(n.jobId)}" data-node-kind="${esc(n.kind)}" data-stage-lbl="${esc(n.label)}" data-step-name="${esc(n.title)}" data-step-status="${esc(n.stepStatus || '')}" data-step-conclusion="${esc(n.stepConclusion || '')}" data-step-dur="${n.dur ?? ''}" aria-label="${esc(n.title)} · ${esc(n.text)}${dur}">
+      <span class="ci-dot ${n.cls}">${n.ico}</span>
+      <span class="ci-node-lbl">${esc(n.label)}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+let ciRunsState = [];
+let ciSelectedRunId = null;
+let ciSelectedJobId = null;
+let ciSelectedNodeMeta = null;
+let ciJobLogData = null;
+let ciTestFilter = 'all';
+const ciJobLogCache = new Map();
+let ciFloatCloseTimer = null;
+let ciFloatPinned = false;
+let ciFloatAnchor = null;
+
+function positionCiFloat(anchorEl) {
+  const pop = $('#ciFloatPop');
+  if (!pop || !anchorEl) return;
+  const rect = anchorEl.getBoundingClientRect();
+  const popW = Math.min(540, window.innerWidth - 24);
+  pop.style.width = popW + 'px';
+  const estH = Math.min(460, pop.offsetHeight || 380);
+  const spaceBelow = window.innerHeight - rect.bottom - 12;
+  const top = spaceBelow >= Math.min(estH, 260) || rect.top < 220
+    ? Math.min(window.innerHeight - estH - 12, rect.bottom + 8)
+    : Math.max(12, rect.top - estH - 8);
+  const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left + rect.width / 2 - popW / 2));
+  pop.style.top = Math.max(12, top) + 'px';
+  pop.style.left = left + 'px';
+}
+
+function closeCiFloat(force = false) {
+  if (ciFloatPinned && !force) return;
+  clearTimeout(ciFloatCloseTimer);
+  ciFloatPinned = false;
+  ciFloatAnchor = null;
+  const pop = $('#ciFloatPop');
+  if (pop) pop.classList.remove('open');
+  document.querySelectorAll('.ci-node.sel').forEach(el => el.classList.remove('sel'));
+}
+
+function scheduleCiFloatClose() {
+  if (ciFloatPinned) return;
+  clearTimeout(ciFloatCloseTimer);
+  ciFloatCloseTimer = setTimeout(() => closeCiFloat(false), 200);
+}
+
+function renderCiTestPanel() {
+  const body = $('#ciTestsBody');
+  const sumEl = $('#ciTestsSummary');
+  if (!body || !sumEl) return;
+  const meta = ciSelectedNodeMeta || { kind: 'job', status: 'completed', conclusion: '' };
+  const isCheckOnly = ['syntax', 'hygiene', 'lint', 'security', 'build', 'smoke'].includes(meta.kind);
+
+  document.querySelectorAll('.ci-filter-btn').forEach(b => {
+    const mode = b.dataset.cif;
+    if (isCheckOnly && (mode === 'fail' || mode === 'pass')) {
+      b.style.display = 'none';
+    } else {
+      b.style.display = '';
+      if (mode === 'all') b.textContent = isCheckOnly ? 'Summary' : 'All';
+    }
+    b.classList.toggle('on', mode === ciTestFilter);
+  });
+
+  if (!ciJobLogData) {
+    sumEl.textContent = '';
+    body.innerHTML = '<div style="padding:14px;color:var(--faint);font-size:12px">Hover a pipeline checkmark to inspect its result.</div>';
+    return;
+  }
+  if (!ciJobLogData.ok) {
+    sumEl.textContent = '';
+    body.innerHTML = `<div style="padding:14px;color:var(--warn);font-size:12px">${esc(ciJobLogData.error || 'Logs unavailable.')}</div>`;
+    return;
+  }
+
+  if (isCheckOnly) {
+    const snippets = ciJobLogData.step_snippets || {};
+    const snippet = snippets[meta.kind] || ciJobLogData.log_tail || '(no output)';
+    const passed = meta.status === 'completed' && meta.conclusion === 'success';
+    sumEl.textContent = passed ? 'Passed' : (meta.conclusion || meta.status || '');
+    if (ciTestFilter === 'raw' || !passed) {
+      body.innerHTML = `<pre class="ci-log-pre">${esc(snippet)}</pre>`;
+      return;
+    }
+    const checkMessages = {
+      syntax: 'All core Python modules compiled cleanly (py_compile exited 0).',
+      hygiene: 'No forbidden secrets, .env, or runtime DB files tracked in git.',
+      lint: 'Ruff lint passed (0 syntax, undefined-name, or runtime errors).',
+      security: 'Secret scan passed (0 leaked keys) & pip-audit dependency check completed.',
+      build: 'Docker container image built cleanly and verified.',
+      smoke: 'Staging container smoke check passed (HTTP 200 on /login).',
+    };
+    const okMsg = checkMessages[meta.kind] || 'Check passed.';
+    body.innerHTML = `<div style="padding:16px 14px;font-size:12.5px;display:flex;align-items:center;gap:10px;color:var(--text)">
+      <span class="pill" style="flex:none">✓ passed</span>
+      <span>${esc(okMsg)}</span>
+    </div>`;
+    return;
+  }
+
+  let scoped = ciJobLogData.tests || [];
+  if (meta.kind === 'unit') scoped = scoped.filter(t => String(t.file || '').startsWith('unit_tests/'));
+  if (meta.kind === 'e2e') scoped = scoped.filter(t => String(t.file || '').startsWith('self_tests/'));
+  const passedCount = scoped.filter(t => t.outcome === 'PASSED').length;
+  const failedCount = scoped.filter(t => t.outcome === 'FAILED' || t.outcome === 'ERROR').length;
+  const skippedCount = scoped.filter(t => t.outcome === 'SKIPPED').length;
+
+  sumEl.textContent = scoped.length
+    ? `${passedCount} passed · ${failedCount} failed${skippedCount ? ` · ${skippedCount} skipped` : ''}`
+    : (ciJobLogData.summary || 'No pytest items');
+
+  if (ciTestFilter === 'raw') {
+    body.innerHTML = `<pre class="ci-log-pre">${esc(ciJobLogData.log_tail || '(empty log)')}</pre>`;
+    return;
+  }
+  let items = scoped;
+  if (ciTestFilter === 'fail') items = items.filter(t => t.outcome === 'FAILED' || t.outcome === 'ERROR');
+  if (ciTestFilter === 'pass') items = items.filter(t => t.outcome === 'PASSED');
+  if (!items.length) {
+    body.innerHTML = `<div style="padding:14px;color:var(--faint);font-size:12px">${scoped.length ? 'No tests match this filter.' : 'No pytest results parsed — click "Raw Log" to inspect output.'}</div>`;
+    return;
+  }
+  body.innerHTML = items.map(t => {
+    const pillCls = t.outcome === 'PASSED' ? 'pill' : (t.outcome === 'SKIPPED' ? 'pill warn' : 'pill err');
+    const ico = t.outcome === 'PASSED' ? '✓' : (t.outcome === 'SKIPPED' ? '○' : '✕');
+    return `<div class="ci-test-row" title="${esc(t.nodeid)}">
+      <span class="${pillCls}" style="font-size:10px;padding:1px 7px;flex:none">${ico} ${esc(t.outcome)}</span>
+      <span class="ci-test-node"><span class="ci-test-file">${esc(t.file)}::</span>${esc(t.test)}</span>
+    </div>`;
+  }).join('');
+}
+
+async function openCiFloatForNode(btn, pin = false) {
+  const runId = btn.dataset.runId;
+  const jobId = btn.dataset.jobId;
+  const kind = btn.dataset.nodeKind || 'job';
+  const stageLbl = btn.dataset.stageLbl || '';
+  const stepName = btn.dataset.stepName || stageLbl;
+  const stepStatus = btn.dataset.stepStatus || '';
+  const stepConclusion = btn.dataset.stepConclusion || '';
+  const stepDur = btn.dataset.stepDur === '' ? null : Number(btn.dataset.stepDur);
+  const run = ciRunsState.find(r => Number(r.id) === Number(runId));
+  const job = run && (run.jobs || []).find(j => Number(j.id) === Number(jobId));
+  if (!run || !job) return;
+
+  clearTimeout(ciFloatCloseTimer);
+  if (pin) ciFloatPinned = true;
+  ciFloatAnchor = btn;
+  ciSelectedRunId = run.id;
+  ciSelectedJobId = job.id;
+  ciSelectedNodeMeta = { kind, status: stepStatus || job.status, conclusion: stepConclusion || job.conclusion, name: stepName };
+  ciTestFilter = 'all';
+
+  document.querySelectorAll('.ci-node.sel').forEach(el => el.classList.remove('sel'));
+  btn.classList.add('sel');
+
+  const nodeStatus = stepStatus || job.status;
+  const nodeConclusion = stepConclusion || job.conclusion;
+  const nodeDur = stepDur !== null && !Number.isNaN(stepDur) ? stepDur : job.duration_s;
+
+  $('#ciFloatTitle').textContent = stepName || job.name;
+  $('#ciFloatMeta').textContent = `${stageLbl ? stageLbl + ' · ' : ''}${run.branch} · ${run.sha} · ${fmtDur(nodeDur)}`;
+  $('#ciFloatPill').innerHTML = ciStatusPill(nodeStatus, nodeConclusion);
+  const ll = $('#ciFloatLogLink');
+  if (ll) ll.href = job.html_url || run.html_url || '#';
+
+  const pop = $('#ciFloatPop');
+  pop.classList.add('open');
+  positionCiFloat(btn);
+
+  $('#ciTestsTitle').textContent = ['syntax', 'hygiene', 'lint', 'security', 'build', 'smoke'].includes(kind) ? `${stageLbl} Check` : `${stageLbl || 'Job'} Results`;
+  if (ciJobLogCache.has(job.id)) {
+    ciJobLogData = ciJobLogCache.get(job.id);
+    renderCiTestPanel();
+    positionCiFloat(btn);
+    return;
+  }
+  $('#ciTestsSummary').textContent = 'Loading…';
+  $('#ciTestsBody').innerHTML = '<div style="padding:14px;color:var(--faint);font-size:12px">Fetching check result…</div>';
+  try {
+    const r = await fetch(`/api/admin/ci/jobs/${encodeURIComponent(job.id)}/logs`);
+    if (r.status === 401) { location.href = '/login?next=/admin#cicd'; return; }
+    const d = await r.json();
+    if (d && d.ok) ciJobLogCache.set(job.id, d);
+    ciJobLogData = d;
+  } catch (err) {
+    ciJobLogData = { ok: false, error: 'Failed to load job logs: ' + err };
+  }
+  if (Number(ciSelectedJobId) === Number(job.id) && ciSelectedNodeMeta && ciSelectedNodeMeta.kind === kind) {
+    renderCiTestPanel();
+    if (ciFloatAnchor) positionCiFloat(ciFloatAnchor);
+  }
+}
+
+(() => {
+  const pop = $('#ciFloatPop');
+  if (!pop) return;
+  pop.addEventListener('mouseenter', () => clearTimeout(ciFloatCloseTimer));
+  pop.addEventListener('mouseleave', scheduleCiFloatClose);
+  $('#ciFloatClose').onclick = () => closeCiFloat(true);
+  document.addEventListener('click', e => {
+    if (!pop.classList.contains('open')) return;
+    if (!pop.contains(e.target) && !e.target.closest('.ci-node')) closeCiFloat(true);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && pop.classList.contains('open')) closeCiFloat(true);
+  });
+  window.addEventListener('resize', () => {
+    if (pop.classList.contains('open') && ciFloatAnchor) positionCiFloat(ciFloatAnchor);
+  });
+})();
+
+document.querySelectorAll('.ci-filter-btn').forEach(btn => {
+  btn.onclick = () => {
+    ciTestFilter = btn.dataset.cif || 'all';
+    renderCiTestPanel();
+  };
+});
+
+async function loadCiRuns(forceRefresh = false) {
+  const body = $('#ciBody');
+  const notice = $('#ciNotice');
+  const stats = $('#ciStats');
+  if (!body) return;
+  if (forceRefresh) {
+    ciJobLogCache.clear();
+    body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--faint)">Refreshing…</td></tr>';
+  }
+  try {
+    const res = await fetch(`/api/admin/ci/runs?limit=10&refresh=${forceRefresh ? 'true' : 'false'}`);
+    if (res.status === 401) { location.href = '/login?next=/admin#cicd'; return; }
+    const data = await res.json();
+    const repo = data.repo || 'mahyrai/mahyrai-core';
+    const ghLink = $('#ciGhLink');
+    if (ghLink) ghLink.href = `https://github.com/${repo}/actions`;
+
+    if (!data.ok) {
+      notice.style.display = 'block';
+      notice.textContent = data.error || 'Unable to fetch GitHub Actions runs.';
+      stats.innerHTML = `<div class="stat"><div class="lbl">Status</div><div class="val" style="font-size:16px">Unavailable</div><div class="hint">${esc(repo)}</div></div>`;
+      body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--faint)">No CI runs loaded.</td></tr>';
+      return;
+    }
+    notice.style.display = 'none';
+    const runs = data.runs || [];
+    ciRunsState = runs;
+    const latest = runs[0];
+    const completed = runs.filter(r => r.status === 'completed');
+    const passed = completed.filter(r => r.conclusion === 'success').length;
+    const passRate = completed.length ? Math.round((passed / completed.length) * 100) + '%' : '—';
+    const durs = completed.map(r => r.duration_s).filter(x => x !== null && x !== undefined);
+    const avgDur = durs.length ? fmtDur(durs.reduce((a, b) => a + b, 0) / durs.length) : '—';
+    stats.innerHTML = [
+      { lbl: 'Latest Status', val: latest ? (latest.status === 'completed' ? (latest.conclusion || 'done') : latest.status) : 'none', hint: latest ? `#${latest.id} · ${latest.sha}` : 'No runs' },
+      { lbl: 'Pass Rate', val: passRate, hint: `${passed}/${completed.length} completed` },
+      { lbl: 'Avg Duration', val: avgDur, hint: `${runs.length} recent runs` },
+      { lbl: 'Repository', val: repo.split('/').pop() || repo, hint: `${data.workflow || 'ci.yml'}${data.cached ? ' · cached' : ''}` },
+    ].map(s => `<div class="stat"><div class="lbl">${esc(s.lbl)}</div><div class="val" style="font-size:20px">${esc(s.val)}</div><div class="hint">${esc(s.hint)}</div></div>`).join('');
+
+    const dl = $('#ciBranchList');
+    if (dl) {
+      const branches = [...new Set(['master', ...runs.map(r => r.branch).filter(Boolean)])];
+      dl.innerHTML = branches.map(b => `<option value="${esc(b)}"></option>`).join('');
+    }
+    if (!runs.length) {
+      body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--faint)">No workflow runs yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = runs.map(r => `
+      <tr class="ci-row" data-run-id="${esc(r.id)}">
+        <td>${ciStatusPill(r.status, r.conclusion)}</td>
+        <td>
+          <div style="font-weight:600">${esc(r.name)} <span class="mono" style="color:var(--brand)">${esc(r.sha)}</span></div>
+          <div style="font-size:11.5px;color:var(--muted)">${esc(r.commit_message || r.event)}</div>
+        </td>
+        <td class="mono">${esc(r.branch)}</td>
+        <td>${renderCiMiniPipeline(r)}</td>
+        <td class="mono">${fmtDur(r.duration_s)}</td>
+        <td class="mono" style="white-space:nowrap">${fmtWib(r.created_at)}</td>
+        <td class="r"><a class="btn ghost" href="${esc(r.html_url)}" target="_blank" rel="noopener" style="height:26px;padding:0 9px;font-size:11px">Logs ↗</a></td>
+      </tr>`).join('');
+    body.querySelectorAll('.ci-node').forEach(btn => {
+      btn.addEventListener('mouseenter', () => {
+        if (!ciFloatPinned) openCiFloatForNode(btn, false);
+      });
+      btn.addEventListener('mouseleave', scheduleCiFloatClose);
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        if (ciFloatPinned && ciFloatAnchor === btn) {
+          closeCiFloat(true);
+        } else {
+          openCiFloatForNode(btn, true);
+        }
+      };
+    });
+  } catch (err) {
+    notice.style.display = 'block';
+    notice.textContent = 'Network error loading CI runs: ' + err;
+  }
+}
+
+$('#ciRefreshBtn').onclick = () => loadCiRuns(true);
+$('#ciRunBtn').onclick = async () => {
+  const btn = $('#ciRunBtn');
+  const ref = ($('#ciBranch').value || 'master').trim();
+  btn.disabled = true;
+  btn.textContent = 'Dispatching…';
+  try {
+    const r = await fetch('/api/admin/ci/dispatch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return toast(d.detail || 'Failed to dispatch CI');
+    toast(`CI triggered on ${d.ref}`);
+    setTimeout(() => loadCiRuns(true), 2000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run CI Now';
+  }
+};
+
+(() => {
+  const modal = $('#deployBackdrop');
+  const openBtn = $('#ciDeployBtn');
+  const confirmBtn = $('#deployConfirm');
+  const branchLbl = $('#deployBranchLbl');
+  if (!modal || !openBtn || !confirmBtn) return;
+  const closeModal = () => modal.classList.remove('open');
+  openBtn.onclick = () => {
+    const ref = ($('#ciBranch').value || 'master').trim();
+    branchLbl.textContent = ref;
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = 'Deploy Staging';
+    modal.classList.add('open');
+  };
+  $('#deployClose').onclick = closeModal;
+  $('#deployCancel').onclick = closeModal;
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  confirmBtn.onclick = async () => {
+    const ref = ($('#ciBranch').value || 'master').trim();
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Deploying…';
+    try {
+      const r = await fetch('/api/admin/ci/deploy-staging', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return toast(d.detail || 'Failed to trigger staging deploy');
+      closeModal();
+      toast(`Staging deploy triggered on ${d.ref}`);
+      setTimeout(() => loadCiRuns(true), 2000);
+    } finally {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'Deploy Staging';
+    }
   };
 })();
 
