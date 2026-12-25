@@ -7,9 +7,6 @@ on:
       - "feat/**"
       - "fix/**"
       - "docs/**"
-  pull_request:
-    branches:
-      - master
   workflow_dispatch:
 
 concurrency:

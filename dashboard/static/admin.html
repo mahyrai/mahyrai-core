@@ -97,13 +97,20 @@
   .ci-node:hover .ci-dot { transform: scale(1.1); }
   .ci-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
     font-size: 11px; font-weight: 800; line-height: 1; transition: transform .12s ease; }
+  @keyframes ciSpin { to { transform: rotate(360deg); } }
+  @keyframes ciBlink {
+    0%, 100% { background: #f59e0b; box-shadow: 0 0 0 0 rgba(245, 158, 11, .9); transform: scale(1); }
+    50% { background: #fbbf24; box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); transform: scale(1.14); }
+  }
   .ci-dot.ok { background: #16a34a; color: #fff; }
   .ci-dot.err { background: #dc2626; color: #fff; }
-  .ci-dot.run { background: #d97706; color: #fff; }
+  .ci-dot.run { background: #f59e0b; color: #fff; animation: ciBlink 1.1s ease-in-out infinite; }
+  .ci-dot.run svg { width: 12px; height: 12px; display: block; animation: ciSpin .85s linear infinite; }
   .ci-dot.skip { background: var(--surface-2); color: var(--faint); border: 1.5px dashed var(--border); }
   .ci-conn { width: 16px; height: 2px; margin-top: 10px; background: var(--border); flex: none; }
   .ci-conn.ok { background: #16a34a; }
   .ci-conn.err { background: #dc2626; }
+  .ci-conn.run { background: #f59e0b; }
   .ci-node-lbl { font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 3px; white-space: nowrap; }
   .ci-notice { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
     background: var(--warn-soft); color: var(--warn); font-size: 12px; margin-bottom: 12px; }
@@ -418,6 +425,7 @@
     <div class="card-head">
       <h2>GitHub Actions Runs</h2>
       <div class="spacer"></div>
+      <span id="ciLiveDot" style="font-size:11px;color:var(--brand);font-weight:600;white-space:nowrap">● Auto</span>
       <input id="ciBranch" list="ciBranchList" value="master" placeholder="Branch (e.g. master)" style="width:180px;height:32px">
       <datalist id="ciBranchList"><option value="master"></option></datalist>
       <button type="button" class="btn" id="ciRunBtn">Run CI Now</button>
@@ -865,11 +873,15 @@ function showPage() {
   const page = PAGES.includes(want) ? want : 'dashboard';
   document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.dataset.page === page));
   document.querySelectorAll('#sideNav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
-  if (page === 'cicd') loadCiRuns(false);
+  if (page === 'cicd') {
+    loadCiRuns(false, false);
+  } else {
+    stopCiPoll();
+    if (!overviewLoaded) { overviewLoaded = true; loadOverview(); }
+  }
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', showPage);
-showPage();
 
 async function stopSess(id) {
   await fetch(`/api/ai/sessions/${encodeURIComponent(id)}/stop`, { method: 'POST' });
@@ -1072,11 +1084,14 @@ function renderCiMiniPipeline(run) {
   const nodes = buildMiniPipelineNodes(run);
   if (!nodes.length) return '<span style="color:var(--faint)">—</span>';
   return `<div class="ci-mini-pipe">${nodes.map((n, i) => {
-    const prevCls = i > 0 ? (nodes[i - 1].cls === 'ok' ? 'ok' : (nodes[i - 1].cls === 'err' ? 'err' : '')) : '';
+    const prevCls = i > 0 ? (nodes[i - 1].cls === 'ok' ? 'ok' : (nodes[i - 1].cls === 'err' ? 'err' : (nodes[i - 1].cls === 'run' ? 'run' : ''))) : '';
     const conn = i > 0 ? `<span class="ci-conn ${prevCls}"></span>` : '';
     const dur = n.dur !== null && n.dur !== undefined ? ` · ${fmtDur(n.dur)}` : '';
+    const dotInner = n.cls === 'run'
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>'
+      : n.ico;
     return `${conn}<button type="button" class="ci-node" data-run-id="${esc(run.id)}" data-job-id="${esc(n.jobId)}" data-node-kind="${esc(n.kind)}" data-stage-lbl="${esc(n.label)}" data-step-name="${esc(n.title)}" data-step-status="${esc(n.stepStatus || '')}" data-step-conclusion="${esc(n.stepConclusion || '')}" data-step-dur="${n.dur ?? ''}" aria-label="${esc(n.title)} · ${esc(n.text)}${dur}">
-      <span class="ci-dot ${n.cls}">${n.ico}</span>
+      <span class="ci-dot ${n.cls}">${dotInner}</span>
       <span class="ci-node-lbl">${esc(n.label)}</span>
     </button>`;
   }).join('')}</div>`;
@@ -1306,14 +1321,44 @@ document.querySelectorAll('.ci-filter-btn').forEach(btn => {
   };
 });
 
-async function loadCiRuns(forceRefresh = false) {
+let ciPollTimer = null;
+let ciLoading = false;
+let ciLastRenderSig = '';
+let overviewLoaded = false;
+
+function stopCiPoll() {
+  if (ciPollTimer) { clearTimeout(ciPollTimer); ciPollTimer = null; }
+}
+
+function scheduleCiPoll(hasActiveRun) {
+  stopCiPoll();
+  if (location.hash.slice(1) !== 'cicd' || document.visibilityState !== 'visible') return;
+  const dot = $('#ciLiveDot');
+  if (dot) {
+    dot.textContent = hasActiveRun ? '● Live (5s)' : '● Auto (20s)';
+    dot.style.color = hasActiveRun ? '#d97706' : 'var(--brand)';
+  }
+  ciPollTimer = setTimeout(() => loadCiRuns(true, true), hasActiveRun ? 5000 : 20000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && location.hash.slice(1) === 'cicd') {
+    loadCiRuns(true, true);
+  } else if (document.visibilityState !== 'visible') {
+    stopCiPoll();
+  }
+});
+
+async function loadCiRuns(forceRefresh = false, silent = false) {
   const body = $('#ciBody');
   const notice = $('#ciNotice');
   const stats = $('#ciStats');
-  if (!body) return;
-  if (forceRefresh) {
+  if (!body || ciLoading) return;
+  ciLoading = true;
+  const refreshBtn = $('#ciRefreshBtn');
+  if (!silent && forceRefresh) {
     ciJobLogCache.clear();
-    body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--faint)">Refreshing…</td></tr>';
+    if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = 'Refreshing…'; }
   }
   try {
     const res = await fetch(`/api/admin/ci/runs?limit=10&refresh=${forceRefresh ? 'true' : 'false'}`);
@@ -1328,11 +1373,13 @@ async function loadCiRuns(forceRefresh = false) {
       notice.textContent = data.error || 'Unable to fetch GitHub Actions runs.';
       stats.innerHTML = `<div class="stat"><div class="lbl">Status</div><div class="val" style="font-size:16px">Unavailable</div><div class="hint">${esc(repo)}</div></div>`;
       body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--faint)">No CI runs loaded.</td></tr>';
+      scheduleCiPoll(false);
       return;
     }
     notice.style.display = 'none';
     const runs = data.runs || [];
     ciRunsState = runs;
+    const hasActiveRun = runs.some(r => r.status !== 'completed');
     const latest = runs[0];
     const completed = runs.filter(r => r.status === 'completed');
     const passed = completed.filter(r => r.conclusion === 'success').length;
@@ -1352,39 +1399,53 @@ async function loadCiRuns(forceRefresh = false) {
       dl.innerHTML = branches.map(b => `<option value="${esc(b)}"></option>`).join('');
     }
     if (!runs.length) {
+      ciLastRenderSig = '';
       body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--faint)">No workflow runs yet.</td></tr>';
+      scheduleCiPoll(false);
       return;
     }
-    body.innerHTML = runs.map(r => `
-      <tr class="ci-row" data-run-id="${esc(r.id)}">
-        <td>${ciStatusPill(r.status, r.conclusion)}</td>
-        <td>
-          <div style="font-weight:600">${esc(r.name)} <span class="mono" style="color:var(--brand)">${esc(r.sha)}</span></div>
-          <div style="font-size:11.5px;color:var(--muted)">${esc(r.commit_message || r.event)}</div>
-        </td>
-        <td class="mono">${esc(r.branch)}</td>
-        <td>${renderCiMiniPipeline(r)}</td>
-        <td class="mono">${fmtDur(r.duration_s)}</td>
-        <td class="mono" style="white-space:nowrap">${fmtWib(r.created_at)}</td>
-        <td class="r"><a class="btn ghost" href="${esc(r.html_url)}" target="_blank" rel="noopener" style="height:26px;padding:0 9px;font-size:11px">Logs ↗</a></td>
-      </tr>`).join('');
-    body.querySelectorAll('.ci-node').forEach(btn => {
-      btn.addEventListener('mouseenter', () => {
-        if (!ciFloatPinned) openCiFloatForNode(btn, false);
+    const renderSig = JSON.stringify(runs.map(r => [
+      r.id, r.status, r.conclusion, r.duration_s,
+      (r.jobs || []).map(j => [j.id, j.status, j.conclusion, (j.steps || []).map(s => [s.number, s.status, s.conclusion, s.duration_s])]),
+    ]));
+    if (renderSig !== ciLastRenderSig) {
+      ciLastRenderSig = renderSig;
+      body.innerHTML = runs.map(r => `
+        <tr class="ci-row" data-run-id="${esc(r.id)}">
+          <td>${ciStatusPill(r.status, r.conclusion)}</td>
+          <td>
+            <div style="font-weight:600">${esc(r.name)} <span class="mono" style="color:var(--brand)">${esc(r.sha)}</span></div>
+            <div style="font-size:11.5px;color:var(--muted)">${esc(r.commit_message || r.event)}</div>
+          </td>
+          <td class="mono">${esc(r.branch)}</td>
+          <td>${renderCiMiniPipeline(r)}</td>
+          <td class="mono">${fmtDur(r.duration_s)}</td>
+          <td class="mono" style="white-space:nowrap">${fmtWib(r.created_at)}</td>
+          <td class="r"><a class="btn ghost" href="${esc(r.html_url)}" target="_blank" rel="noopener" style="height:26px;padding:0 9px;font-size:11px">Logs ↗</a></td>
+        </tr>`).join('');
+      body.querySelectorAll('.ci-node').forEach(btn => {
+        btn.addEventListener('mouseenter', () => {
+          if (!ciFloatPinned) openCiFloatForNode(btn, false);
+        });
+        btn.addEventListener('mouseleave', scheduleCiFloatClose);
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          if (ciFloatPinned && ciFloatAnchor === btn) {
+            closeCiFloat(true);
+          } else {
+            openCiFloatForNode(btn, true);
+          }
+        };
       });
-      btn.addEventListener('mouseleave', scheduleCiFloatClose);
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        if (ciFloatPinned && ciFloatAnchor === btn) {
-          closeCiFloat(true);
-        } else {
-          openCiFloatForNode(btn, true);
-        }
-      };
-    });
+    }
+    scheduleCiPoll(hasActiveRun);
   } catch (err) {
     notice.style.display = 'block';
     notice.textContent = 'Network error loading CI runs: ' + err;
+    scheduleCiPoll(false);
+  } finally {
+    ciLoading = false;
+    if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = 'Refresh'; }
   }
 }
 
@@ -1451,9 +1512,10 @@ $('#ciRunBtn').onclick = async () => {
 })();
 
 $('#refreshBtn').onclick = loadOverview;
-loadOverview();
+showPage();
 setInterval(() => {
   if (document.visibilityState !== 'visible') return;
+  if (location.hash.slice(1) === 'cicd') return;
   const ae = document.activeElement;
   if (ae && ae.closest('.wrap') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
   loadOverview();

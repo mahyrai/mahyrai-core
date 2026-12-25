@@ -8,10 +8,12 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Optional
 
-_CACHE_TTL_S = 30.0
+_CACHE_TTL_IDLE_S = 15.0
+_CACHE_TTL_ACTIVE_S = 4.0
 _TOKEN_TTL_S = 300.0
 _REF_RE = re.compile(r"^[A-Za-z0-9._/-]{1,120}$")
 _REPO_REMOTE_RE = re.compile(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?$")
@@ -25,14 +27,16 @@ _PYTEST_SUMMARY_RE = re.compile(r"=+\s+(.+?\b(?:passed|failed|error|errors|skipp
 _IGNORED_STEP_NAMES = {"Set up job", "Complete job"}
 
 _RUNS_CACHE: dict[tuple[str, str, int], tuple[float, dict]] = {}
+_COMPLETED_JOBS_CACHE: dict[tuple[str, int], list[dict]] = {}
 _JOB_LOGS_CACHE: dict[tuple[str, int], tuple[float, dict]] = {}
 _LOG_CACHE_TTL_S = 300.0
 _TOKEN_CACHE: tuple[float, str] = (0.0, "")
 
 
 def clear_cache() -> None:
-    """Clear cached CI runs and job logs (used after dispatch and in unit tests)."""
+    """Clear cached CI runs, completed jobs, and job logs."""
     _RUNS_CACHE.clear()
+    _COMPLETED_JOBS_CACHE.clear()
     _JOB_LOGS_CACHE.clear()
 
 
@@ -309,7 +313,9 @@ def fetch_ci_runs(limit: int = 10, refresh: bool = False) -> dict:
 
     if not refresh and key in _RUNS_CACHE:
         ts, cached_payload = _RUNS_CACHE[key]
-        if now - ts < _CACHE_TTL_S:
+        has_active = any(r.get("status") != "completed" for r in (cached_payload.get("runs") or []))
+        ttl = _CACHE_TTL_ACTIVE_S if has_active else _CACHE_TTL_IDLE_S
+        if now - ts < ttl:
             return {**cached_payload, "cached": True}
 
     token = resolve_token()
@@ -347,14 +353,39 @@ def fetch_ci_runs(limit: int = 10, refresh: bool = False) -> dict:
         }
 
     raw_runs = (body.get("workflow_runs") or []) if isinstance(body, dict) else []
-    runs = []
+    jobs_by_run: dict[int, list[dict]] = {}
+    job_targets: list[tuple[int, bool]] = []
     for idx, r in enumerate(raw_runs):
+        rid = r.get("id")
+        if not rid or idx >= 5:
+            continue
+        rid_i = int(rid)
+        is_done = r.get("status") == "completed"
+        if is_done and (repo, rid_i) in _COMPLETED_JOBS_CACHE:
+            jobs_by_run[rid_i] = _COMPLETED_JOBS_CACHE[(repo, rid_i)]
+        else:
+            job_targets.append((rid_i, is_done))
+
+    if job_targets:
+        with ThreadPoolExecutor(max_workers=min(5, len(job_targets))) as pool:
+            futs = {rid_i: (is_done, pool.submit(_fetch_jobs, repo, rid_i, token)) for rid_i, is_done in job_targets}
+            for rid_i, (is_done, fut) in futs.items():
+                try:
+                    fetched = fut.result()
+                    jobs_by_run[rid_i] = fetched
+                    if is_done and fetched:
+                        _COMPLETED_JOBS_CACHE[(repo, rid_i)] = fetched
+                except Exception:
+                    jobs_by_run[rid_i] = []
+
+    runs = []
+    for r in raw_runs:
         run_id = r.get("id")
         head_commit = r.get("head_commit") or {}
         commit_msg = str(head_commit.get("message") or "").splitlines()[0][:90] if head_commit.get("message") else ""
         start_at = r.get("run_started_at") or r.get("created_at")
         end_at = r.get("updated_at") if r.get("status") == "completed" else None
-        jobs = _fetch_jobs(repo, int(run_id), token) if (run_id and idx < 5) else []
+        jobs = jobs_by_run.get(int(run_id), []) if run_id else []
         runs.append({
             "id": run_id,
             "name": r.get("name") or "CI",
