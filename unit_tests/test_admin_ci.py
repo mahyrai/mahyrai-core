@@ -109,10 +109,10 @@ def test_fetch_ci_runs_parses_jobs_and_caches(monkeypatch):
     assert r2["cached"] is True
     assert len(calls) == 2
 
-    # refresh=True bypasses cache
+    # refresh=True refetches runs list while reusing immutable completed-jobs cache
     r3 = dash_app.admin_ci_runs(limit=10, refresh=True)
     assert r3["cached"] is False
-    assert len(calls) == 4
+    assert len(calls) == 3
 
 
 def test_dispatch_ci_workflow_validation_and_success(monkeypatch):

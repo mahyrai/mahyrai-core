@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 09:14 WIB*
+*Last updated: 2026-12-25 09:25 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -112,3 +112,5 @@
 | 2026-12-25 09:02 | `[SETUP]` | Added `Dockerfile`, `build-check` CI stage, manual `deploy-staging.yml` workflow, `POST /api/admin/ci/deploy-staging`, and **`Deploy Staging`** button with frosted confirmation modal in `/admin#cicd` (`unit_tests/`: `73 passed in 0.79s`). |
 | 2026-12-25 09:07 | `[FIX]` | Added missing `from pathlib import Path` import in `dashboard/cms.py` caught by `Lint check (ruff)` CI stage (`F821`). |
 | 2026-12-25 09:14 | `[UI]` | Rendered all 7 fixed CI stages (`Syntax → Hygiene → Lint → Security → Unit → E2E → Build`) and 2 Deploy Staging stages (`Build → Smoke`) with 4-state colors (gray `○`, yellow `●`, green `✓`, red `✕`) in `dashboard/static/admin.html` (`unit_tests/`: `73 passed in 0.80s`). |
+| 2026-12-25 09:20 | `[UI]` | Parallelized GitHub job fetches (`ThreadPoolExecutor`, `4s`/`15s` TTL), added yellow pulsing `ciPulse` animation on running nodes, adaptive `5s`/`20s` auto-polling with `#ciLiveDot`, and skipped background `loadOverview()` on `#cicd` (`unit_tests/`: `73 passed in 0.77s`). |
+| 2026-12-25 09:25 | `[FIX]` | Removed duplicate `pull_request` CI trigger, added `_COMPLETED_JOBS_CACHE`, upgraded running node to `ciBlink` + spinner SVG, added `ciLastRenderSig` DOM diff skip, and fixed `showPage()` TDZ init order in `admin.html` (`unit_tests/`: `73 passed in 0.78s`). |
