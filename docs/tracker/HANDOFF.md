@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 22:54 WIB*
+*Last updated: 2026-12-25 22:55 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/test_ai_harness.py` (7/7 passed) + `unit_tests/test_subscription.py` (4/4 passed) + `unit_tests/test_cms.py` (2/2 passed) + `unit_tests/test_auth.py` (3/3 passed) + `unit_tests/test_orchestrator.py` (3/3 passed) + `unit_tests/test_mobile_helpers.py` (5/5 passed) + `unit_tests/test_smtp_ack.py` (3/3 passed) + `tests/test_dummy_db.py` (6/6 passed).
+- **Test Baseline:** `unit_tests/` (`76 passed`), `self_tests/` (`5 passed`).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -122,3 +122,4 @@
 | 2026-12-25 22:36 | `[SETUP]` | Added manual `Deploy Production` pipeline (`.github/workflows/deploy-production.yml` via Tailscale OAuth + SSH to `mahyr-server`), `POST /api/admin/ci/deploy-production`, `Backup → Pull → Restart → Smoke` pipeline nodes/snippets, and typed `DEPLOY` confirmation modal in `/admin#cicd` (`unit_tests/`: `75 passed in 0.83s`). |
 | 2026-12-25 22:45 | `[SETUP]` | Implemented Staging → Production commit-SHA promotion gate in `dashboard/ci_client.py`, HTTP `409` guards in `dashboard/app.py`, and auto-disable button states/tooltips in `dashboard/static/admin.html` (`unit_tests/`: `76 passed in 0.80s`). |
 | 2026-12-25 22:54 | `[PROCESS]` | Added `docs/DEPLOY_PRODUCTION_SETUP.md` one-time setup guide for `mahyr-server` (SSH deploy key, Tailscale OAuth/ACL, GitHub Secrets, release & rollback flow). |
+| 2026-12-25 22:55 | `[HYGIENE]` | Removed 4 external/sample test scripts from `tests/` and cleaned non-superuser accounts/external TCs in local DBs, leaving only `admin@mahyrai.local` (`superadmin`, `default`) plus `unit_tests/` (`76 passed in 0.77s`) and `self_tests/`. |
