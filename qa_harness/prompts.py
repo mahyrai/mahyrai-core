@@ -59,8 +59,8 @@ def _decode_pytest_path(raw_val: Optional[str]) -> str:
         return str(raw_val)
 
 
-def build_workspace_context(workspace_id: str, max_journeys: int = 15) -> str:
-    """Build a compact summary of apps/journeys belonging ONLY to workspace_id."""
+def build_workspace_context(workspace_id: str, max_journeys: int = 15, max_notes: int = 5) -> str:
+    """Build a compact summary of apps/journeys & open QA notes belonging ONLY to workspace_id."""
     ws = (workspace_id or "default").strip() or "default"
     script_dir = "tests/" if ws == "default" else f"tests/{ws}/"
     lines = [
@@ -86,11 +86,30 @@ def build_workspace_context(workspace_id: str, max_journeys: int = 15) -> str:
         lines.append("- existing apps/journeys: (unavailable)]")
         return "\n".join(lines)
 
+    def _append_open_notes(target_lines: list[str]) -> None:
+        notes: list[dict] = []
+        try:
+            notes = db.list_qa_notes(status="open", limit=max_notes, workspace_id=ws)
+        except Exception:
+            notes = []
+        if not notes:
+            return
+        if target_lines and target_lines[-1].endswith("]"):
+            target_lines[-1] = target_lines[-1][:-1]
+        target_lines.append("- workspace QA notes (open):")
+        for n in notes:
+            scope_parts = [p for p in (n.get("module"), n.get("tc_code")) if p]
+            scope = f"{' / '.join(scope_parts)}: " if scope_parts else ""
+            summary = " ".join(str(n.get("summary") or "").split())[:140]
+            target_lines.append(f"  * [{n.get('category', 'note')}] {scope}{summary}")
+        target_lines[-1] = target_lines[-1] + "]"
+
     if not rows:
         lines.append(
             f"- existing apps/journeys: (none yet — create new Application '<Platform> <App Name>' "
             f"& {script_dir}test_<app>_<journey>.py)]"
         )
+        _append_open_notes(lines)
         return "\n".join(lines)
 
     grouped: dict[tuple[str, str], list[int]] = {}
@@ -108,6 +127,7 @@ def build_workspace_context(workspace_id: str, max_journeys: int = 15) -> str:
         target = ppath or "(no script yet)"
         lines.append(f"  * {module} -> {target} ({active_cnt} active, {draft_cnt} draft)")
     lines.append("- Reuse existing module & pytest_path when adding TCs to the same app/journey.]")
+    _append_open_notes(lines)
     return "\n".join(lines)
 
 

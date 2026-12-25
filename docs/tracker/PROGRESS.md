@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-25 21:47 WIB*
+*Last updated: 2026-12-25 22:02 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -157,6 +157,8 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 21:42 | `[AI]` | `feat/harness-isolation-and-docker` | Tahap 2 Technical Harness: added `qa_harness/isolation.py` (`prepare_workspace_cwd()` symlinking only runtime helpers & `tests/<ws>/`, excluding `AGENTS.md`, `docs/`, `.env*`, and foreign tests), wired isolated `cwd`, real-time streaming token tracking, and `MAHYRAI_MAX_TOKENS_PER_TURN` hard cap (recording tokens even on `cut`/`stopped`/`error`) in `dashboard/ai_harness.py`, updated `.gitignore`/`.dockerignore`, and added `unit_tests/test_harness_isolation.py` (`unit_tests/`: `75 passed in 0.79s`). |
 | 21:46 | `[SETUP]` | `feat/harness-isolation-and-docker` | Hardened `Dockerfile` (`ARG INSTALL_PLAYWRIGHT=0` optional `ffmpeg` + Chromium, non-root `USER mahyra`, stdlib `HEALTHCHECK`) and added `docker-compose.yml` (`staging` `:8001` & `production` `:8000` profiles with persistent volumes; `docker compose config --quiet` OK, `unit_tests/`: `76 passed in 0.77s`). |
 | 21:47 | `[PROCESS]` | `feat/harness-isolation-and-docker` | Synced `docs/tracker/FEATURES.md` (`UI-09`, `UI-10`, `AI-05`, `TEST-07`, `TEST-08`, `INFRA-01`) and updated `HANDOFF.md` test baseline (`unit_tests/`: `76 passed`, `self_tests/`: `5 passed`). |
+| 21:57 | `[AI]` | `feat/qa-tracker-phase-a` | QA Tracker Tahap A: added tenant-scoped `qa_notes` table & helpers (`add_qa_note`, `list_qa_notes`, `update_qa_note_status`, `delete_qa_note`) in `db.py`, `qa_harness.tc_cli note add/list`, workspace-isolated open note injection in `build_workspace_context()` (`qa_harness/prompts.py`), and `unit_tests/test_qa_tracker_phase_a.py` (`unit_tests/`: `79 passed in 0.91s`). |
+| 22:02 | `[UI]` | `feat/qa-tracker-phase-a` | QA Tracker Tahap B: added workspace-isolated `GET /api/qa/tracker` and `POST/PATCH/DELETE /api/qa/notes` in `dashboard/app.py`, header `QA Tracker` button + modal (`Total TC`, `Pending Draft`, `Pass Rate`, `Open Notes`, tags bar, quick-add, Resolve/Reopen, delete) in `dashboard/static/index.html`, and `unit_tests/test_qa_tracker_phase_b.py` (`unit_tests/`: `81 passed in 0.87s`). |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |

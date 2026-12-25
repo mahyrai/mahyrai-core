@@ -27,9 +27,10 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parent.parent  # mahyrAI/
 sys.path.insert(0, str(ROOT))
 from db import (  # noqa: E402
-    approve_test_case, get_connection, get_workspace_smtp, register_test_case,
-    reject_test_case, reset_request_workspace, resolve_workspace,
-    set_request_workspace, set_workspace_smtp, vars_for_run,
+    add_qa_note, approve_test_case, delete_qa_note, get_connection,
+    get_workspace_smtp, list_qa_notes, register_test_case, reject_test_case,
+    reset_request_workspace, resolve_workspace, set_request_workspace,
+    set_workspace_smtp, update_qa_note_status, vars_for_run,
 )
 import secrets_crypto  # noqa: E402
 from config.environments import get_env_profile, get_runs_dir, resolve_env  # noqa: E402
@@ -1939,6 +1940,126 @@ def reject_scenario(code: str):
     except PermissionError as exc:
         raise HTTPException(409, str(exc))
     return {"ok": True, **res}
+
+
+# ---------- Workspace QA Tracker ----------
+@app.get("/api/qa/tracker")
+def qa_tracker():
+    """Return workspace-isolated QA coverage summary, recent pass rate, and qa_notes."""
+    ws = resolve_workspace()
+    con = get_connection()
+    try:
+        rows = con.execute(
+            "SELECT status, module, priority, tags FROM test_cases WHERE workspace_id = ?",
+            (ws,),
+        ).fetchall()
+    finally:
+        con.close()
+
+    total_tcs = len(rows)
+    active_tcs = 0
+    draft_tcs = 0
+    apps: set[str] = set()
+    by_priority = {"critical": 0, "high": 0, "normal": 0, "low": 0}
+    by_tag: dict[str, int] = {}
+    for status, module, priority, raw_tags in rows:
+        if status == "active":
+            active_tcs += 1
+        else:
+            draft_tcs += 1
+        if module:
+            apps.add(str(module).strip())
+        p = str(priority or "normal").strip().lower()
+        if p in by_priority:
+            by_priority[p] += 1
+        else:
+            by_priority["normal"] += 1
+        try:
+            parsed_tags = json.loads(raw_tags or "[]")
+            if isinstance(parsed_tags, list):
+                for t in parsed_tags:
+                    tl = str(t or "").strip().lower()
+                    if tl:
+                        by_tag[tl] = by_tag.get(tl, 0) + 1
+        except (TypeError, json.JSONDecodeError):
+            pass
+
+    passed_runs = 0
+    failed_runs = 0
+    if RUNS.exists():
+        dirs = sorted((d for d in RUNS.iterdir() if d.is_dir()), key=lambda d: d.name, reverse=True)
+        for d in dirs[:50]:
+            meta = _load_meta(d)
+            if not meta or meta.get("workspace_id", "default") != ws:
+                continue
+            st = str(meta.get("status") or "").lower()
+            if st == "passed":
+                passed_runs += 1
+            elif st in ("failed", "error"):
+                failed_runs += 1
+    total_runs = passed_runs + failed_runs
+    pass_rate = round(passed_runs * 100.0 / total_runs, 1) if total_runs else None
+
+    notes = list_qa_notes(limit=50, workspace_id=ws)
+    open_notes = sum(1 for n in notes if n.get("status") == "open")
+    return {
+        "workspace_id": ws,
+        "summary": {
+            "total_tcs": total_tcs,
+            "active_tcs": active_tcs,
+            "draft_tcs": draft_tcs,
+            "applications": len(apps),
+            "by_priority": by_priority,
+            "by_tag": by_tag,
+            "passed_runs": passed_runs,
+            "failed_runs": failed_runs,
+            "total_runs": total_runs,
+            "pass_rate": pass_rate,
+            "open_notes": open_notes,
+        },
+        "notes": notes,
+    }
+
+
+@app.post("/api/qa/notes", status_code=201)
+def create_qa_note(body: dict = Body(...)):
+    """Add a workspace-scoped QA note (bug / lesson / note)."""
+    ws = resolve_workspace()
+    try:
+        note = add_qa_note(
+            summary=body.get("summary"),
+            module=body.get("module") or "",
+            tc_code=body.get("tc_code") or "",
+            category=body.get("category") or "note",
+            workspace_id=ws,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"ok": True, "note": note}
+
+
+@app.patch("/api/qa/notes/{note_id}")
+def patch_qa_note(note_id: int, body: dict = Body(...)):
+    """Toggle QA note status ('open' | 'resolved') within active workspace."""
+    ws = resolve_workspace()
+    status = str(body.get("status") or "").strip().lower()
+    if status not in ("open", "resolved"):
+        raise HTTPException(400, "status harus 'open' atau 'resolved'")
+    try:
+        note = update_qa_note_status(note_id, status, workspace_id=ws)
+    except ValueError:
+        raise HTTPException(404, "QA note tidak ditemukan")
+    return {"ok": True, "note": note}
+
+
+@app.delete("/api/qa/notes/{note_id}")
+def remove_qa_note(note_id: int):
+    """Delete a QA note strictly inside active workspace."""
+    ws = resolve_workspace()
+    deleted = delete_qa_note(note_id, workspace_id=ws)
+    if not deleted:
+        raise HTTPException(404, "QA note tidak ditemukan")
+    return {"ok": True, "id": note_id}
 
 
 def _compress_png_for_email(path: Path) -> tuple[bytes, str]:
