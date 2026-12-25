@@ -1371,7 +1371,7 @@ async function loadCiRuns(forceRefresh = false, silent = false) {
     if (!data.ok) {
       notice.style.display = 'block';
       notice.textContent = data.error || 'Unable to fetch GitHub Actions runs.';
-      stats.innerHTML = `<div class="stat"><div class="lbl">Status</div><div class="val" style="font-size:16px">Unavailable</div><div class="hint">${esc(repo)}</div></div>`;
+      stats.innerHTML = `<div class="stat"><div class="k">Status</div><div class="v" style="color:var(--muted)">Unavailable</div><div class="d">${esc(repo)}</div></div>`;
       body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--faint)">No CI runs loaded.</td></tr>';
       scheduleCiPoll(false);
       return;
@@ -1386,12 +1386,22 @@ async function loadCiRuns(forceRefresh = false, silent = false) {
     const passRate = completed.length ? Math.round((passed / completed.length) * 100) + '%' : '—';
     const durs = completed.map(r => r.duration_s).filter(x => x !== null && x !== undefined);
     const avgDur = durs.length ? fmtDur(durs.reduce((a, b) => a + b, 0) / durs.length) : '—';
+    const rawStatus = latest ? (latest.status === 'completed' ? (latest.conclusion || 'done') : latest.status) : 'none';
+    const statusMap = {
+      success: ['Success', 'var(--brand)'],
+      failure: ['Failed', 'var(--bad)'],
+      timed_out: ['Timed Out', 'var(--bad)'],
+      cancelled: ['Cancelled', 'var(--bad)'],
+      in_progress: ['Running', '#d97706'],
+      queued: ['Queued', 'var(--muted)'],
+    };
+    const [latestLabel, latestColor] = statusMap[rawStatus] || [rawStatus.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), 'var(--text)'];
     stats.innerHTML = [
-      { lbl: 'Latest Status', val: latest ? (latest.status === 'completed' ? (latest.conclusion || 'done') : latest.status) : 'none', hint: latest ? `#${latest.id} · ${latest.sha}` : 'No runs' },
-      { lbl: 'Pass Rate', val: passRate, hint: `${passed}/${completed.length} completed` },
-      { lbl: 'Avg Duration', val: avgDur, hint: `${runs.length} recent runs` },
-      { lbl: 'Repository', val: repo.split('/').pop() || repo, hint: `${data.workflow || 'ci.yml'}${data.cached ? ' · cached' : ''}` },
-    ].map(s => `<div class="stat"><div class="lbl">${esc(s.lbl)}</div><div class="val" style="font-size:20px">${esc(s.val)}</div><div class="hint">${esc(s.hint)}</div></div>`).join('');
+      { k: 'Latest Status', v: latestLabel, d: latest ? `#${latest.id} · ${latest.sha}` : 'No runs', color: latestColor },
+      { k: 'Pass Rate', v: passRate, d: `${passed}/${completed.length} completed` },
+      { k: 'Avg Duration', v: avgDur, d: `${runs.length} recent runs` },
+      { k: 'Repository', v: repo.split('/').pop() || repo, d: `${data.workflow || 'ci.yml'}${data.cached ? ' · cached' : ''}` },
+    ].map(s => `<div class="stat"><div class="k">${esc(s.k)}</div><div class="v"${s.color ? ` style="color:${s.color}"` : ''}>${esc(s.v)}</div><div class="d">${esc(s.d)}</div></div>`).join('');
 
     const dl = $('#ciBranchList');
     if (dl) {
