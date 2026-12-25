@@ -1,0 +1,59 @@
+name: Deploy Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Optional deployment note
+        required: false
+        default: Manual staging deploy from CMS
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build staging image
+        run: docker build -t mahyrai-core:staging .
+
+      - name: Staging container smoke check
+        run: |
+          docker run -d --name mahyrai-stg-smoke \
+            -e MAHYRAI_ENV=staging \
+            -e MAHYRAI_REQUIRE_AUTH=1 \
+            -p 127.0.0.1:8001:8001 \
+            mahyrai-core:staging
+          trap "docker rm -f mahyrai-stg-smoke >/dev/null 2>&1 || true" EXIT
+
+          READY=0
+          for i in $(seq 1 20); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8001/login || true)
+            if [ "$CODE" = "200" ]; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then
+            echo "Staging container failed smoke check:"
+            docker logs mahyrai-stg-smoke || true
+            exit 1
+          fi
+          echo "Staging smoke check passed: HTTP 200 on /login"
+
+      - name: Trigger staging deploy hook (optional)
+        env:
+          STAGING_DEPLOY_WEBHOOK: ${{ secrets.STAGING_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$STAGING_DEPLOY_WEBHOOK" ]; then
+            curl -fsSL -X POST "$STAGING_DEPLOY_WEBHOOK"
+            echo "Staging deploy webhook triggered."
+          else
+            echo "STAGING_DEPLOY_WEBHOOK not configured — build & smoke verified."
+          fi

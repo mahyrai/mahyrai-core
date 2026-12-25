@@ -33,7 +33,7 @@ from db import (  # noqa: E402
 )
 import secrets_crypto  # noqa: E402
 from config.environments import get_env_profile, get_runs_dir, resolve_env  # noqa: E402
-from dashboard import ai_harness, auth, cms, orchestrator, subscription  # noqa: E402
+from dashboard import ai_harness, auth, ci_client, cms, orchestrator, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = get_runs_dir()
 RUNS.mkdir(parents=True, exist_ok=True)
@@ -1326,6 +1326,42 @@ def admin_update_settings(body: dict):
     if "tier_entitlements" in body and isinstance(body["tier_entitlements"], dict):
         out["tier_entitlements"] = cms.set_tier_entitlements(body["tier_entitlements"])
     return out or {"system_prompt": cms.get_setting("system_prompt", ""), "role_routes": orchestrator.get_role_routes(), "reporting_policy": cms.get_reporting_policy(), "tier_entitlements": cms.get_tier_entitlements()}
+
+
+@app.get("/api/admin/ci/runs")
+def admin_ci_runs(limit: int = 10, refresh: bool = False):
+    """Fetch recent GitHub Actions workflow runs for the Super-User CMS."""
+    return ci_client.fetch_ci_runs(limit=limit, refresh=refresh)
+
+
+@app.get("/api/admin/ci/jobs/{job_id}/logs")
+def admin_ci_job_logs(job_id: int):
+    """Fetch and parse pytest results & clean log tail for a GitHub Actions job."""
+    return ci_client.fetch_job_logs(job_id)
+
+
+@app.post("/api/admin/ci/dispatch")
+def admin_ci_dispatch(body: dict = Body(default={})):
+    """Trigger the configured GitHub Actions CI workflow manually."""
+    ref = str((body or {}).get("ref") or "master").strip()
+    try:
+        return ci_client.dispatch_ci_workflow(ref=ref)
+    except (ValueError, PermissionError) as exc:
+        raise HTTPException(400, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
+
+
+@app.post("/api/admin/ci/deploy-staging")
+def admin_ci_deploy_staging(body: dict = Body(default={})):
+    """Trigger the manual Build & Deploy Staging workflow."""
+    ref = str((body or {}).get("ref") or "master").strip()
+    try:
+        return ci_client.dispatch_staging_deploy(ref=ref)
+    except (ValueError, PermissionError) as exc:
+        raise HTTPException(400, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
 
 
 @app.post("/api/ai/route-preview")
