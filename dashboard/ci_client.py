@@ -355,9 +355,9 @@ def fetch_ci_runs(limit: int = 10, refresh: bool = False) -> dict:
     raw_runs = (body.get("workflow_runs") or []) if isinstance(body, dict) else []
     jobs_by_run: dict[int, list[dict]] = {}
     job_targets: list[tuple[int, bool]] = []
-    for idx, r in enumerate(raw_runs):
+    for r in raw_runs:
         rid = r.get("id")
-        if not rid or idx >= 5:
+        if not rid:
             continue
         rid_i = int(rid)
         is_done = r.get("status") == "completed"
@@ -367,7 +367,7 @@ def fetch_ci_runs(limit: int = 10, refresh: bool = False) -> dict:
             job_targets.append((rid_i, is_done))
 
     if job_targets:
-        with ThreadPoolExecutor(max_workers=min(5, len(job_targets))) as pool:
+        with ThreadPoolExecutor(max_workers=min(8, len(job_targets))) as pool:
             futs = {rid_i: (is_done, pool.submit(_fetch_jobs, repo, rid_i, token)) for rid_i, is_done in job_targets}
             for rid_i, (is_done, fut) in futs.items():
                 try:

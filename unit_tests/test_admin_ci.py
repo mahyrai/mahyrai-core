@@ -244,3 +244,58 @@ def test_dispatch_staging_deploy(monkeypatch):
             {"ref": "master"},
         )
     ]
+
+
+def test_fetch_ci_runs_fetches_jobs_for_all_returned_runs(monkeypatch):
+    ci_client.clear_cache()
+    monkeypatch.setenv("GITHUB_REPO", "org/demo")
+    monkeypatch.setenv("GITHUB_CI_WORKFLOW", "ci.yml")
+    monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
+    job_calls = []
+
+    def _fake_req(url, **kw):
+        if "/jobs" in url:
+            rid = int(url.split("/runs/")[1].split("/jobs")[0])
+            job_calls.append(rid)
+            return 200, {
+                "jobs": [
+                    {
+                        "id": rid * 10,
+                        "name": "unit-and-hygiene",
+                        "status": "completed",
+                        "conclusion": "success",
+                        "steps": [],
+                    }
+                ]
+            }
+        return 200, {
+            "workflow_runs": [
+                {
+                    "id": 100 + i,
+                    "name": "CI",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "head_branch": "master",
+                    "head_sha": f"abc000{i}",
+                    "head_commit": {"message": f"run {i}"},
+                    "event": "push",
+                    "created_at": "2026-12-25T10:00:00Z",
+                    "run_started_at": "2026-12-25T10:00:00Z",
+                    "updated_at": "2026-12-25T10:01:00Z",
+                    "html_url": f"https://github.com/org/demo/actions/runs/{100 + i}",
+                }
+                for i in range(7)
+            ]
+        }
+
+    monkeypatch.setattr(ci_client, "_github_request", _fake_req)
+
+    r1 = ci_client.fetch_ci_runs(limit=10, refresh=True)
+    assert len(r1["runs"]) == 7
+    assert all(len(run["jobs"]) == 1 for run in r1["runs"])
+    assert len(job_calls) == 7
+
+    # Subsequent refresh=True reuses _COMPLETED_JOBS_CACHE without refetching /jobs
+    r2 = ci_client.fetch_ci_runs(limit=10, refresh=True)
+    assert all(len(run["jobs"]) == 1 for run in r2["runs"])
+    assert len(job_calls) == 7

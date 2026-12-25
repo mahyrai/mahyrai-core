@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 22:19 WIB*
+*Last updated: 2026-12-25 22:23 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -118,3 +118,4 @@
 | 2026-12-25 22:07 | `[FIX]` | Upgraded `pytest` (`9.2.0`), `fastapi` (`0.168.4`), `uvicorn` (`0.58.0`), and `python-multipart` (`0.0.37`) in `requirements.txt` clearing 24 `pip-audit` advisories; ignored unfixed Pillow `CVE-2026-137940` in `ci.yml` and widened `step_snippets` window in `ci_client.py`. |
 | 2026-12-25 22:15 | `[UI]` | Updated branding to `mahyrAI Super-User CMS` / `mahyrAI Database Viewer` and removed `Mahyra CLI` link from `admin.html` & `db.html`. |
 | 2026-12-25 22:19 | `[SETUP]` | Separated `staging` DB (`data/staging/testcases.db`) and runs dir (`dashboard/runs/staging`) from `dev` in `config/environments.py`, updated `unit_tests/test_environments.py`, `run_tc.sh` comment, and `.github/workflows/ci.yml` hygiene check (`unit_tests/`: `73 passed in 0.78s`). |
+| 2026-12-25 22:23 | `[FIX]` | Removed `idx >= 5` cap in `dashboard/ci_client.py` (`fetch_ci_runs`) so all displayed CI rows (not just top 5) populate pipeline stage dots via `_COMPLETED_JOBS_CACHE`; added unit test in `unit_tests/test_admin_ci.py` (`unit_tests/`: `74 passed in 0.82s`). |
