@@ -49,7 +49,7 @@ jobs:
         run: |
           FORBIDDEN=$(git ls-files \
             .env .env.dev .env.staging .env.production \
-            data/.data_key 'data/dev/*' .cgcignore)
+            data/.data_key 'data/dev/*' 'data/staging/*' .cgcignore)
           if [ -n "$FORBIDDEN" ]; then
             echo "ERROR: forbidden files are tracked in git:"
             echo "$FORBIDDEN"
