@@ -299,3 +299,45 @@ def test_fetch_ci_runs_fetches_jobs_for_all_returned_runs(monkeypatch):
     r2 = ci_client.fetch_ci_runs(limit=10, refresh=True)
     assert all(len(run["jobs"]) == 1 for run in r2["runs"])
     assert len(job_calls) == 7
+
+
+def test_dispatch_production_deploy(monkeypatch):
+    ci_client.clear_cache()
+    monkeypatch.setenv("GITHUB_REPO", "org/demo")
+    monkeypatch.setenv("GITHUB_PRODUCTION_WORKFLOW", "deploy-production.yml")
+    monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
+    posted = []
+
+    def _fake_post(url, method="GET", token="", payload=None, timeout=8):
+        posted.append((url, method, payload))
+        return 204, {}
+
+    monkeypatch.setattr(ci_client, "_github_request", _fake_post)
+    out = dash_app.admin_ci_deploy_production({"ref": "master"})
+    assert out == {"ok": True, "repo": "org/demo", "workflow": "deploy-production.yml", "ref": "master"}
+    assert posted == [
+        (
+            "https://api.github.com/repos/org/demo/actions/workflows/deploy-production.yml/dispatches",
+            "POST",
+            {"ref": "master"},
+        )
+    ]
+
+    sample_prod_log = "\n".join([
+        "2026-12-25T15:00:01Z [prod:backup]",
+        "2026-12-25T15:00:02Z Backup saved: data/backups/testcases.db",
+        "2026-12-25T15:00:03Z ##[group]Next step",
+        "2026-12-25T15:00:04Z [prod:pull]",
+        "2026-12-25T15:00:05Z Pulled master at abc1234",
+        "2026-12-25T15:00:06Z ##[group]Next step",
+        "2026-12-25T15:00:07Z [prod:restart]",
+        "2026-12-25T15:00:08Z Restarted mahyrai-core.service",
+        "2026-12-25T15:00:09Z ##[group]Next step",
+        "2026-12-25T15:00:10Z [prod:smoke]",
+        "2026-12-25T15:00:11Z Production smoke check passed: HTTP 200 on /login",
+    ])
+    parsed = ci_client.parse_pytest_log(sample_prod_log)
+    assert "Backup saved" in parsed["step_snippets"]["backup"]
+    assert "Pulled master" in parsed["step_snippets"]["pull"]
+    assert "Restarted mahyrai-core.service" in parsed["step_snippets"]["restart"]
+    assert "HTTP 200 on /login" in parsed["step_snippets"]["prod_smoke"]

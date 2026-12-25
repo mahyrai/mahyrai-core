@@ -429,6 +429,7 @@
       <datalist id="ciBranchList"><option value="master"></option></datalist>
       <button type="button" class="btn" id="ciRunBtn">Run CI Now</button>
       <button type="button" class="btn ghost" id="ciDeployBtn" style="border-color:var(--brand);font-weight:600">Deploy Staging</button>
+      <button type="button" class="btn ghost" id="ciDeployProdBtn" style="border-color:var(--bad);color:var(--bad);font-weight:600">Deploy Production</button>
       <button type="button" class="btn ghost" id="ciRefreshBtn">Refresh</button>
       <a class="btn ghost" id="ciGhLink" href="https://github.com/mahyrai/mahyrai-core/actions" target="_blank" rel="noopener">Open GitHub ↗</a>
     </div>
@@ -478,6 +479,23 @@
     <div class="confirm-foot">
       <button type="button" class="btn ghost" id="deployCancel">Cancel</button>
       <button type="button" class="btn" id="deployConfirm">Deploy Staging</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-backdrop" id="deployProdBackdrop" role="dialog" aria-modal="true" aria-labelledby="deployProdTitleHeading">
+  <div class="confirm-modal">
+    <div class="confirm-head">
+      <h3 id="deployProdTitleHeading">Deploy to Production</h3>
+      <button type="button" class="confirm-close-btn" id="deployProdClose" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="confirm-body">
+      Backup production DB, pull <code class="mono" id="deployProdBranchLbl">master</code>, and restart <b>mahyr-server</b> via Tailscale SSH?
+      <input id="deployProdInput" placeholder="Type DEPLOY to confirm" autocomplete="off" style="width:100%;margin-top:10px">
+    </div>
+    <div class="confirm-foot">
+      <button type="button" class="btn ghost" id="deployProdCancel">Cancel</button>
+      <button type="button" class="btn" id="deployProdConfirm" disabled style="background:var(--bad);border-color:var(--bad);color:#fff">Deploy Production</button>
     </div>
   </div>
 </div>
@@ -1059,6 +1077,18 @@ function buildMiniPipelineNodes(run) {
     dur: item ? item.duration_s : null,
   });
 
+  const prodJobMatch = jobs.find(j => /deploy-production/i.test(j.name || ''));
+  const isProdDeploy = /deploy.*prod|production/i.test(run.name || '') || Boolean(prodJobMatch);
+  if (isProdDeploy) {
+    const prodJob = prodJobMatch || deployJob;
+    return [
+      mk('backup', 'Backup', 'Backup production DB', prodJob, findStep(prodJob, /backup/i) || null),
+      mk('pull', 'Pull', 'Pull latest code & dependencies', prodJob, findStep(prodJob, /pull/i) || null),
+      mk('restart', 'Restart', 'Restart production service', prodJob, findStep(prodJob, /restart/i) || null),
+      mk('prod_smoke', 'Smoke', 'Production smoke check', prodJob, findStep(prodJob, /smoke/i) || null),
+    ];
+  }
+
   const isDeploy = /deploy/i.test(run.name || '') || Boolean(deployJob && !unitJob);
   if (isDeploy) {
     const sBuild = findStep(deployJob, /build/i) || deployJob || null;
@@ -1143,7 +1173,7 @@ function renderCiTestPanel() {
   const sumEl = $('#ciTestsSummary');
   if (!body || !sumEl) return;
   const meta = ciSelectedNodeMeta || { kind: 'job', status: 'completed', conclusion: '' };
-  const isCheckOnly = ['syntax', 'hygiene', 'lint', 'security', 'build', 'smoke'].includes(meta.kind);
+  const isCheckOnly = ['syntax', 'hygiene', 'lint', 'security', 'build', 'smoke', 'backup', 'pull', 'restart', 'prod_smoke'].includes(meta.kind);
 
   document.querySelectorAll('.ci-filter-btn').forEach(b => {
     const mode = b.dataset.cif;
@@ -1183,6 +1213,10 @@ function renderCiTestPanel() {
       security: 'Secret scan passed (0 leaked keys) & pip-audit dependency check completed.',
       build: 'Docker container image built cleanly and verified.',
       smoke: 'Staging container smoke check passed (HTTP 200 on /login).',
+      backup: 'Production SQLite DB backed up on mahyr-server.',
+      pull: 'Latest master code & dependencies pulled on mahyr-server.',
+      restart: 'Production service restarted via systemctl --user.',
+      prod_smoke: 'Production smoke check passed (HTTP 200 on /login).',
     };
     const okMsg = checkMessages[meta.kind] || 'Check passed.';
     body.innerHTML = `<div style="padding:16px 14px;font-size:12.5px;display:flex;align-items:center;gap:10px;color:var(--text)">
@@ -1516,6 +1550,54 @@ $('#ciRunBtn').onclick = async () => {
     } finally {
       confirmBtn.disabled = false;
       confirmBtn.textContent = 'Deploy Staging';
+    }
+  };
+})();
+
+(() => {
+  const modal = $('#deployProdBackdrop');
+  const openBtn = $('#ciDeployProdBtn');
+  const confirmBtn = $('#deployProdConfirm');
+  const input = $('#deployProdInput');
+  const branchLbl = $('#deployProdBranchLbl');
+  if (!modal || !openBtn || !confirmBtn || !input) return;
+  const closeModal = () => modal.classList.remove('open');
+  const syncInput = () => {
+    confirmBtn.disabled = input.value.trim() !== 'DEPLOY';
+  };
+  input.addEventListener('input', syncInput);
+  openBtn.onclick = () => {
+    const ref = ($('#ciBranch').value || 'master').trim();
+    branchLbl.textContent = ref;
+    input.value = '';
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Deploy Production';
+    modal.classList.add('open');
+    setTimeout(() => input.focus(), 50);
+  };
+  $('#deployProdClose').onclick = closeModal;
+  $('#deployProdCancel').onclick = closeModal;
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  confirmBtn.onclick = async () => {
+    if (input.value.trim() !== 'DEPLOY') return;
+    const ref = ($('#ciBranch').value || 'master').trim();
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Deploying…';
+    try {
+      const r = await fetch('/api/admin/ci/deploy-production', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return toast(d.detail || 'Failed to trigger production deploy');
+      closeModal();
+      toast(`Production deploy triggered on ${d.ref}`);
+      setTimeout(() => loadCiRuns(true), 2000);
+    } finally {
+      syncInput();
+      confirmBtn.textContent = 'Deploy Production';
     }
   };
 })();

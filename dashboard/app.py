@@ -1364,6 +1364,18 @@ def admin_ci_deploy_staging(body: dict = Body(default={})):
         raise HTTPException(502, str(exc))
 
 
+@app.post("/api/admin/ci/deploy-production")
+def admin_ci_deploy_production(body: dict = Body(default={})):
+    """Trigger the manual Deploy Production workflow (Tailscale + SSH)."""
+    ref = str((body or {}).get("ref") or "master").strip()
+    try:
+        return ci_client.dispatch_production_deploy(ref=ref)
+    except (ValueError, PermissionError) as exc:
+        raise HTTPException(400, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
+
+
 @app.post("/api/ai/route-preview")
 def preview_ai_route(body: dict):
     return orchestrator.build_route_plan(body.get("prompt") or "", resolve_workspace())
