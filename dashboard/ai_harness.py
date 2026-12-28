@@ -495,6 +495,7 @@ def run_session(
     ai_live: dict[str, dict],
     run_id: Optional[str] = None,
     runs_dir: Optional[Path] = None,
+    approval_mode: str = "auto",
 ) -> None:
     """Eksekusi satu turn sesi agy secara non-interaktif dan simpan log + metadata."""
     buf = ai_live[sid]
@@ -585,6 +586,7 @@ def run_session(
                 emit=_emit_or,
                 max_turns=AI_MAX_TURNS,
                 max_tokens_per_turn=AI_MAX_TOKENS_PER_TURN,
+                approval_mode=approval_mode,
             )
 
         if ai_live.get(sid) is not buf:
@@ -825,6 +827,9 @@ def stop_session(sid: str, ai_dir: Path, ai_live: dict[str, dict],
         return True
     if buf is not None:
         buf["stopped"] = True
+        pending = buf.get("pending_approval")
+        if isinstance(pending, dict) and hasattr(pending.get("event"), "set"):
+            pending["event"].set()
         proc = buf.get("proc")
         if proc is not None and proc.poll() is None:
             _kill_proc_tree(proc, signal.SIGTERM)

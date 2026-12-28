@@ -37,7 +37,7 @@ from db import (  # noqa: E402
 )
 import secrets_crypto  # noqa: E402
 from config.environments import get_ai_dir, get_data_dir, get_env_profile, get_runs_dir, resolve_env  # noqa: E402
-from dashboard import ai_harness, auth, bridge, ci_client, cms, orchestrator, subscription  # noqa: E402
+from dashboard import ai_harness, auth, bridge, ci_client, cms, openrouter_runner, orchestrator, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = get_runs_dir()
 RUNS.mkdir(parents=True, exist_ok=True)
@@ -1214,6 +1214,7 @@ class AIRequest(BaseModel):
     model: Optional[str] = None
     effort: Optional[str] = None
     run_id: Optional[str] = None  # "latest" | "latest_failed" | <run_id>
+    approval_mode: str = "auto"  # "auto" | "ask"
 
 
 @app.get("/api/ai/run-context")
@@ -1609,6 +1610,7 @@ def start_ai_session(req: AIRequest):
             req_model, req_effort,
             ROOT, MEDIA, ws, ai_live, req.run_id, RUNS,
         ),
+        kwargs={"approval_mode": req.approval_mode if req.approval_mode in ("auto", "ask") else "auto"},
         daemon=True,
     ).start()
     return {"id": sid}
@@ -1654,6 +1656,7 @@ def continue_ai_session(sid: str, req: AIRequest):
             req_model, req_effort,
             ROOT, MEDIA, ws, ai_live, req.run_id, RUNS,
         ),
+        kwargs={"approval_mode": req.approval_mode if req.approval_mode in ("auto", "ask") else "auto"},
         daemon=True,
     ).start()
     return {"id": sid}
@@ -1669,6 +1672,24 @@ def stop_ai_session(sid: str, graceful: bool = False):
         raise HTTPException(404, "Sesi tidak ditemukan")
     stopped = ai_harness.stop_session(sid, AI_DIR, ai_live, graceful)
     return {"ok": True, "stopped": stopped}
+
+
+@app.post("/api/ai/sessions/{sid}/approve")
+def approve_ai_tool(sid: str, body: dict = Body(...)):
+    """Resolve a pending interactive tool approval request inside active workspace."""
+    sdir = AI_DIR / sid
+    if not sdir.exists():
+        raise HTTPException(404, "Session not found")
+    meta = _load_meta(sdir) or {}
+    if meta.get("workspace_id", "default") != resolve_workspace():
+        raise HTTPException(404, "Session not found")
+    approval_id = str(body.get("approval_id") or "").strip()
+    decision = str(body.get("decision") or "").strip().lower()
+    if not approval_id or decision not in ("allow", "allow_session", "reject"):
+        raise HTTPException(400, "approval_id and decision ('allow'|'allow_session'|'reject') required")
+    if not openrouter_runner.resolve_approval(ai_live.get(sid), approval_id, decision):
+        raise HTTPException(409, "No matching pending approval")
+    return {"ok": True, "approval_id": approval_id, "decision": decision}
 
 
 @app.post("/api/ai/sessions/{sid}/handoff")

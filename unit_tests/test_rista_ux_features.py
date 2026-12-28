@@ -131,6 +131,90 @@ def test_script_viewer_path_jail_and_isolation(monkeypatch, tmp_path):
         tc_db.reset_request_workspace(tok)
 
 
+def test_tool_approval_policy_and_live_pause_resume(tmp_path):
+    import json
+    import threading
+    import time
+    from dashboard import openrouter_runner as orr
+
+    assert orr.needs_tool_approval("run_command", {"command": "echo hello"}, "auto") is True
+    assert orr.needs_tool_approval("run_command", {"command": "pytest tests/ -q"}, "auto") is False
+    assert orr.needs_tool_approval("write_file", {"path": "tests/rista-ws/a.py"}, "auto") is False
+    assert orr.needs_tool_approval("write_file", {"path": "tests/rista-ws/a.py"}, "ask") is True
+    assert orr.needs_tool_approval("run_command", {"command": "echo hello"}, "ask", session_allowed=True) is False
+
+    def _run_case(decision: str):
+        events = []
+        buf = {"lines": [], "done": False}
+        sdir = tmp_path / f"sess_{decision}"
+        sdir.mkdir(parents=True, exist_ok=True)
+        calls = {"n": 0}
+
+        def fake_llm(messages, model, tools=None, api_key=None):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return {
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                    "choices": [{
+                        "message": {
+                            "content": "",
+                            "tool_calls": [{
+                                "id": "call_1",
+                                "function": {"name": "run_command", "arguments": json.dumps({"command": "echo hello"})},
+                            }],
+                        }
+                    }],
+                }
+            last_tool = [m["content"] for m in messages if m.get("role") == "tool"][-1]
+            return {
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                "choices": [{"message": {"content": f"DONE:{last_tool}"}}],
+            }
+
+        def _approver():
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                pending = buf.get("pending_approval")
+                if isinstance(pending, dict) and pending.get("id"):
+                    assert orr.resolve_approval(buf, pending["id"], decision) is True
+                    return
+                time.sleep(0.02)
+
+        t = threading.Thread(target=_approver, daemon=True)
+        t.start()
+        status, res, *_ = orr.run_openrouter_turn(
+            sid=f"s_{decision}",
+            sdir=sdir,
+            system_ctx="test",
+            user_prompt="echo hello",
+            model="gemini-4-hydrogen-low",
+            resume=False,
+            do_handoff=False,
+            root_dir=tmp_path,
+            session_cwd=tmp_path,
+            workspace_id="rista-ws",
+            buf=buf,
+            emit=events.append,
+            llm_call=fake_llm,
+            approval_mode="ask",
+            approval_timeout=5,
+        )
+        t.join(timeout=2)
+        return status, res, events
+
+    st_rej, res_rej, ev_rej = _run_case("reject")
+    assert st_rej == "done"
+    assert any(e.get("type") == "approval_request" and e.get("preview") == "echo hello" for e in ev_rej)
+    assert any(e.get("type") == "approval_resolved" and e.get("decision") == "reject" for e in ev_rej)
+    assert "APPROVAL REJECTED" in res_rej["result"]
+
+    st_ok, res_ok, ev_ok = _run_case("allow")
+    assert st_ok == "done"
+    assert any(e.get("type") == "approval_resolved" and e.get("decision") == "allow" for e in ev_ok)
+    assert "hello" in res_ok["result"]
+    assert "APPROVAL REJECTED" not in res_ok["result"]
+
+
 def test_index_html_rista_ux_markers():
     html = (Path(__file__).resolve().parent.parent / "dashboard" / "static" / "index.html").read_text(encoding="utf-8")
     assert "↻ Compact" in html
@@ -139,3 +223,7 @@ def test_index_html_rista_ux_markers():
     assert 'id="scriptViewBackdrop"' in html
     assert 'id="secretsBackdrop"' in html
     assert 'id="secretsBtn"' in html
+    assert 'id="approvalBackdrop"' in html
+    assert 'id="aiApprovalBtn"' in html
+    assert "approval_request" in html
+    assert "/approve" in html

@@ -674,6 +674,13 @@
   .sc-script-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px;
     padding-top: 8px; border-top: 1px dashed var(--border); }
   .sc-script-bar .row-view-script { height: 26px; padding: 0 10px; font-size: 11.5px; }
+  .approval-mode-btn { height: 42px; padding: 0 10px; border-radius: 8px; flex: none;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .approval-mode-btn.ask { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+  .approval-preview { margin: 0; padding: 10px 12px; border-radius: 8px; font-family: var(--mono);
+    font-size: 12px; line-height: 1.5; background: var(--surface-2); border: 1px solid var(--border);
+    max-height: 40vh; overflow: auto; white-space: pre-wrap; word-break: break-word; }
   .composer textarea { flex: 1; resize: none; height: 42px; max-height: 120px;
     border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
     font: inherit; font-size: 13px; background: var(--surface-2); color: var(--text); }
@@ -750,6 +757,8 @@
     .composer #aiAttach { min-width: 44px !important; min-height: 44px !important; width: 44px !important; height: 44px !important; }
     .composer .aimodel-wrap { flex: 1 1 0; min-width: 0; position: static; }
     .composer .aimodel-btn { width: 100%; min-height: 44px; height: 44px; }
+    .approval-mode-btn { min-height: 44px; height: 44px; }
+    #approvalBackdrop .btn { min-height: 44px; flex: 1 1 auto; justify-content: center; }
     .composer #aiSend, .composer #aiStop { white-space: nowrap; flex: none; min-height: 44px; height: 44px; padding: 0 16px; }
     .axis-toolbar { width: 100%; flex-wrap: nowrap; gap: 8px; }
     .axis-toolbar input[type="search"] { flex: 1; min-width: 0; width: auto; }
@@ -918,6 +927,7 @@
             </svg></button>
           <input type="file" id="aiFile" accept=".png,.jpg,.jpeg,.gif,.webp,.mp4,.mov,.webm,.mkv,.pdf,.doc,.docx,.txt,.md,.csv,.xlsx,.xls,.pptx,.json,.yaml,.yml" multiple hidden>
           <textarea id="aiPrompt" placeholder="Prompt for Mahyra… (Enter = send, Shift+Enter = new line)"></textarea>
+          <button type="button" id="aiApprovalBtn" class="approval-mode-btn" title="Tool approval mode: Auto (ask only for sensitive shell commands) / Ask (ask before run/write/edit)">Auto</button>
           <div class="aimodel-wrap">
             <button type="button" id="aiModelBtn" class="aimodel-btn" title="Select model">
               <span id="aiModelChip">Auto (Smart Router)</span> <span class="aimodel-caret">▾</span>
@@ -1117,6 +1127,25 @@
       <div>
         <span class="addtc-lbl" style="margin-bottom:6px">Stored Variables</span>
         <div id="secretsList" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="addtc-backdrop" id="approvalBackdrop" role="dialog" aria-modal="true" aria-labelledby="approvalHeading">
+  <div class="addtc-modal" style="max-width:560px">
+    <div class="addtc-head">
+      <div style="flex:1;min-width:0">
+        <h3 id="approvalHeading">Tool Approval Required</h3>
+        <div class="addtc-sub">Review this action before Mahyra executes it · <span class="badge normal" id="approvalTool" style="font-size:10.5px"></span></div>
+      </div>
+    </div>
+    <div class="addtc-body" style="display:flex;flex-direction:column;gap:12px">
+      <pre id="approvalPreview" class="approval-preview"></pre>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">
+        <button type="button" class="btn ghost" id="approvalReject" style="color:var(--bad);border-color:rgba(224,36,68,.35)">✕ Reject</button>
+        <button type="button" class="btn ghost" id="approvalAllowSession" style="color:var(--brand);border-color:var(--brand)">⚡ Allow All (Session)</button>
+        <button type="button" class="btn" id="approvalAllow" style="background:var(--brand);color:#fff">✓ Approve</button>
       </div>
     </div>
   </div>
@@ -2809,6 +2838,21 @@ function aiRenderProposalActions(text, hostEl) {
 }
 
 function aiRenderEvent(ev) {
+  if (ev.type === 'approval_request') {
+    aiAddBubble('sys', `⏳ Waiting for approval: <code>${esc(ev.tool || 'tool')}</code>`);
+    if (aiRunning && typeof openApprovalModal === 'function') openApprovalModal(ev);
+    return;
+  }
+  if (ev.type === 'approval_resolved') {
+    if (typeof closeApprovalModalIfMatch === 'function') closeApprovalModalIfMatch(ev.approval_id);
+    const lbl = ev.decision === 'allow' ? '✓ Approved'
+      : ev.decision === 'allow_session' ? '⚡ Allowed for session'
+      : ev.decision === 'timeout' ? '⏱ Approval timed out'
+      : '✕ Rejected';
+    const cls = (ev.decision === 'allow' || ev.decision === 'allow_session') ? 'sys ok' : 'sys err';
+    aiAddBubble(cls, `${lbl}: ${esc(ev.tool || 'tool')}`);
+    return;
+  }
   if (ev.type === 'auto_handoff') {
     const div = document.createElement('div');
     div.className = 'ai-handoff-div';
@@ -3192,7 +3236,8 @@ async function aiDispatch(item) {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ prompt, media: media.map(m => m.stored),
-      model: aiModelSel || undefined, effort: aiEffort, run_id: runCtx || undefined }) });
+      model: aiModelSel || undefined, effort: aiEffort, run_id: runCtx || undefined,
+      approval_mode: aiApprovalMode }) });
   setAiRunCtx(null);
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
@@ -3953,6 +3998,57 @@ async function loadWorkspaceVars() {
     toast(`Saved ${key}`);
   };
 })();
+
+let aiApprovalMode = localStorage.getItem('aiApprovalMode') === 'ask' ? 'ask' : 'auto';
+let activeApprovalId = null;
+function syncApprovalModeBtn() {
+  const btn = document.getElementById('aiApprovalBtn');
+  if (!btn) return;
+  const isAsk = aiApprovalMode === 'ask';
+  btn.textContent = isAsk ? 'Ask' : 'Auto';
+  btn.classList.toggle('ask', isAsk);
+  btn.setAttribute('aria-pressed', String(isAsk));
+}
+syncApprovalModeBtn();
+document.getElementById('aiApprovalBtn')?.addEventListener('click', () => {
+  aiApprovalMode = aiApprovalMode === 'ask' ? 'auto' : 'ask';
+  localStorage.setItem('aiApprovalMode', aiApprovalMode);
+  syncApprovalModeBtn();
+  toast(aiApprovalMode === 'ask' ? 'Approval mode: Ask before run/write/edit' : 'Approval mode: Auto (ask on sensitive commands)');
+});
+function openApprovalModal(ev) {
+  const bd = document.getElementById('approvalBackdrop');
+  const toolEl = document.getElementById('approvalTool');
+  const prevEl = document.getElementById('approvalPreview');
+  if (!bd || !toolEl || !prevEl) return;
+  activeApprovalId = ev.approval_id || null;
+  toolEl.textContent = ev.tool || 'tool';
+  prevEl.textContent = ev.preview || JSON.stringify(ev.args || {}, null, 2);
+  bd.classList.add('open');
+}
+function closeApprovalModalIfMatch(aid) {
+  if (!aid || activeApprovalId === aid) {
+    activeApprovalId = null;
+    document.getElementById('approvalBackdrop')?.classList.remove('open');
+  }
+}
+async function sendApprovalDecision(decision) {
+  const aid = activeApprovalId;
+  if (!aid || !aiSid) return;
+  closeApprovalModalIfMatch(aid);
+  const r = await fetch(`/api/ai/sessions/${encodeURIComponent(aiSid)}/approve`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ approval_id: aid, decision }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    toast(err.detail || 'Approval request expired');
+  }
+}
+document.getElementById('approvalAllow')?.addEventListener('click', () => sendApprovalDecision('allow'));
+document.getElementById('approvalAllowSession')?.addEventListener('click', () => sendApprovalDecision('allow_session'));
+document.getElementById('approvalReject')?.addEventListener('click', () => sendApprovalDecision('reject'));
 
 // Auto-refresh daftar TC/aplikasi saat data berubah di server (mis. AI/tester mendaftarkan TC,
 // perbaikan dari belakang) — tanpa hard refresh. Ringan: 1 request kecil per 8 detik, hanya saat tab aktif.
