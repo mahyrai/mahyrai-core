@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from dashboard import cms, subscription
+from dashboard import cms, openrouter_runner, subscription
 from qa_harness.isolation import build_workspace_env, prepare_workspace_cwd
 from qa_harness.prompts import (
     QA_HARNESS_CONTEXT,
@@ -61,6 +61,16 @@ AI_MAX_TURNS = int(os.getenv("MAHYRAI_AI_MAX_TURNS", "80"))
 AI_MAX_TOKENS_PER_TURN = int(os.getenv("MAHYRAI_MAX_TOKENS_PER_TURN", "250000"))
 AI_AUTO_HANDOFF_TOKENS = int(os.getenv("MAHYRAI_AUTO_HANDOFF_TOKENS", "120000"))
 AI_AUTO_HANDOFF_TURNS = int(os.getenv("MAHYRAI_AUTO_HANDOFF_TURNS", "12"))
+
+
+def resolve_provider() -> str:
+    """Resolve active LLM execution provider: 'openrouter' or 'agy'."""
+    raw = os.getenv("MAHYRAI_AI_PROVIDER", "auto").strip().lower()
+    if raw == "openrouter":
+        return "openrouter"
+    if raw == "agy":
+        return "agy"
+    return "openrouter" if os.getenv("OPENROUTER_API_KEY", "").strip() else "agy"
 
 
 def _extract_usage_tokens(raw: dict) -> int:
@@ -290,7 +300,7 @@ def generate_title(
                     (sdir / "meta.json").write_text(json.dumps(meta0, indent=2))
                 return
 
-    if os.getenv("MAHYRAI_AI_TITLE", "0") != "1":
+    if os.getenv("MAHYRAI_AI_TITLE", "0") != "1" or resolve_provider() == "openrouter":
         raw = " ".join((prompt or "").split())
         title = raw[:55].rstrip(" .") + ("…" if len(raw) > 55 else "")
     else:
@@ -522,6 +532,90 @@ def run_session(
         if ctx:
             full_prompt = f"{full_prompt}\n\n{ctx}"
 
+    provider = resolve_provider()
+    started = time.time()
+    session_cwd = prepare_workspace_cwd(root_dir, workspace_id)
+
+    if provider == "openrouter":
+        or_user_prompt = with_media(prompt, media, media_dir)
+        if do_handoff and or_user_prompt.strip():
+            or_user_prompt = f"{handoff_ctx}\n\n[Latest user message]\n{or_user_prompt}"
+        if run_id and runs_dir is not None:
+            rctx = build_run_context(runs_dir, run_id)
+            if rctx:
+                or_user_prompt = f"{or_user_prompt}\n\n{rctx}"
+
+        with open(sdir / "events.jsonl", "a") as ef:
+            if auto_handoff_ev:
+                buf["lines"].append(auto_handoff_ev)
+                ef.write(json.dumps(auto_handoff_ev, ensure_ascii=False) + "\n")
+            ef.write(json.dumps({
+                "type": "prompt",
+                "prompt": prompt,
+                "media": [{"stored": m} for m in media],
+            }, ensure_ascii=False) + "\n")
+            ef.flush()
+
+            def _emit_or(ev: dict) -> None:
+                if ev.get("type") == "result":
+                    turn_runs = _collect_turn_runs(runs_dir, started, workspace_id)
+                    if turn_runs:
+                        ev["runs"] = turn_runs
+                buf["lines"].append(ev)
+                ef.write(json.dumps(ev, ensure_ascii=False) + "\n")
+                ef.flush()
+
+            status, result, turn_tokens, cost_usd, num_turns, error_detail = openrouter_runner.run_openrouter_turn(
+                sid=sid,
+                sdir=sdir,
+                system_ctx=combined_ctx,
+                user_prompt=or_user_prompt,
+                model=model,
+                resume=bool(resume),
+                do_handoff=do_handoff,
+                root_dir=root_dir,
+                session_cwd=session_cwd,
+                workspace_id=workspace_id,
+                buf=buf,
+                emit=_emit_or,
+                max_turns=AI_MAX_TURNS,
+                max_tokens_per_turn=AI_MAX_TOKENS_PER_TURN,
+            )
+
+        if ai_live.get(sid) is not buf:
+            return
+        if title_thr:
+            title_thr.join(timeout=15)
+        old = load_meta(sdir) or {}
+        if turn_tokens:
+            subscription.record_token_usage(workspace_id, turn_tokens)
+        new_messages = (old.get("messages") or 0) + 1
+        meta = {
+            "id": sid,
+            "workspace_id": old.get("workspace_id") or workspace_id,
+            "prompt": old.get("prompt") or prompt or "(lampiran)",
+            "title": old.get("title") or "",
+            "messages": new_messages,
+            "provider": "openrouter",
+            "model": result.get("model") or openrouter_runner.resolve_openrouter_model(model),
+            "claude_session_id": result.get("session_id"),
+            "started": old.get("started", started),
+            "last_active": time.time(),
+            "duration": round((result.get("duration_ms") or 0) / 1000, 2)
+                        or round(time.time() - started, 2),
+            "status": status,
+            **({"error_detail": error_detail} if error_detail else {}),
+            "total_tokens": turn_tokens if do_handoff else ((old.get("total_tokens") or 0) + turn_tokens),
+            "cost_usd": round(float(old.get("cost_usd") or 0.0) + cost_usd, 6),
+            "num_turns": (old.get("num_turns") or 0) + num_turns,
+            "ctx_hash": ctx_hash,
+            "last_handoff_turn": new_messages if do_handoff else int(old.get("last_handoff_turn") or 0),
+            "handoff_count": int(old.get("handoff_count") or 0) + (1 if do_handoff else 0),
+        }
+        (sdir / "meta.json").write_text(json.dumps(meta, indent=2))
+        buf["done"] = True
+        return
+
     cmd = [
         AGY_BIN, "-p", full_prompt,
         "--output-format", "stream-json",
@@ -534,10 +628,8 @@ def run_session(
     if resume:
         cmd += ["--conversation", resume]
 
-    started = time.time()
     result: dict = {}
     observed_tokens = 0
-    session_cwd = prepare_workspace_cwd(root_dir, workspace_id)
     adapter = AgyStreamAdapter(root_dir, model)
     with open(sdir / "events.jsonl", "a") as ef, open(sdir / "stderr.log", "a") as sf:
         if auto_handoff_ev:

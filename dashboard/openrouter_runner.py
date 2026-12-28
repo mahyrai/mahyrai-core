@@ -1,0 +1,503 @@
+"""Zero-dependency OpenRouter tool-calling agent runner for Mahyra AI Harness."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import time
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from qa_harness.isolation import build_workspace_env
+from qa_harness.scope_guard import check_tool_action
+
+OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
+OPENROUTER_DATA_COLLECTION = os.getenv("OPENROUTER_DATA_COLLECTION", "deny").strip().lower() or "deny"
+MAX_TOOL_OUTPUT_CHARS = 12_000
+MAX_HISTORY_MESSAGES = 60
+
+MODEL_MAP: dict[str, str] = {
+    "gemini-4-hydrogen-low": "google/gemini-2.5-flash",
+    "gemini-4-hydrogen-medium": "google/gemini-2.5-flash",
+    "gemini-4-hydrogen-high": "google/gemini-2.5-flash",
+    "gemini-4-carbon-low": "deepseek/deepseek-chat-v3.1",
+    "gemini-4-carbon-medium": "deepseek/deepseek-chat-v3.1",
+    "gemini-4-neon-low": "google/gemini-2.5-pro-preview",
+    "gemini-4-neon-medium": "google/gemini-2.5-pro-preview",
+    "claude-sonnet-5-5-low": "anthropic/claude-sonnet-4.6",
+    "claude-sonnet-5-5-medium": "anthropic/claude-sonnet-4.6",
+    "claude-sonnet-5-5-high": "anthropic/claude-sonnet-4.6",
+    "claude-opus-5-5-low": "anthropic/claude-sonnet-4.6",
+    "claude-opus-5-5-medium": "anthropic/claude-sonnet-4.6",
+    "claude-opus-5-5-high": "anthropic/claude-sonnet-4.6",
+}
+
+_FORBIDDEN_NAME_RE = re.compile(r"(?:^|/)(?:\.env(?:\.[^/]+)?|AGENTS\.md|docs(?:/|$))", re.IGNORECASE)
+
+TOOLS_SCHEMA: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "Read a text file inside the workspace.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "Relative path inside the workspace."},
+                    "start_line": {"type": "integer", "description": "1-indexed start line (default 1)."},
+                    "end_line": {"type": "integer", "description": "1-indexed end line inclusive (default 200)."},
+                },
+                "required": ["path"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "write_file",
+            "description": "Create or overwrite a text file inside the workspace.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "Relative path inside the workspace."},
+                    "content": {"type": "string", "description": "Full file content."},
+                },
+                "required": ["path", "content"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "edit_file",
+            "description": "Replace exact target text inside a workspace file.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "Relative path inside the workspace."},
+                    "target": {"type": "string", "description": "Exact existing text to replace."},
+                    "replacement": {"type": "string", "description": "Replacement text."},
+                },
+                "required": ["path", "target", "replacement"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_command",
+            "description": "Run a shell command in the isolated workspace directory.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "command": {"type": "string", "description": "Shell command to execute."},
+                },
+                "required": ["command"],
+            },
+        },
+    },
+]
+
+
+def resolve_openrouter_model(model: Optional[str]) -> str:
+    """Map an internal mahyrAI model ID to an OpenRouter slug (or pass through direct slugs)."""
+    raw = (model or "").strip()
+    if "/" in raw:
+        return raw
+    if raw in MODEL_MAP:
+        return MODEL_MAP[raw]
+    return os.getenv("OPENROUTER_DEFAULT_MODEL", "google/gemini-2.5-flash").strip() or "google/gemini-2.5-flash"
+
+
+def _resolve_jailed_path(raw_path: str, session_cwd: Path) -> tuple[Optional[Path], Optional[str]]:
+    """Resolve a path strictly inside session_cwd and reject sensitive files/dirs."""
+    clean = (raw_path or "").strip()
+    if not clean:
+        return None, "Path is required"
+    base = session_cwd.resolve()
+    p = Path(clean)
+    if p.is_absolute():
+        norm = Path(os.path.normpath(str(p)))
+        # Allow absolute path only if lexically inside base or session_cwd
+        try:
+            rel_parts = norm.relative_to(base)
+        except ValueError:
+            try:
+                rel_parts = norm.relative_to(session_cwd)
+            except ValueError:
+                return None, f"Path outside workspace jail: {clean}"
+        rel_str = rel_parts.as_posix()
+        candidate = base / rel_parts
+    else:
+        rel_norm = os.path.normpath(clean)
+        if rel_norm == ".." or rel_norm.startswith("../") or "/../" in rel_norm:
+            return None, f"Path traversal blocked: {clean}"
+        rel_str = rel_norm
+        candidate = base / rel_norm
+
+    if _FORBIDDEN_NAME_RE.search(rel_str):
+        return None, f"Access to protected path blocked: {rel_str}"
+    return candidate, None
+
+
+def _truncate_output(text: str, limit: int = MAX_TOOL_OUTPUT_CHARS) -> str:
+    if len(text) <= limit:
+        return text
+    return text[:limit] + f"\n... [truncated {len(text) - limit} chars]"
+
+
+def execute_tool(
+    name: str,
+    args: dict[str, Any],
+    *,
+    workspace_id: str,
+    root_dir: Path,
+    session_cwd: Path,
+    cmd_timeout: int = 120,
+) -> tuple[str, bool]:
+    """Execute one workspace-jailed tool call. Returns (output_text, is_error)."""
+    # Runtime QA scope guard for non-default workspaces
+    violation = check_tool_action(workspace_id, name, args, root_dir, session_cwd)
+    if violation:
+        return f"BLOCKED by QA Scope Guard: {violation}", True
+
+    if name == "read_file":
+        target, err = _resolve_jailed_path(str(args.get("path") or ""), session_cwd)
+        if err or target is None:
+            return f"ERROR: {err}", True
+        if not target.is_file():
+            return f"ERROR: File not found: {args.get('path')}", True
+        try:
+            start_line = max(1, int(args.get("start_line") or 1))
+            end_line = max(start_line, int(args.get("end_line") or 200))
+            lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+            snippet = "\n".join(f"{i}: {ln}" for i, ln in enumerate(lines[start_line - 1:end_line], start=start_line))
+            return _truncate_output(snippet), False
+        except Exception as exc:
+            return f"ERROR: {exc}", True
+
+    if name == "write_file":
+        target, err = _resolve_jailed_path(str(args.get("path") or ""), session_cwd)
+        if err or target is None:
+            return f"ERROR: {err}", True
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            content = str(args.get("content") or "")
+            target.write_text(content, encoding="utf-8")
+            return f"OK: Wrote {len(content)} chars to {args.get('path')}", False
+        except Exception as exc:
+            return f"ERROR: {exc}", True
+
+    if name == "edit_file":
+        target, err = _resolve_jailed_path(str(args.get("path") or ""), session_cwd)
+        if err or target is None:
+            return f"ERROR: {err}", True
+        if not target.is_file():
+            return f"ERROR: File not found: {args.get('path')}", True
+        needle = str(args.get("target") or "")
+        repl = str(args.get("replacement") or "")
+        if not needle:
+            return "ERROR: target text is required", True
+        try:
+            body = target.read_text(encoding="utf-8")
+            if needle not in body:
+                return "ERROR: target text not found in file", True
+            updated = body.replace(needle, repl, 1)
+            target.write_text(updated, encoding="utf-8")
+            return f"OK: Updated {args.get('path')}", False
+        except Exception as exc:
+            return f"ERROR: {exc}", True
+
+    if name == "run_command":
+        cmd = str(args.get("command") or "").strip()
+        if not cmd:
+            return "ERROR: command is required", True
+        # Extra check for direct shell access to protected files/dirs
+        if _FORBIDDEN_NAME_RE.search(cmd):
+            return "BLOCKED: Access to protected files (.env*, AGENTS.md, docs/) is not allowed", True
+        try:
+            proc = subprocess.run(
+                cmd,
+                shell=True,
+                cwd=str(session_cwd),
+                env=build_workspace_env(os.environ, root_dir, workspace_id, session_cwd),
+                capture_output=True,
+                text=True,
+                timeout=cmd_timeout,
+            )
+            combined = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
+            return _truncate_output(f"exit_code={proc.returncode}\n{combined}"), proc.returncode != 0
+        except subprocess.TimeoutExpired:
+            return f"ERROR: Command timed out after {cmd_timeout}s", True
+        except Exception as exc:
+            return f"ERROR: {exc}", True
+
+    return f"ERROR: Unknown tool '{name}'", True
+
+
+def call_openrouter(
+    messages: list[dict[str, Any]],
+    model: str,
+    tools: Optional[list[dict[str, Any]]] = None,
+    api_key: Optional[str] = None,
+    timeout: int = 90,
+) -> dict[str, Any]:
+    """Send a chat completion request to OpenRouter using stdlib urllib."""
+    key = (api_key or os.getenv("OPENROUTER_API_KEY") or "").strip()
+    if not key:
+        raise RuntimeError("OPENROUTER_API_KEY is not configured")
+
+    base_url = os.getenv("OPENROUTER_BASE_URL", OPENROUTER_BASE_URL).rstrip("/")
+    data_col = os.getenv("OPENROUTER_DATA_COLLECTION", OPENROUTER_DATA_COLLECTION).strip().lower() or "deny"
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "provider": {"data_collection": data_col},
+    }
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = "auto"
+
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        f"{base_url}/chat/completions",
+        data=body,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://mahyrai.local",
+            "X-Title": "mahyrAI",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"OpenRouter HTTP {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"OpenRouter connection error: {exc.reason}") from exc
+
+
+def _trim_history(messages: list[dict[str, Any]], limit: int = MAX_HISTORY_MESSAGES) -> list[dict[str, Any]]:
+    if len(messages) <= limit:
+        return messages
+    system_msgs = [m for m in messages[:1] if m.get("role") == "system"]
+    tail = messages[-(limit - len(system_msgs)):]
+    # Avoid starting tail with orphaned tool responses
+    while tail and tail[0].get("role") == "tool":
+        tail.pop(0)
+    return system_msgs + tail
+
+
+def run_openrouter_turn(
+    *,
+    sid: str,
+    sdir: Path,
+    system_ctx: str,
+    user_prompt: str,
+    model: Optional[str],
+    resume: bool,
+    do_handoff: bool,
+    root_dir: Path,
+    session_cwd: Path,
+    workspace_id: str,
+    buf: dict[str, Any],
+    emit: Callable[[dict[str, Any]], None],
+    max_turns: int = 30,
+    max_tokens_per_turn: int = 250_000,
+    api_key: Optional[str] = None,
+    llm_call: Optional[Callable[..., dict[str, Any]]] = None,
+    cmd_timeout: int = 120,
+) -> tuple[str, dict[str, Any], int, float, int, Optional[str]]:
+    """Run one agentic OpenRouter turn with tool calling and emit stream events.
+
+    Returns (status, result_ev, total_tokens, cost_usd, num_turns, error_detail).
+    """
+    started = time.time()
+    or_model = resolve_openrouter_model(model)
+    hist_path = sdir / "openrouter_messages.json"
+    caller = llm_call or call_openrouter
+
+    messages: list[dict[str, Any]] = []
+    if resume and not do_handoff and hist_path.is_file():
+        try:
+            loaded = json.loads(hist_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                messages = loaded
+        except (json.JSONDecodeError, OSError):
+            messages = []
+
+    if not messages:
+        if system_ctx.strip():
+            messages.append({"role": "system", "content": system_ctx})
+    elif system_ctx.strip() and messages[0].get("role") == "system":
+        messages[0]["content"] = system_ctx
+
+    messages.append({"role": "user", "content": user_prompt})
+
+    session_ref = f"or-{sid}"
+    emit({
+        "type": "system",
+        "subtype": "init",
+        "session_id": session_ref,
+        "model": or_model,
+        "provider": "openrouter",
+    })
+
+    total_in = 0
+    total_out = 0
+    total_tokens = 0
+    total_cost = 0.0
+    turns = 0
+    final_text = ""
+    status = "error"
+    error_detail: Optional[str] = None
+    result_subtype = "error"
+
+    for _ in range(max(1, int(max_turns))):
+        if buf.get("stopped"):
+            status = "stopped"
+            result_subtype = "stopped"
+            break
+
+        turns += 1
+        buf["last"] = time.time()
+        try:
+            resp = caller(messages, or_model, tools=TOOLS_SCHEMA, api_key=api_key)
+        except Exception as exc:
+            error_detail = str(exc)
+            status = "error"
+            result_subtype = "error"
+            break
+
+        usage = resp.get("usage") or {}
+        in_tok = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
+        out_tok = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+        step_tok = int(usage.get("total_tokens") or (in_tok + out_tok))
+        step_cost = float(usage.get("cost") or 0.0)
+        total_in += in_tok
+        total_out += out_tok
+        total_tokens += step_tok
+        total_cost += step_cost
+
+        choices = resp.get("choices") or []
+        if not choices:
+            error_detail = "OpenRouter returned empty choices"
+            status = "error"
+            result_subtype = "error"
+            break
+
+        msg = choices[0].get("message") or {}
+        text = msg.get("content") or ""
+        if isinstance(text, list):
+            text = "\n".join(str(part.get("text") or "") for part in text if isinstance(part, dict))
+        tool_calls = msg.get("tool_calls") or []
+
+        assistant_record: dict[str, Any] = {"role": "assistant", "content": text or ""}
+        if tool_calls:
+            assistant_record["tool_calls"] = tool_calls
+        messages.append(assistant_record)
+
+        content_blocks: list[dict[str, Any]] = []
+        if text:
+            final_text = text
+            content_blocks.append({"type": "text", "text": text})
+        for tc in tool_calls:
+            fn = tc.get("function") or {}
+            tname = str(fn.get("name") or "")
+            raw_args = fn.get("arguments") or "{}"
+            try:
+                parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+            except json.JSONDecodeError:
+                parsed_args = {}
+            tc_id = tc.get("id") or f"call_{uuid.uuid4().hex[:8]}"
+            content_blocks.append({"type": "tool_use", "id": tc_id, "name": tname, "input": parsed_args})
+
+        if content_blocks:
+            emit({"type": "assistant", "message": {"content": content_blocks}})
+
+        if max_tokens_per_turn > 0 and total_tokens >= max_tokens_per_turn and tool_calls:
+            status = "cut"
+            result_subtype = "cut"
+            error_detail = f"Token cap per turn reached ({total_tokens} >= {max_tokens_per_turn})"
+            break
+
+        if not tool_calls:
+            status = "done"
+            result_subtype = "success"
+            break
+
+        tool_result_blocks: list[dict[str, Any]] = []
+        for tc in tool_calls:
+            if buf.get("stopped"):
+                status = "stopped"
+                result_subtype = "stopped"
+                break
+            fn = tc.get("function") or {}
+            tname = str(fn.get("name") or "")
+            raw_args = fn.get("arguments") or "{}"
+            try:
+                parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+            except json.JSONDecodeError:
+                parsed_args = {}
+            tc_id = tc.get("id") or f"call_{uuid.uuid4().hex[:8]}"
+            out_txt, is_err = execute_tool(
+                tname,
+                parsed_args,
+                workspace_id=workspace_id,
+                root_dir=root_dir,
+                session_cwd=session_cwd,
+                cmd_timeout=cmd_timeout,
+            )
+            messages.append({"role": "tool", "tool_call_id": tc_id, "content": out_txt})
+            tool_result_blocks.append({
+                "type": "tool_result",
+                "tool_use_id": tc_id,
+                "content": out_txt,
+                "is_error": is_err,
+            })
+
+        if tool_result_blocks:
+            emit({"type": "user", "message": {"content": tool_result_blocks}})
+        buf["last"] = time.time()
+
+        if buf.get("stopped") or buf.get("interrupt"):
+            status = "stopped"
+            result_subtype = "stopped"
+            break
+    else:
+        status = "cut"
+        result_subtype = "cut"
+        error_detail = f"Max turns reached ({max_turns})"
+
+    try:
+        hist_path.write_text(json.dumps(_trim_history(messages), ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+    result_ev: dict[str, Any] = {
+        "type": "result",
+        "subtype": result_subtype,
+        "session_id": session_ref,
+        "result": final_text,
+        "duration_ms": round((time.time() - started) * 1000),
+        "num_turns": turns,
+        "provider": "openrouter",
+        "model": or_model,
+        "usage": {
+            "input_tokens": total_in,
+            "output_tokens": total_out,
+            "total_tokens": total_tokens,
+            "cost_usd": round(total_cost, 6),
+        },
+    }
+    if error_detail:
+        result_ev["error"] = error_detail
+    emit(result_ev)
+    return status, result_ev, total_tokens, round(total_cost, 6), turns, error_detail

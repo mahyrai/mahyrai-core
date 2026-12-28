@@ -1,0 +1,231 @@
+"""Unit tests for OpenRouter agent runner & provider routing (0 live tokens)."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from dashboard import ai_harness, openrouter_runner as or_runner
+from qa_harness.isolation import prepare_workspace_cwd
+
+
+def test_resolve_provider(monkeypatch):
+    monkeypatch.setenv("MAHYRAI_AI_PROVIDER", "openrouter")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert ai_harness.resolve_provider() == "openrouter"
+
+    monkeypatch.setenv("MAHYRAI_AI_PROVIDER", "agy")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    assert ai_harness.resolve_provider() == "agy"
+
+    monkeypatch.setenv("MAHYRAI_AI_PROVIDER", "auto")
+    assert ai_harness.resolve_provider() == "openrouter"
+
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert ai_harness.resolve_provider() == "agy"
+
+
+def test_resolve_openrouter_model():
+    assert or_runner.resolve_openrouter_model("gemini-4-hydrogen-low") == "google/gemini-2.5-flash"
+    assert or_runner.resolve_openrouter_model("gemini-4-carbon-medium") == "deepseek/deepseek-chat-v3.1"
+    assert or_runner.resolve_openrouter_model("gemini-4-neon-low") == "google/gemini-2.5-pro-preview"
+    assert or_runner.resolve_openrouter_model("claude-sonnet-5-5-high") == "anthropic/claude-sonnet-4.6"
+    assert or_runner.resolve_openrouter_model("qwen/qwen3-coder-next") == "qwen/qwen3-coder-next"
+
+
+def test_workspace_jail_and_scope_guard(tmp_path):
+    (tmp_path / "tests" / "tenant-a").mkdir(parents=True)
+    ws_cwd = prepare_workspace_cwd(tmp_path, "tenant-a")
+
+    for bad_path in ("../secret.txt", ".env.dev", "AGENTS.md", "docs/tracker/HANDOFF.md"):
+        out, is_err = or_runner.execute_tool(
+            "read_file",
+            {"path": bad_path},
+            workspace_id="tenant-a",
+            root_dir=tmp_path,
+            session_cwd=ws_cwd,
+        )
+        assert is_err is True
+        assert "blocked" in out.lower() or "outside" in out.lower()
+
+    out, is_err = or_runner.execute_tool(
+        "write_file",
+        {"path": "outside.py", "content": "x = 1"},
+        workspace_id="tenant-a",
+        root_dir=tmp_path,
+        session_cwd=ws_cwd,
+    )
+    assert is_err is True
+    assert "scope guard" in out.lower() or "blocked" in out.lower()
+
+    ok_out, ok_err = or_runner.execute_tool(
+        "write_file",
+        {"path": "tests/tenant-a/test_ok.py", "content": "def test_ok(): assert True\n"},
+        workspace_id="tenant-a",
+        root_dir=tmp_path,
+        session_cwd=ws_cwd,
+    )
+    assert ok_err is False
+    assert (tmp_path / "tests" / "tenant-a" / "test_ok.py").is_file()
+
+
+def test_openrouter_tool_loop_and_events(tmp_path):
+    sdir = tmp_path / "session"
+    sdir.mkdir()
+    (tmp_path / "tests" / "demo").mkdir(parents=True)
+    ws_cwd = prepare_workspace_cwd(tmp_path, "demo")
+    events: list[dict] = []
+
+    calls = [
+        {
+            "choices": [{
+                "message": {
+                    "role": "assistant",
+                    "content": "Creating test file.",
+                    "tool_calls": [{
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {
+                            "name": "write_file",
+                            "arguments": json.dumps({
+                                "path": "tests/demo/test_sample.py",
+                                "content": "def test_sample(): assert 1 + 1 == 2\n",
+                            }),
+                        },
+                    }],
+                }
+            }],
+            "usage": {"prompt_tokens": 200, "completion_tokens": 50, "total_tokens": 250, "cost": 0.001},
+        },
+        {
+            "choices": [{
+                "message": {
+                    "role": "assistant",
+                    "content": "Done creating test.",
+                }
+            }],
+            "usage": {"prompt_tokens": 300, "completion_tokens": 20, "total_tokens": 320, "cost": 0.002},
+        },
+    ]
+
+    def fake_call(messages, model, tools=None, api_key=None):
+        return calls.pop(0)
+
+    status, res, total_tok, cost_usd, turns, err = or_runner.run_openrouter_turn(
+        sid="s1",
+        sdir=sdir,
+        system_ctx="sys",
+        user_prompt="create test",
+        model="gemini-4-hydrogen-low",
+        resume=False,
+        do_handoff=False,
+        root_dir=tmp_path,
+        session_cwd=ws_cwd,
+        workspace_id="demo",
+        buf={},
+        emit=events.append,
+        max_turns=5,
+        max_tokens_per_turn=5000,
+        llm_call=fake_call,
+    )
+    assert status == "done"
+    assert err is None
+    assert turns == 2
+    assert total_tok == 570
+    assert cost_usd == 0.003
+    assert res["subtype"] == "success"
+    assert res["usage"]["cost_usd"] == 0.003
+    assert (tmp_path / "tests" / "demo" / "test_sample.py").is_file()
+    assert any(e["type"] == "system" and e["subtype"] == "init" for e in events)
+    assert any(e["type"] == "user" for e in events)
+    assert (sdir / "openrouter_messages.json").is_file()
+
+
+def test_openrouter_token_cap_cut(tmp_path):
+    sdir = tmp_path / "session"
+    sdir.mkdir()
+    ws_cwd = tmp_path / "ws"
+    ws_cwd.mkdir()
+    events: list[dict] = []
+
+    def fake_call(messages, model, tools=None, api_key=None):
+        return {
+            "choices": [{
+                "message": {
+                    "role": "assistant",
+                    "content": "Trying tool",
+                    "tool_calls": [{
+                        "id": "call_cap",
+                        "type": "function",
+                        "function": {"name": "read_file", "arguments": json.dumps({"path": "missing.py"})},
+                    }],
+                }
+            }],
+            "usage": {"prompt_tokens": 900, "completion_tokens": 200, "total_tokens": 1100, "cost": 0.005},
+        }
+
+    status, res, total_tok, cost_usd, turns, err = or_runner.run_openrouter_turn(
+        sid="s_cap",
+        sdir=sdir,
+        system_ctx="sys",
+        user_prompt="loop",
+        model="gemini-4-hydrogen-low",
+        resume=False,
+        do_handoff=False,
+        root_dir=tmp_path,
+        session_cwd=ws_cwd,
+        workspace_id="demo",
+        buf={},
+        emit=events.append,
+        max_turns=10,
+        max_tokens_per_turn=1000,
+        llm_call=fake_call,
+    )
+    assert status == "cut"
+    assert res["subtype"] == "cut"
+    assert total_tok == 1100
+    assert turns == 1
+    assert "token cap" in (err or "").lower()
+
+
+def test_openrouter_handoff_resets_history(tmp_path):
+    sdir = tmp_path / "session"
+    sdir.mkdir()
+    ws_cwd = tmp_path / "ws"
+    ws_cwd.mkdir()
+    hist_file = sdir / "openrouter_messages.json"
+    hist_file.write_text(json.dumps([
+        {"role": "system", "content": "old"},
+        {"role": "user", "content": "very old turn"},
+        {"role": "assistant", "content": "very old reply"},
+    ]))
+
+    seen_prompts: list[list[dict]] = []
+
+    def fake_call(messages, model, tools=None, api_key=None):
+        seen_prompts.append(list(messages))
+        return {
+            "choices": [{"message": {"role": "assistant", "content": "fresh start"}}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 10, "total_tokens": 110, "cost": 0.0005},
+        }
+
+    status, _, _, _, _, _ = or_runner.run_openrouter_turn(
+        sid="s_ho",
+        sdir=sdir,
+        system_ctx="new sys",
+        user_prompt="new turn",
+        model="gemini-4-hydrogen-low",
+        resume=True,
+        do_handoff=True,
+        root_dir=tmp_path,
+        session_cwd=ws_cwd,
+        workspace_id="demo",
+        buf={},
+        emit=lambda _: None,
+        max_turns=3,
+        max_tokens_per_turn=5000,
+        llm_call=fake_call,
+    )
+    assert status == "done"
+    assert len(seen_prompts[0]) == 2
+    assert seen_prompts[0][0]["content"] == "new sys"
+    assert seen_prompts[0][1]["content"] == "new turn"
