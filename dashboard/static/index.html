@@ -2648,6 +2648,73 @@ function aiHandleStreamEvent(ev) {
   }
 }
 
+function aiRenderProposalActions(text, hostEl) {
+  if (!hostEl || !text) return;
+  if (!/\bapprove\b/i.test(text) || !/\b(revise|revisi|reject|tolak|batal)\b/i.test(text)) return;
+  const bar = document.createElement('div');
+  bar.className = 'ai-quick-actions';
+  bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)';
+
+  const mkBtn = (label, style, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn';
+    b.textContent = label;
+    b.style.cssText = 'height:30px;padding:0 12px;font-size:12px;font-weight:600;border-radius:7px;cursor:pointer;' + style;
+    b.onclick = () => onClick(bar);
+    return b;
+  };
+  const lockBar = (el, msg) => {
+    el.querySelectorAll('button').forEach(btn => { btn.disabled = true; btn.style.opacity = '0.55'; btn.style.cursor = 'default'; });
+    if (msg) {
+      const note = document.createElement('span');
+      note.style.cssText = 'font-size:11.5px;color:var(--muted);align-self:center;margin-left:4px';
+      note.textContent = msg;
+      el.appendChild(note);
+    }
+  };
+  const sendChoice = (promptText, el, statusLabel) => {
+    if (aiRunning) return toast('Please wait for the current response to finish');
+    const inp = $('#aiPrompt');
+    if (!inp) return;
+    lockBar(el, statusLabel);
+    inp.value = promptText;
+    aiSend();
+  };
+
+  bar.appendChild(mkBtn(
+    '✓ Approve & Register Draft',
+    'background:var(--brand);color:#fff;border:1px solid var(--brand)',
+    el => sendChoice(
+      'Approve — silakan langsung daftarkan semua test case yang direkomendasikan ke sistem sebagai Draft TC menggunakan tool draft_test_cases.',
+      el,
+      'Approved → registering drafts…'
+    )
+  ));
+  bar.appendChild(mkBtn(
+    '✎ Revise',
+    'background:var(--surface-2);color:var(--text);border:1px solid var(--border)',
+    () => {
+      const inp = $('#aiPrompt');
+      if (!inp) return;
+      inp.value = 'Revisi: ';
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+  ));
+  bar.appendChild(mkBtn(
+    '✕ Reject',
+    'background:transparent;color:var(--bad,#d33);border:1px solid var(--border)',
+    el => sendChoice(
+      'Reject — batalkan rencana test case ini.',
+      el,
+      'Rejected'
+    )
+  ));
+
+  hostEl.appendChild(bar);
+}
+
 function aiRenderEvent(ev) {
   if (ev.type === 'auto_handoff') {
     const div = document.createElement('div');
@@ -2660,6 +2727,9 @@ function aiRenderEvent(ev) {
   }
   if (ev.type === 'prompt') {  // marker prompt user (dari events.jsonl saat replay)
     aiLastTool = null;   // tool_result milik turn baru tidak boleh menempel ke turn lama
+    document.querySelectorAll('#aiChat .ai-quick-actions button').forEach(btn => {
+      btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'default';
+    });
     aiAddBubble('msg user', esc(ev.prompt) + aiAttHtml(ev.media));
     return;
   }
@@ -2678,7 +2748,8 @@ function aiRenderEvent(ev) {
     aiClearStatus();
     for (const c of (ev.message && ev.message.content) || []) {
       if (c.type === 'text' && c.text.trim()) {
-        aiAddBubble('msg ai', md(c.text));
+        const bubble = aiAddBubble('msg ai', md(c.text));
+        aiRenderProposalActions(c.text, bubble);
       } else if (c.type === 'thinking' && (c.thinking || '').trim()) {
         aiAddThink().setText(c.thinking);
       } else if (c.type === 'tool_use') {
@@ -2698,6 +2769,9 @@ function aiRenderEvent(ev) {
           aiLastTool = null;
         } else {
           aiAddBubble('tool', `<span class="tres">↳ ${esc(aiCleanPath(txt.length > 300 ? txt.slice(0, 300) + '…' : txt))}</span>`);
+        }
+        if (!c.is_error && txt.includes('"registered"')) {
+          try { loadScenarios(); } catch (_) {}
         }
         if (aiRunning) aiSetStatus('analyzing results');
       }

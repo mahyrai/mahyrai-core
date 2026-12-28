@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 18:05 WIB*
+*Last updated: 2026-12-28 18:12 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -141,3 +141,4 @@
 | 2026-12-28 17:58 | `[FIX]` | Expanded Indonesian & Generate routing keywords (`tulis|buat|buatkan|generate|script|skrip|fase 3|automation|otomatisasi|perbaiki|jalankan`) in `dashboard/orchestrator.py` so creation/Generate routes to `coder` (`qwen/qwen3-coder-next`) instead of `flash-lite`, and added action-first execution rules (no redundant questions, Playwright only, no fake `default_api.*` text) in `dashboard/openrouter_runner.py` (`unit_tests/`: `117 passed in 1.47s`). |
 | 2026-12-28 18:04 | `[HYGIENE]` | Added permanent `sanitize_paths()` / `sanitize_file()` in `secrets_crypto.py` (strips repo root, home user paths, local hostnames), wired into `dashboard/app.py`, `record_cli_run.py`, and `dashboard/openrouter_runner.py`, added test in `unit_tests/test_security_hardening.py` (`unit_tests/`: `118 passed in 1.42s`), and scrubbed all 28 legacy runtime log/XML/events files (`0` leaks left). |
 | 2026-12-28 18:05 | `[UI]` | Changed default model selection on `/` from `gemini-4-hydrogen-low` to `auto` (`Auto (Smart Router)`) in `dashboard/static/index.html` so every session uses tier-aware smart routing by default. |
+| 2026-12-28 18:12 | `[UI]` | Added interactive inline chatbox proposal buttons (`✓ Approve & Register Draft`, `✎ Revise`, `✕ Reject`) in `dashboard/static/index.html` (auto-locking older bars, immediate `loadScenarios()` refresh on `draft_test_cases` success) and aligned 2-stage flow rules in `dashboard/openrouter_runner.py`. |

@@ -23,11 +23,14 @@ MAX_TOOL_OUTPUT_CHARS = 12_000
 MAX_HISTORY_MESSAGES = 60
 
 _OPENROUTER_ACTION_RULES = (
-    "\n\n[Execution Rules — Action First]\n"
-    "- Never waste turns asking redundant confirmation questions when the user asks to create/draft tests. "
-    "Immediately call the `draft_test_cases` tool in your very first turn to register the Draft TCs "
-    "(do NOT print raw JSON drafts in chat). Then concisely tell the user to Approve / Revise / Reject them in the SCENARIO panel.\n"
-    "- When Draft TCs are already approved (Fase 3 & 4 / Generate), immediately call `write_file` to create the pytest script "
+    "\n\n[Execution Rules — 2-Stage QA Flow]\n"
+    "- If the user asks for possible test cases / scenario ideas first, present a clean concise table "
+    "and end by asking the user to click Approve, Revise, or Reject (the chatbox UI automatically renders clickable buttons for this). "
+    "Do NOT claim TCs are already registered in the DB before calling `draft_test_cases`.\n"
+    "- As soon as the user approves registration (e.g. clicks 'Approve & Register Draft' or explicitly asks to create/register drafts without asking for options first), "
+    "IMMEDIATELY call the `draft_test_cases` tool in that turn without asking redundant confirmations. "
+    "Never print raw JSON drafts instead of calling `draft_test_cases`.\n"
+    "- When Draft TCs are already approved in the SCENARIO panel (Fase 3 & 4 / Generate), immediately call `write_file` to create the pytest script "
     "using Playwright helpers (`tests/web_helpers.py`: `launch_web_browser`, `open_web_page` and `tests/evidence.py`: `snap`; NEVER use Selenium), "
     "then immediately call `run_command` with `sh run_tc.sh <pytest_path>` to execute and verify.\n"
     "- NEVER output code blocks or fake tool calls like `default_api.*` as plain text — ALWAYS invoke the real tools."
