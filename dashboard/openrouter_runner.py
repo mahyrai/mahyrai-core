@@ -66,6 +66,11 @@ MODEL_MAP: dict[str, str] = {
     "claude-opus-5-5-low": "anthropic/claude-sonnet-4.6",
     "claude-opus-5-5-medium": "anthropic/claude-sonnet-4.6",
     "claude-opus-5-5-high": "anthropic/claude-sonnet-4.6",
+    "fast": "google/gemini-2.5-flash-lite",
+    "balanced": "google/gemini-3.1-flash-lite",
+    "coder": "qwen/qwen3-coder-next",
+    "reasoning": "google/gemini-2.5-pro-preview",
+    "flagship": "anthropic/claude-sonnet-4.6",
 }
 
 _FORBIDDEN_NAME_RE = re.compile(r"(?:^|/)(?:\.env(?:\.[^/]+)?|AGENTS\.md|docs(?:/|$))", re.IGNORECASE)
@@ -266,12 +271,24 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
 
 
 def resolve_openrouter_model(model: Optional[str]) -> str:
-    """Map an internal mahyrAI model ID to an OpenRouter slug (or pass through direct slugs)."""
+    """Map an internal model ID or role label to a live OpenRouter slug (CMS-overridable)."""
     raw = (model or "").strip()
+    if raw:
+        try:
+            from dashboard import cms
+
+            override = cms.resolve_provider_model_id(raw)
+            if override:
+                return override
+        except Exception:
+            pass
     if "/" in raw:
         return raw
+    low = raw.lower()
     if raw in MODEL_MAP:
         return MODEL_MAP[raw]
+    if low in MODEL_MAP:
+        return MODEL_MAP[low]
     return os.getenv("OPENROUTER_DEFAULT_MODEL", "google/gemini-2.5-flash-lite").strip() or "google/gemini-2.5-flash-lite"
 
 

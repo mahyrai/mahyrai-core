@@ -2534,7 +2534,14 @@ const aiCleanPath = s => String(s || '')
   .replace(/\/Users\/[^/\s"'`]+\/.*?\/mahyrAI\//g, '')
   .replace(/\/Users\/[^/\s"'`]+\/.*?\/mahyrAI(?=[/"'\s,}]|$)/g, '.')
   .replace(/\/Users\/[^/\s"'`]+\//g, '~/');
-const aiModelLabel = m => !m ? '' : m.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const aiModelLabel = m => {
+  if (!m) return '';
+  const list = Array.isArray(aiSub && aiSub.models) ? aiSub.models : [];
+  const hit = list.find(x => x.id === m || x.label.toLowerCase() === String(m).toLowerCase());
+  if (hit && hit.label) return hit.label;
+  if (String(m).includes('/')) return 'Auto';
+  return String(m).replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+};
 
 const _SVG_ICO = {
   file: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',

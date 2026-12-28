@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 21:35 WIB*
+*Last updated: 2026-12-28 21:52 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -155,3 +155,4 @@
 | 2026-12-28 21:18 | `[FEAT]` | Implemented `rista-ws` UX suite: `/` slash command autocomplete (`#slashPop` with `/compact` alias `/handoff`, `/new`, `/tracker`, `/secrets`, `/device`, `/draft`, `/plan`) + renamed `↻ Handoff` → `↻ Compact`, path-jailed read-only Script Viewer (`GET /api/scenarios/{code}/script` + `#scriptViewBackdrop`), and encrypted Workspace Secrets/Env Manager (`workspace_vars` in `db.py`, merged into `vars_for_run()`, `/api/workspace/vars` CRUD, `#secretsBackdrop`) with `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `126 passed in 1.57s`). |
 | 2026-12-28 21:22 | `[AI]` | Added real-time Interactive Tool Approval Modal (`Ask` / `Auto` mode toggle `#aiApprovalBtn`, `#approvalBackdrop` with `Approve` / `Allow All (Session)` / `Reject`, `POST /api/ai/sessions/{sid}/approve`, `threading.Event` pause/resume & `approval_request`/`approval_resolved` stream events in `dashboard/openrouter_runner.py`, `dashboard/ai_harness.py`, `dashboard/app.py`, `dashboard/static/index.html`, and live test in `unit_tests/test_rista_ux_features.py`; `unit_tests/`: `127 passed in 1.63s`). |
 | 2026-12-28 21:35 | `[AI]` | Reinforced strict QA-only zero-tool-call refusal rule in `dashboard/openrouter_runner.py` (`_OPENROUTER_ACTION_RULES`) so non-QA app-building prompts (e.g. `create web apps fintech`) are refused politely without invoking file/shell tools, aligned `qa_harness/prompts.py` (`↻ Compact/Handoff`, `< 1100` chars), and added `test_openrouter_action_rules_enforces_qa_only_refusal()` in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `128 passed in 1.64s`). |
+| 2026-12-28 21:52 | `[AI]` | Replaced vendor-branded OpenRouter model labels with role-based labels (`Fast`, `Balanced`, `Coder`, `Reasoning`, `Flagship` — no vendor/version/`$`) and added live CMS `provider_model_id` mapping (`db.py`, `dashboard/cms.py`, `dashboard/openrouter_runner.py`, `dashboard/app.py` `{model_id:path}` + stripping `provider_model_id` from `/api/subscription`, `admin.html`, `index.html`, and `unit_tests/test_rista_ux_features.py`; `unit_tests/`: `129 passed in 1.66s`). |

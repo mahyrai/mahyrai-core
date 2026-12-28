@@ -22,12 +22,20 @@ def active_ai_provider() -> str:
 
 
 OPENROUTER_CMS_MODELS = [
-    ("google/gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite", "Ultra-fast & cheapest ($0.10/M in · 3/3 eval)", "free", 1, 10),
-    ("google/gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite", "Fast & crisp reasoning ($0.25/M in · 3/3 eval)", "bronze", 1, 20),
-    ("qwen/qwen3-coder-next", "Qwen3 Coder Next", "Best-value QA coder ($0.12/M in · 3/3 eval)", "bronze", 1, 30),
-    ("google/gemini-2.5-pro-preview", "Gemini 2.5 Pro", "Deep reasoning & complex flows ($1.25/M in)", "pro", 1, 40),
-    ("anthropic/claude-sonnet-4.6", "Claude Sonnet 4.6", "Flagship debugger & complex fixes ($3/M in · 3/3 eval)", "pro", 1, 50),
+    ("google/gemini-2.5-flash-lite", "Fast", "Ultra-fast exploration & quick drafts", "free", 1, 10, "google/gemini-2.5-flash-lite"),
+    ("google/gemini-3.1-flash-lite", "Balanced", "Fast & crisp QA reasoning", "bronze", 1, 20, "google/gemini-3.1-flash-lite"),
+    ("qwen/qwen3-coder-next", "Coder", "Best for QA script generation & fixes", "bronze", 1, 30, "qwen/qwen3-coder-next"),
+    ("google/gemini-2.5-pro-preview", "Reasoning", "Deep reasoning for complex flows", "pro", 1, 40, "google/gemini-2.5-pro-preview"),
+    ("anthropic/claude-sonnet-4.6", "Flagship", "Maximum accuracy & complex debugging", "pro", 1, 50, "anthropic/claude-sonnet-4.6"),
 ]
+
+_LEGACY_OPENROUTER_LABELS = {
+    "google/gemini-2.5-flash-lite": ("Gemini 2.5 Flash Lite", "Fast", "Ultra-fast exploration & quick drafts"),
+    "google/gemini-3.1-flash-lite": ("Gemini 3.1 Flash Lite", "Balanced", "Fast & crisp QA reasoning"),
+    "qwen/qwen3-coder-next": ("Qwen3 Coder Next", "Coder", "Best for QA script generation & fixes"),
+    "google/gemini-2.5-pro-preview": ("Gemini 2.5 Pro", "Reasoning", "Deep reasoning for complex flows"),
+    "anthropic/claude-sonnet-4.6": ("Claude Sonnet 4.6", "Flagship", "Maximum accuracy & complex debugging"),
+}
 
 DEFAULT_CMS_MODELS = [
     ("gemini-4-hydrogen-low", "Gemini 4 Hydrogen (Low)", "Light, fast, token-saving", "free", 1, 10),
@@ -61,11 +69,24 @@ def ensure_cms_seeded(conn=None) -> None:
             )
             conn.commit()
         cur = conn.executemany(
-            "INSERT OR IGNORE INTO cms_models (id, label, description, required_tier, enabled, sort_order) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT OR IGNORE INTO cms_models "
+            "(id, label, description, required_tier, enabled, sort_order, provider_model_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
             OPENROUTER_CMS_MODELS,
         )
-        if cur.rowcount:
+        changed = bool(cur.rowcount)
+        bf = conn.execute(
+            "UPDATE cms_models SET provider_model_id = id "
+            "WHERE id LIKE '%/%' AND COALESCE(provider_model_id, '') = ''"
+        )
+        changed = changed or bool(bf.rowcount)
+        for mid, (old_lbl, new_lbl, new_desc) in _LEGACY_OPENROUTER_LABELS.items():
+            upd = conn.execute(
+                "UPDATE cms_models SET label = ?, description = ? WHERE id = ? AND label = ?",
+                (new_lbl, new_desc, mid, old_lbl),
+            )
+            changed = changed or bool(upd.rowcount)
+        if changed:
             conn.commit()
     finally:
         if own:
@@ -78,7 +99,7 @@ def list_models(include_disabled: bool = True, provider: Optional[str] = None) -
     conn = tc_db.get_connection()
     try:
         ensure_cms_seeded(conn)
-        q = "SELECT id, label, description, required_tier, enabled, sort_order FROM cms_models"
+        q = "SELECT id, label, description, required_tier, enabled, sort_order, provider_model_id FROM cms_models"
         if not include_disabled:
             q += " WHERE enabled = 1"
         q += " ORDER BY sort_order ASC, id ASC"
@@ -91,6 +112,7 @@ def list_models(include_disabled: bool = True, provider: Optional[str] = None) -
                 "required_tier": r[3],
                 "enabled": bool(r[4]),
                 "sort_order": int(r[5] or 0),
+                "provider_model_id": r[6] or "",
             }
             for r in rows
         ]
@@ -103,6 +125,23 @@ def list_models(include_disabled: bool = True, provider: Optional[str] = None) -
         conn.close()
 
 
+def resolve_provider_model_id(model_ref: str) -> str:
+    """Resolve live CMS provider_model_id by model ID or role label (case-insensitive)."""
+    ref = (model_ref or "").strip()
+    if not ref:
+        return ""
+    conn = tc_db.get_connection()
+    try:
+        ensure_cms_seeded(conn)
+        row = conn.execute(
+            "SELECT provider_model_id FROM cms_models WHERE id = ? OR LOWER(label) = LOWER(?) LIMIT 1",
+            (ref, ref),
+        ).fetchone()
+        return (row[0] or "").strip() if row else ""
+    finally:
+        conn.close()
+
+
 def update_model(
     model_id: str,
     *,
@@ -110,6 +149,7 @@ def update_model(
     description: Optional[str] = None,
     required_tier: Optional[str] = None,
     enabled: Optional[bool] = None,
+    provider_model_id: Optional[str] = None,
 ) -> Optional[dict]:
     """Update a model entry in cms_models."""
     conn = tc_db.get_connection()
@@ -133,13 +173,16 @@ def update_model(
         if enabled is not None:
             updates.append("enabled = ?")
             params.append(1 if enabled else 0)
+        if provider_model_id is not None:
+            updates.append("provider_model_id = ?")
+            params.append(provider_model_id.strip())
         if updates:
             params.append(model_id)
             conn.execute(f"UPDATE cms_models SET {', '.join(updates)} WHERE id = ?", params)
             conn.commit()
     finally:
         conn.close()
-    for m in list_models(include_disabled=True):
+    for m in list_models(include_disabled=True, provider="all"):
         if m["id"] == model_id:
             return m
     return None
