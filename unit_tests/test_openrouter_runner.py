@@ -272,3 +272,46 @@ def test_provider_aware_cms_subscription_and_orchestrator(monkeypatch, tmp_path)
     assert "gemini-4-hydrogen-low" in agy_ids
     assert all("/" not in mid for mid in agy_ids)
     assert orchestrator.get_role_routes()["coder"] == "gemini-4-carbon-medium"
+
+
+def test_draft_test_cases_tool_registers_draft(monkeypatch, tmp_path):
+    repo_root = Path(__file__).resolve().parent.parent
+    tmp_db = tmp_path / "draft_tool.db"
+    monkeypatch.setenv("MAHYRAI_DB_PATH", str(tmp_db))
+
+    out, is_err = or_runner.execute_tool(
+        "draft_test_cases",
+        {
+            "items": [{
+                "code": "OR-LOGIN-01",
+                "module": "SauceDemo Web",
+                "title": "Valid login",
+                "pytest_path": "tests/test_saucedemo_login.py::test_login_valid",
+                "priority": "high",
+                "tags": ["smoke"],
+                "steps": [{"action": "Open login page", "test_data": "https://www.saucedemo.com", "expected": "Login form visible"}],
+                "vars": {"username": "standard_user", "password": "secret_sauce"},
+            }]
+        },
+        workspace_id="default",
+        root_dir=repo_root,
+        session_cwd=repo_root,
+    )
+    assert is_err is False, out
+    assert "OR-LOGIN-01" in out
+
+
+def test_run_command_auto_prefixes_bare_tc_cli(monkeypatch, tmp_path):
+    repo_root = Path(__file__).resolve().parent.parent
+    monkeypatch.setenv("MAHYRAI_DB_PATH", str(tmp_path / "cli_prefix.db"))
+
+    out, is_err = or_runner.execute_tool(
+        "run_command",
+        {"command": "qa_harness.tc_cli --help"},
+        workspace_id="default",
+        root_dir=repo_root,
+        session_cwd=repo_root,
+    )
+    assert is_err is False, out
+    assert "exit_code=0" in out
+    assert "draft" in out

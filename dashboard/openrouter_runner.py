@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -89,8 +90,63 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "draft_test_cases",
+            "description": (
+                "Register one or more Draft test cases into the active workspace DB "
+                "(replaces calling qa_harness.tc_cli directly). Always use this when creating Draft TCs."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "description": "List of Draft TC objects to register.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "code": {"type": "string", "description": "Unique TC code, e.g. SD-LOGIN-01."},
+                                "module": {"type": "string", "description": "Application/module display name, e.g. SauceDemo Web."},
+                                "title": {"type": "string", "description": "Short test case title."},
+                                "pytest_path": {
+                                    "type": "string",
+                                    "description": "Must include ::test_<func>, e.g. tests/test_saucedemo_login.py::test_login_valid (or tests/<ws>/... for non-default workspace).",
+                                },
+                                "description": {"type": "string", "description": "Optional summary description."},
+                                "priority": {"type": "string", "enum": ["critical", "high", "normal", "low"]},
+                                "tags": {"type": "array", "items": {"type": "string"}},
+                                "steps": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "action": {"type": "string"},
+                                            "test_data": {"type": "string"},
+                                            "expected": {"type": "string"},
+                                        },
+                                        "required": ["action", "expected"],
+                                    },
+                                },
+                                "vars": {
+                                    "type": "object",
+                                    "description": "Key-value test variables. Keys MUST NOT contain underscore '_' (use e.g. username, password, baseUrl).",
+                                },
+                            },
+                            "required": ["code", "module", "title", "pytest_path"],
+                        },
+                    },
+                },
+                "required": ["items"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "run_command",
-            "description": "Run a shell command in the isolated workspace directory.",
+            "description": (
+                "Run a shell command in the isolated workspace directory. "
+                "Use draft_test_cases to register Draft TCs; for Python modules use .venv/bin/python -m <module>."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -212,10 +268,42 @@ def execute_tool(
         except Exception as exc:
             return f"ERROR: {exc}", True
 
+    if name == "draft_test_cases":
+        raw_items = args.get("items")
+        if raw_items is None and "code" in args:
+            raw_items = [args]
+        if isinstance(raw_items, dict):
+            raw_items = [raw_items]
+        if not isinstance(raw_items, list) or not raw_items:
+            return "ERROR: 'items' must be a non-empty array of Draft TC objects", True
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-m", "qa_harness.tc_cli", "draft", "--json", json.dumps(raw_items)],
+                cwd=str(session_cwd),
+                env=build_workspace_env(os.environ, root_dir, workspace_id, session_cwd),
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            combined = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
+            return _truncate_output(f"exit_code={proc.returncode}\n{combined}"), proc.returncode != 0
+        except subprocess.TimeoutExpired:
+            return "ERROR: draft_test_cases timed out after 60s", True
+        except Exception as exc:
+            return f"ERROR: {exc}", True
+
     if name == "run_command":
         cmd = str(args.get("command") or "").strip()
         if not cmd:
             return "ERROR: command is required", True
+        # Auto-prefix bare qa_harness.tc_cli / tc_cli invocations so models don't hit exit 127
+        if re.match(r"^(?:qa_harness\.tc_cli|tc_cli)(?:\s|$)", cmd):
+            cmd = re.sub(
+                r"^(?:qa_harness\.tc_cli|tc_cli)\b",
+                f'"{sys.executable}" -m qa_harness.tc_cli',
+                cmd,
+                count=1,
+            )
         # Extra check for direct shell access to protected files/dirs
         if _FORBIDDEN_NAME_RE.search(cmd):
             return "BLOCKED: Access to protected files (.env*, AGENTS.md, docs/) is not allowed", True
