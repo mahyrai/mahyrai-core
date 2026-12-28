@@ -878,7 +878,7 @@
           <textarea id="aiPrompt" placeholder="Prompt for Mahyra… (Enter = send, Shift+Enter = new line)"></textarea>
           <div class="aimodel-wrap">
             <button type="button" id="aiModelBtn" class="aimodel-btn" title="Select model">
-              <span id="aiModelChip">Gemini 4 Hydrogen (Low)</span> <span class="aimodel-caret">▾</span>
+              <span id="aiModelChip">Auto (Smart Router)</span> <span class="aimodel-caret">▾</span>
             </button>
             <div class="aimodel-pop" id="aiModelPop" hidden>
               <div class="aimodel-title">Select a model</div>
@@ -2215,7 +2215,7 @@ const AI_MODEL_OPTS = [
   { v: 'claude-sonnet-5-5-medium', t: 'Claude Sonnet 5.5 (Medium)', d: 'Balanced Sonnet model (Pro+)', req: 'pro' },
   { v: 'claude-opus-5-5-low', t: 'Claude Opus 5.5 (Low)', d: 'Flagship complex reasoning (Enterprise)', req: 'enterprise' },
 ];
-let aiModelSel = 'gemini-4-hydrogen-low';   // default ringan & hemat kuota Claude
+let aiModelSel = 'auto';   // default Smart Router (hemat & tier-aware)
 let aiEffort = 'low';       // default low — user bisa naikkan ke High utk tugas kompleks
 let aiSub = { tier: 'free', label: 'Free', tokens_used: 0, tokens_limit: 100000, allowed_models: [], allowed_efforts: ['low', 'medium'] };
 

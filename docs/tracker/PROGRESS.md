@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-28 18:04 WIB*
+*Last updated: 2026-12-28 18:05 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -187,6 +187,7 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 17:56 | `[FIX]` | `feat/openrouter-provider` | Caught in live UI session `20261228-175234-359e8c`: auto-normalized non-`default` workspace `pytest_path` (`tests/<file>` -> `tests/<ws>/<file>`) in `draft_test_cases` and added 2× backoff retry (`1s`, `2s`) for transient OpenRouter errors (`429/500/502/503/504`/URLError) in `call_openrouter()` (`unit_tests/`: `116 passed in 1.39s`). |
 | 17:58 | `[FIX]` | `feat/openrouter-provider` | Fixed Bahasa Indonesia Generate routing (`orchestrator.classify_and_slice()` now routes `buat/buatkan/tulis/generate/script/fase 3/automation` to `coder` -> `qwen/qwen3-coder-next` instead of `flash-lite`) and added action-first `_OPENROUTER_ACTION_RULES` (no redundant confirmations, Playwright `web_helpers.py` only, never fake `default_api.*` text) in `dashboard/openrouter_runner.py` (`unit_tests/`: `117 passed in 1.47s`). |
 | 18:04 | `[HYGIENE]` | `feat/openrouter-provider` | Added permanent `sanitize_paths()` & `sanitize_file()` in `secrets_crypto.py` (strips absolute repo root, home user paths, JUnit XML hostnames, and local hostname), wired into `dashboard/app.py` (`_run_thread`, `run_detail`), `record_cli_run.py`, and `dashboard/openrouter_runner.py` (`execute_tool`), added unit test in `unit_tests/test_security_hardening.py` (`unit_tests/`: `118 passed in 1.42s`), and scrubbed 28 legacy runtime files (`0` leaks in `dashboard/runs/`, `dashboard/ai/`, `tests/`, DBs, and git). |
+| 18:05 | `[UI]` | `feat/openrouter-provider` | Changed default selected model on `/` (`#aiModelChip` & `aiModelSel`) from `gemini-4-hydrogen-low` to `auto` (`Auto (Smart Router)`) in `dashboard/static/index.html`. |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |
