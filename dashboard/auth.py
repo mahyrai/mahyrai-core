@@ -13,11 +13,24 @@ from typing import Optional
 from fastapi import Request
 
 import db as tc_db
+from config.environments import get_cookie_suffix
 
 WS_COOKIE = "mahyrai_ws_key"
 ADMIN_COOKIE = "mahyrai_admin_key"
 SESSION_COOKIE = "mahyrai_session"
 SESSION_TTL_SEC = 7 * 24 * 3600
+
+
+def session_cookie_name(env_name: str | None = None) -> str:
+    return f"{SESSION_COOKIE}{get_cookie_suffix(env_name)}"
+
+
+def ws_cookie_name(env_name: str | None = None) -> str:
+    return f"{WS_COOKIE}{get_cookie_suffix(env_name)}"
+
+
+def admin_cookie_name(env_name: str | None = None) -> str:
+    return f"{ADMIN_COOKIE}{get_cookie_suffix(env_name)}"
 
 LOGIN_RATE_LIMIT_MAX = 5
 LOGIN_RATE_LIMIT_WINDOW_SEC = 300
@@ -206,7 +219,7 @@ def create_session(user: dict) -> str:
 
 
 def get_session_user(request: Request) -> Optional[dict]:
-    token = (request.cookies.get(SESSION_COOKIE) or "").strip()
+    token = (request.cookies.get(session_cookie_name()) or "").strip()
     if not token:
         return None
     conn = tc_db.get_connection()
@@ -248,7 +261,7 @@ def is_admin_authorized(request: Request) -> bool:
         return True
     provided = (
         request.headers.get("x-admin-key")
-        or request.cookies.get(ADMIN_COOKIE)
+        or request.cookies.get(admin_cookie_name())
         or ""
     ).strip()
     return bool(provided) and hmac.compare_digest(provided, expected)
@@ -275,7 +288,7 @@ def workspace_from_request(request: Request) -> Optional[str]:
         return sess["workspace_id"]
     key = (
         request.headers.get("x-workspace-key")
-        or request.cookies.get(WS_COOKIE)
+        or request.cookies.get(ws_cookie_name())
         or ""
     ).strip()
     if not key:

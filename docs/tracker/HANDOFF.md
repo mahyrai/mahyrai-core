@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-25 21:47 WIB*
+*Last updated: 2026-12-26 00:48 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/` (`76 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E), `tests/test_dummy_db.py` (`6/6 passed`).
+- **Test Baseline:** `unit_tests/` (`78 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -118,3 +118,13 @@
 | 2026-12-25 21:42 | `[AI]` | Tahap 2 Technical Harness: added `qa_harness/isolation.py` (`prepare_workspace_cwd()` isolating non-`default` `cwd` from `AGENTS.md`/`docs/`/`.env*`/foreign tests), real-time token tracking + `MAHYRAI_MAX_TOKENS_PER_TURN` cap in `dashboard/ai_harness.py`, and `unit_tests/test_harness_isolation.py` (`unit_tests/`: `75 passed in 0.79s`). |
 | 2026-12-25 21:46 | `[SETUP]` | Hardened `Dockerfile` (`USER mahyra`, `HEALTHCHECK`, optional `INSTALL_PLAYWRIGHT=1` for `ffmpeg` + Chromium) and added `docker-compose.yml` (`staging`/`production` profiles, `docker compose config --quiet` OK, `unit_tests/`: `76 passed in 0.77s`). |
 | 2026-12-25 21:47 | `[PROCESS]` | Synced `docs/tracker/FEATURES.md` (`UI-09`, `UI-10`, `AI-05`, `TEST-07`, `TEST-08`, `INFRA-01`) and updated `HANDOFF.md` test baseline. |
+| 2026-12-25 22:07 | `[FIX]` | Upgraded `pytest` (`9.2.0`), `fastapi` (`0.168.4`), `uvicorn` (`0.58.0`), and `python-multipart` (`0.0.37`) in `requirements.txt` clearing 24 `pip-audit` advisories; ignored unfixed Pillow `CVE-2026-137940` in `ci.yml` and widened `step_snippets` window in `ci_client.py`. |
+| 2026-12-25 22:15 | `[UI]` | Updated branding to `mahyrAI Super-User CMS` / `mahyrAI Database Viewer` and removed `Mahyra CLI` link from `admin.html` & `db.html`. |
+| 2026-12-25 22:19 | `[SETUP]` | Separated `staging` DB (`data/staging/testcases.db`) and runs dir (`dashboard/runs/staging`) from `dev` in `config/environments.py`, updated `unit_tests/test_environments.py`, `run_tc.sh` comment, and `.github/workflows/ci.yml` hygiene check (`unit_tests/`: `73 passed in 0.78s`). |
+| 2026-12-25 22:23 | `[FIX]` | Removed `idx >= 5` cap in `dashboard/ci_client.py` (`fetch_ci_runs`) so all displayed CI rows (not just top 5) populate pipeline stage dots via `_COMPLETED_JOBS_CACHE`; added unit test in `unit_tests/test_admin_ci.py` (`unit_tests/`: `74 passed in 0.82s`). |
+| 2026-12-25 22:36 | `[SETUP]` | Added manual `Deploy Production` pipeline (`.github/workflows/deploy-production.yml` via Tailscale OAuth + SSH to `mahyr-server`), `POST /api/admin/ci/deploy-production`, `Backup → Pull → Restart → Smoke` pipeline nodes/snippets, and typed `DEPLOY` confirmation modal in `/admin#cicd` (`unit_tests/`: `75 passed in 0.83s`). |
+| 2026-12-25 22:45 | `[SETUP]` | Implemented Staging → Production commit-SHA promotion gate in `dashboard/ci_client.py`, HTTP `409` guards in `dashboard/app.py`, and auto-disable button states/tooltips in `dashboard/static/admin.html` (`unit_tests/`: `76 passed in 0.80s`). |
+| 2026-12-25 22:54 | `[PROCESS]` | Added `docs/DEPLOY_PRODUCTION_SETUP.md` one-time setup guide for `mahyr-server` (SSH deploy key, Tailscale OAuth/ACL, GitHub Secrets, release & rollback flow). |
+| 2026-12-25 22:55 | `[HYGIENE]` | Removed 4 external/sample test scripts from `tests/` and cleaned non-superuser accounts/external TCs in local DBs, leaving only `admin@mahyrai.local` (`superadmin`, `default`) plus `unit_tests/` (`76 passed in 0.77s`) and `self_tests/`. |
+| 2026-12-25 23:35 | `[FIX]` | Isolated `dev`, `staging`, and `production` across `get_ai_dir()` (`dashboard/ai/<env>`), sibling `get_runs_dir()` (`dashboard/runs/production`), `get_data_dir()` (`.data_key` & `known_devices.json`), and per-env auth cookie suffixes (`_dev`, `_staging`, `""`) in `config/environments.py`, `dashboard/auth.py`, `dashboard/app.py`, `secrets_crypto.py`, and `unit_tests/test_environments.py` (`unit_tests/`: `77 passed in 0.80s`). |
+| 2026-12-26 00:48 | `[UI]` | Added `Connect` pre-flight node (`Validate`, `Tailscale`, `SSH`) to `Deploy Production` stepper and universal `ensureFailureVisible()` fallback in `dashboard/static/admin.html`, plus `connect` step snippet parsing in `dashboard/ci_client.py` and `test_parse_pytest_log_prod_connect_snippets()` in `unit_tests/test_admin_ci.py` (`unit_tests/`: `78 passed in 0.80s`). |
