@@ -145,3 +145,129 @@ def test_real_user_password_login_and_session(tmp_path, monkeypatch):
     assert "email" in db_res["columns"]
     pw_idx = db_res["columns"].index("password_hash")
     assert all(str(row[pw_idx]).endswith("…") for row in db_res["rows"])
+
+
+def test_admin_create_user_with_tier(monkeypatch, tmp_path):
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "admin_user_tier.db")
+    monkeypatch.setenv("MAHYRAI_REQUIRE_AUTH", "1")
+
+    from dashboard import auth, subscription
+
+    created = dash_app.admin_create_user({
+        "email": "pro@acme.test",
+        "password": "secret",
+        "workspace_id": "acme-pro",
+        "role": "user",
+        "tier": "pro",
+    })
+    assert created["tier"] == "pro"
+    assert created["workspace_id"] == "acme-pro"
+    assert subscription.get_subscription("acme-pro")["tier"] == "pro"
+
+    conn = tc_db.get_connection()
+    try:
+        ws_row = conn.execute("SELECT id, access_key FROM workspaces WHERE id = ?", ("acme-pro",)).fetchone()
+    finally:
+        conn.close()
+    assert ws_row is not None
+    assert ws_row[1] and ws_row[1].startswith("mhr_")
+
+    try:
+        dash_app.admin_create_user({
+            "email": "bad@acme.test",
+            "password": "secret",
+            "workspace_id": "acme-bad",
+            "role": "user",
+            "tier": "invalid-tier",
+        })
+        assert False, "Expected HTTPException 400"
+    except dash_app.HTTPException as exc:
+        assert exc.status_code == 400
+
+    assert all(u["email"] != "bad@acme.test" for u in auth.list_users())
+
+
+def test_superadmin_sandbox_workspace_switcher(monkeypatch, tmp_path):
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "sandbox_ws.db")
+    monkeypatch.setenv("MAHYRAI_ENV", "dev")
+    monkeypatch.setenv("MAHYRAI_REQUIRE_AUTH", "1")
+
+    from dashboard import auth, subscription
+
+    admin_user = auth.create_user("boss@mahyrai.local", "secret123", role="superadmin", workspace_id="default")
+    normal_user = auth.create_user("user@mahyrai.local", "secret123", role="user", workspace_id="rista-ws")
+    admin_tok = auth.create_session(admin_user)
+    user_tok = auth.create_session(normal_user)
+
+    sess_cookie = auth.session_cookie_name()
+    sb_cookie = auth.sandbox_ws_cookie_name()
+
+    # Superadmin switches to sandbox-free -> sets cookie & enforces free tier
+    req_admin = _make_request("/api/auth/sandbox-workspace", cookies={sess_cookie: admin_tok})
+    r_sw = dash_app.switch_sandbox_workspace({"workspace_id": "sandbox-free"}, req_admin)
+    assert r_sw.status_code == 200
+    assert f"{sb_cookie}=sandbox-free" in r_sw.headers["set-cookie"]
+    assert subscription.get_subscription("sandbox-free")["tier"] == "free"
+
+    req_sb = _make_request("/", cookies={sess_cookie: admin_tok, sb_cookie: "sandbox-free"})
+    assert auth.workspace_from_request(req_sb) == "sandbox-free"
+
+    # Switching back to default clears override
+    r_back = dash_app.switch_sandbox_workspace({"workspace_id": "default"}, req_admin)
+    assert r_back.status_code == 200
+
+    # Superadmin cannot switch to or forge a real user workspace
+    try:
+        dash_app.switch_sandbox_workspace({"workspace_id": "rista-ws"}, req_admin)
+        assert False, "Expected HTTPException 400"
+    except dash_app.HTTPException as exc:
+        assert exc.status_code == 400
+
+    req_forged = _make_request("/", cookies={sess_cookie: admin_tok, sb_cookie: "rista-ws"})
+    assert auth.workspace_from_request(req_forged) == "default"
+
+    # Non-superadmin gets 403 and cookie forgery is ignored
+    req_user = _make_request("/api/auth/sandbox-workspace", cookies={sess_cookie: user_tok})
+    try:
+        dash_app.switch_sandbox_workspace({"workspace_id": "sandbox-free"}, req_user)
+        assert False, "Expected HTTPException 403"
+    except dash_app.HTTPException as exc:
+        assert exc.status_code == 403
+
+    req_user_forged = _make_request("/", cookies={sess_cookie: user_tok, sb_cookie: "sandbox-free"})
+    assert auth.workspace_from_request(req_user_forged) == "rista-ws"
+
+
+def test_workspace_id_validation_rejects_emails_and_bad_slugs(monkeypatch, tmp_path):
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "ws_validate.db")
+    monkeypatch.setenv("MAHYRAI_REQUIRE_AUTH", "1")
+
+    for bad_ws in ("rociana-test@mahyrai.local", "Bad Space", "UPPER", "../evil", "a"):
+        try:
+            dash_app.admin_create_user({
+                "email": f"u_{hash(bad_ws) & 0xffff}@acme.test",
+                "password": "secret",
+                "workspace_id": bad_ws,
+                "role": "user",
+                "tier": "free",
+            })
+            assert False, f"Expected HTTPException 400 for user workspace_id={bad_ws!r}"
+        except dash_app.HTTPException as exc:
+            assert exc.status_code == 400
+
+        try:
+            dash_app.admin_create_workspace({"id": bad_ws, "name": "Bad", "tier": "free"})
+            assert False, f"Expected HTTPException 400 for workspace id={bad_ws!r}"
+        except dash_app.HTTPException as exc:
+            assert exc.status_code == 400
+
+    ok_user = dash_app.admin_create_user({
+        "email": "rociana@acme.test",
+        "password": "secret",
+        "workspace_id": "rociana-ws",
+        "role": "user",
+        "tier": "free",
+    })
+    assert ok_user["workspace_id"] == "rociana-ws"
+    ok_ws = dash_app.admin_create_workspace({"id": "team_01", "name": "Team 01", "tier": "pro"})
+    assert ok_ws["id"] == "team_01"

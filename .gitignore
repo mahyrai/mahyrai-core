@@ -20,3 +20,5 @@ data/*.db-shm
 data/.data_key
 data/dev/
 data/staging/
+data/production/
+tests/sandbox-*/

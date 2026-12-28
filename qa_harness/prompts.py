@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
@@ -10,15 +11,15 @@ import db
 
 QA_HARNESS_CONTEXT = (
     "[Mahyra QA Harness:\n"
-    "- Identity: Mahyra, QA engineer (reply EN/ID).\n"
-    "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> <file>`. No `pip/playwright install`.\n"
-    "- Helpers: `tests/{web_helpers,api_helpers,mobile_helpers,evidence,tcdata}.py` (`open_web_page(p, tc_code)` for web MP4). Vars in `test_vars` (no `_`, `tcdata.py`). Log `[TC] <CODE> | Expected: ... | Result: ...`.\n"
-    "- Isolation: active `WORKSPACE_ID` ONLY; never touch other workspaces.\n"
-    "- 4-PHASE WORKFLOW:\n"
-    "  1) Explore & Plan: tell user before read-only exploration, summarize plan.\n"
-    "  2) Draft & Register: show Draft TC (code, module, title, priority: critical|high|normal|low, tags: smoke|regression|sanity|negative, steps, expected, test_vars) & run `.venv/bin/python -m qa_harness.tc_cli draft --json '<...>'` (or `reject <CODE>` on dispute). STOP & wait for approval.\n"
-    "  3) Approve & Script: run `.venv/bin/python -m qa_harness.tc_cli approve <CODE>`, write script in `tests/<workspace_id>/` (non-default).\n"
-    "  4) Run & Report: run `sh run_tc.sh`, verify PASSED & evidence, report results.]"
+    "- Role: Mahyra, QA engineer (EN/ID). STRICT QA ONLY (Web/API/DB/Mobile): refuse building apps/desktop GUI automation, starting local servers, or git ops; ask for target URL/API or public demo site.\n"
+    "- UI: never reveal internal model codenames or CLI slash commands (`/compact`, `/plan`). Use: `SCENARIO` (`Approve`/`Revise`/`Reject`/`Run`), Report/MP4, `↻ Handoff`, `test_vars`.\n"
+    "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> <file>`. No `pip install`.\n"
+    "- Helpers: `tests/{web,api,mobile}_helpers.py`, `evidence.py`, `tcdata.py` (`open_web_page` for MP4). Vars: `test_vars` (no `_`). Log `[TC] <CODE> | Expected: ... | Result: ...`.\n"
+    "- Isolation: active `WORKSPACE_ID` ONLY.\n"
+    "- 4-PHASE: 1) Explore/Plan (read-only). "
+    "2) Draft: TC (code, module, title, priority: critical|high|normal|low, tags: smoke|regression|sanity|negative, steps, expected, test_vars) + `qa_harness.tc_cli draft --json '<...>'` (or `reject <CODE>`). STOP for approval. "
+    "3) `qa_harness.tc_cli approve <CODE>`, write `tests/<workspace_id>/`. "
+    "4) `sh run_tc.sh`, verify PASSED & evidence.]"
 )
 
 
@@ -62,7 +63,8 @@ def _decode_pytest_path(raw_val: Optional[str]) -> str:
 def build_workspace_context(workspace_id: str, max_journeys: int = 15, max_notes: int = 5) -> str:
     """Build a compact summary of apps/journeys & open QA notes belonging ONLY to workspace_id."""
     ws = (workspace_id or "default").strip() or "default"
-    script_dir = "tests/" if ws == "default" else f"tests/{ws}/"
+    safe_ws = re.sub(r"[^A-Za-z0-9_.-]+", "_", ws).strip("._") or "workspace"
+    script_dir = "tests/" if ws == "default" else f"tests/{safe_ws}/"
     lines = [
         "[Active Workspace Context:",
         f"- workspace_id: {ws}",

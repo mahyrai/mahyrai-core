@@ -11,13 +11,14 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from dashboard import cms, subscription
-from qa_harness.isolation import prepare_workspace_cwd
+from dashboard import cms, openrouter_runner, subscription
+from qa_harness.isolation import build_workspace_env, prepare_workspace_cwd
 from qa_harness.prompts import (
     QA_HARNESS_CONTEXT,
     build_run_context,
     build_workspace_context,
 )
+from qa_harness.scope_guard import check_raw_event
 
 AI_HARNESS_CONTEXT = QA_HARNESS_CONTEXT
 
@@ -44,6 +45,11 @@ AI_MODELS = {
     "claude-opus-5-5-low",
     "claude-opus-5-5-medium",
     "claude-opus-5-5-high",
+    "google/gemini-2.5-flash-lite",
+    "google/gemini-3.1-flash-lite",
+    "qwen/qwen3-coder-next",
+    "google/gemini-2.5-pro-preview",
+    "anthropic/claude-sonnet-4.6",
     None,
 }
 AI_EFFORTS = {"low", "medium", "high", None}
@@ -58,6 +64,18 @@ MEDIA_MAX = int(os.getenv("MAHYRAI_MEDIA_MAX_MB", "50")) * 1024 * 1024  # defaul
 AI_STALL_SEC = int(os.getenv("MAHYRAI_AI_STALL_SEC", "240"))
 AI_MAX_TURNS = int(os.getenv("MAHYRAI_AI_MAX_TURNS", "80"))
 AI_MAX_TOKENS_PER_TURN = int(os.getenv("MAHYRAI_MAX_TOKENS_PER_TURN", "250000"))
+AI_AUTO_HANDOFF_TOKENS = int(os.getenv("MAHYRAI_AUTO_HANDOFF_TOKENS", "120000"))
+AI_AUTO_HANDOFF_TURNS = int(os.getenv("MAHYRAI_AUTO_HANDOFF_TURNS", "12"))
+
+
+def resolve_provider() -> str:
+    """Resolve active LLM execution provider: 'openrouter' or 'agy'."""
+    raw = os.getenv("MAHYRAI_AI_PROVIDER", "auto").strip().lower()
+    if raw == "openrouter":
+        return "openrouter"
+    if raw == "agy":
+        return "agy"
+    return "openrouter" if os.getenv("OPENROUTER_API_KEY", "").strip() else "agy"
 
 
 def _extract_usage_tokens(raw: dict) -> int:
@@ -287,7 +305,7 @@ def generate_title(
                     (sdir / "meta.json").write_text(json.dumps(meta0, indent=2))
                 return
 
-    if os.getenv("MAHYRAI_AI_TITLE", "0") != "1":
+    if os.getenv("MAHYRAI_AI_TITLE", "0") != "1" or resolve_provider() == "openrouter":
         raw = " ".join((prompt or "").split())
         title = raw[:55].rstrip(" .") + ("…" if len(raw) > 55 else "")
     else:
@@ -336,13 +354,17 @@ def session_conversation_id(sdir: Path, meta: dict) -> Optional[str]:
     return None
 
 
-def any_running(ai_dir: Path, except_sid: Optional[str] = None) -> bool:
-    """Cek apakah ada sesi AI lain yang masih berstatus 'running'."""
+def any_running(ai_dir: Path, except_sid: Optional[str] = None, workspace_id: Optional[str] = None) -> bool:
+    """Cek apakah ada sesi AI lain yang masih berstatus 'running' (opsional per workspace)."""
+    target_ws = (workspace_id or "").strip() if workspace_id is not None else None
     for d in ai_dir.iterdir():
         if d.is_dir() and d.name != except_sid:
             m = load_meta(d)
-            if m and m.get("status") == "running":
-                return True
+            if not m or m.get("status") != "running":
+                continue
+            if target_ws is not None and (m.get("workspace_id") or "default") != target_ws:
+                continue
+            return True
     return False
 
 
@@ -397,6 +419,19 @@ def build_session_handoff(sdir: Path, max_prompts: int = 4) -> str:
         lines.append(f"- Ringkasan jawaban terakhir AI: {last_reply}")
     lines.append("- Lanjutkan task di atas dengan efisien; cek `docs/tracker/HANDOFF.md` & `PROGRESS.md` bila perlu konteks repo.")
     return "\n".join(lines)
+
+
+def should_auto_handoff(meta: Optional[dict], has_resume: bool) -> tuple[bool, str]:
+    """Return (should_compact, reason) when an ongoing session exceeds token or turn thresholds."""
+    if not has_resume or not isinstance(meta, dict):
+        return False, ""
+    tokens = int(meta.get("total_tokens") or 0)
+    if AI_AUTO_HANDOFF_TOKENS > 0 and tokens >= AI_AUTO_HANDOFF_TOKENS:
+        return True, f"tokens ({tokens:,} >= {AI_AUTO_HANDOFF_TOKENS:,})"
+    turns_since = int(meta.get("messages") or 0) - int(meta.get("last_handoff_turn") or 0)
+    if AI_AUTO_HANDOFF_TURNS > 0 and turns_since >= AI_AUTO_HANDOFF_TURNS:
+        return True, f"turns ({turns_since} >= {AI_AUTO_HANDOFF_TURNS})"
+    return False, ""
 
 
 def _collect_turn_runs(
@@ -478,13 +513,114 @@ def run_session(
     ws_ctx = build_workspace_context(workspace_id)
     combined_ctx = f"{sys_ctx}\n\n{ws_ctx}" if ws_ctx else sys_ctx
     ctx_hash = hashlib.sha256(combined_ctx.encode()).hexdigest()[:12]
+
+    do_handoff, handoff_reason = should_auto_handoff(meta0, bool(resume))
+    auto_handoff_ev = None
+    handoff_ctx = ""
+    if do_handoff:
+        handoff_ctx = build_session_handoff(sdir)
+        resume = None
+        auto_handoff_ev = {
+            "type": "auto_handoff",
+            "reason": handoff_reason,
+            "prev_tokens": int(meta0.get("total_tokens") or 0),
+            "prev_turns": int(meta0.get("messages") or 0),
+        }
+
     full_prompt = with_media(prompt, media, media_dir)
+    if do_handoff and full_prompt.strip():
+        full_prompt = f"{handoff_ctx}\n\n[Latest user message]\n{full_prompt}"
     if full_prompt.strip() and (not resume or meta0.get("ctx_hash") != ctx_hash):
         full_prompt = f"{full_prompt}\n\n{combined_ctx}"
     if run_id and runs_dir is not None:
         ctx = build_run_context(runs_dir, run_id)
         if ctx:
             full_prompt = f"{full_prompt}\n\n{ctx}"
+
+    provider = resolve_provider()
+    started = time.time()
+    session_cwd = prepare_workspace_cwd(root_dir, workspace_id)
+
+    if provider == "openrouter":
+        or_user_prompt = with_media(prompt, media, media_dir)
+        if do_handoff and or_user_prompt.strip():
+            or_user_prompt = f"{handoff_ctx}\n\n[Latest user message]\n{or_user_prompt}"
+        if run_id and runs_dir is not None:
+            rctx = build_run_context(runs_dir, run_id)
+            if rctx:
+                or_user_prompt = f"{or_user_prompt}\n\n{rctx}"
+
+        with open(sdir / "events.jsonl", "a") as ef:
+            if auto_handoff_ev:
+                buf["lines"].append(auto_handoff_ev)
+                ef.write(json.dumps(auto_handoff_ev, ensure_ascii=False) + "\n")
+            ef.write(json.dumps({
+                "type": "prompt",
+                "prompt": prompt,
+                "media": [{"stored": m} for m in media],
+            }, ensure_ascii=False) + "\n")
+            ef.flush()
+
+            def _emit_or(ev: dict) -> None:
+                if ev.get("type") == "result":
+                    turn_runs = _collect_turn_runs(runs_dir, started, workspace_id)
+                    if turn_runs:
+                        ev["runs"] = turn_runs
+                buf["lines"].append(ev)
+                ef.write(json.dumps(ev, ensure_ascii=False) + "\n")
+                ef.flush()
+
+            status, result, turn_tokens, cost_usd, num_turns, error_detail = openrouter_runner.run_openrouter_turn(
+                sid=sid,
+                sdir=sdir,
+                system_ctx=combined_ctx,
+                user_prompt=or_user_prompt,
+                model=model,
+                resume=bool(resume),
+                do_handoff=do_handoff,
+                root_dir=root_dir,
+                session_cwd=session_cwd,
+                workspace_id=workspace_id,
+                buf=buf,
+                emit=_emit_or,
+                max_turns=AI_MAX_TURNS,
+                max_tokens_per_turn=AI_MAX_TOKENS_PER_TURN,
+            )
+
+        if ai_live.get(sid) is not buf:
+            return
+        if title_thr:
+            title_thr.join(timeout=15)
+        old = load_meta(sdir) or {}
+        used_model = result.get("model") or openrouter_runner.resolve_openrouter_model(model)
+        if turn_tokens:
+            subscription.record_token_usage(workspace_id, turn_tokens, model=used_model)
+        new_messages = (old.get("messages") or 0) + 1
+        meta = {
+            "id": sid,
+            "workspace_id": old.get("workspace_id") or workspace_id,
+            "prompt": old.get("prompt") or prompt or "(lampiran)",
+            "title": old.get("title") or "",
+            "messages": new_messages,
+            "provider": "openrouter",
+            "model": used_model,
+            "claude_session_id": result.get("session_id"),
+            "started": old.get("started", started),
+            "last_active": time.time(),
+            "duration": round((result.get("duration_ms") or 0) / 1000, 2)
+                        or round(time.time() - started, 2),
+            "status": status,
+            **({"error_detail": error_detail} if error_detail else {}),
+            "total_tokens": turn_tokens if do_handoff else ((old.get("total_tokens") or 0) + turn_tokens),
+            "cost_usd": round(float(old.get("cost_usd") or 0.0) + cost_usd, 6),
+            "num_turns": (old.get("num_turns") or 0) + num_turns,
+            "ctx_hash": ctx_hash,
+            "last_handoff_turn": new_messages if do_handoff else int(old.get("last_handoff_turn") or 0),
+            "handoff_count": int(old.get("handoff_count") or 0) + (1 if do_handoff else 0),
+        }
+        (sdir / "meta.json").write_text(json.dumps(meta, indent=2))
+        buf["done"] = True
+        return
 
     cmd = [
         AGY_BIN, "-p", full_prompt,
@@ -498,12 +634,13 @@ def run_session(
     if resume:
         cmd += ["--conversation", resume]
 
-    started = time.time()
     result: dict = {}
     observed_tokens = 0
-    session_cwd = prepare_workspace_cwd(root_dir, workspace_id)
     adapter = AgyStreamAdapter(root_dir, model)
     with open(sdir / "events.jsonl", "a") as ef, open(sdir / "stderr.log", "a") as sf:
+        if auto_handoff_ev:
+            buf["lines"].append(auto_handoff_ev)
+            ef.write(json.dumps(auto_handoff_ev, ensure_ascii=False) + "\n")
         ef.write(json.dumps({
             "type": "prompt",
             "prompt": prompt,
@@ -514,7 +651,7 @@ def run_session(
             proc = subprocess.Popen(
                 cmd,
                 cwd=session_cwd,
-                env={**os.environ, "WORKSPACE_ID": workspace_id, "PYTHONPATH": str(root_dir)},
+                env=build_workspace_env(os.environ, root_dir, workspace_id, session_cwd),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
@@ -567,6 +704,13 @@ def run_session(
                     buf["lines"].append(note_ev)
                 continue
             buf["last"] = time.time()
+            violation = check_raw_event(raw, workspace_id, root_dir, session_cwd)
+            if violation:
+                sf.write(f"[scope_guard] {violation}\n")
+                sf.flush()
+                buf["scope_blocked"] = violation
+                _kill_proc_tree(proc, signal.SIGKILL)
+                break
             ev_tokens = _extract_usage_tokens(raw)
             if ev_tokens > observed_tokens:
                 observed_tokens = ev_tokens
@@ -611,7 +755,18 @@ def run_session(
                 break
         proc.wait()
         buf.pop("proc", None)
-        if not result and (buf.get("stopped") or turns >= AI_MAX_TURNS or buf.get("token_cut")):
+        _kill_proc_tree(proc, signal.SIGTERM)
+        if buf.get("scope_blocked") and not result:
+            stop_ev = {
+                "type": "result",
+                "subtype": "error",
+                "error": f"Blocked by QA Scope Guard: {buf['scope_blocked']}",
+                "duration_ms": round((time.time() - started) * 1000),
+            }
+            buf["lines"].append(stop_ev)
+            ef.write(json.dumps(stop_ev, ensure_ascii=False) + "\n")
+            ef.flush()
+        elif not result and (buf.get("stopped") or turns >= AI_MAX_TURNS or buf.get("token_cut")):
             sub = "stopped" if buf.get("stopped") else "cut"
             stop_ev = {
                 "type": "result",
@@ -632,13 +787,14 @@ def run_session(
     turn_tokens = max((result.get("usage") or {}).get("total_tokens") or 0, observed_tokens)
     if turn_tokens:
         subscription.record_token_usage(workspace_id, turn_tokens)
+    new_messages = (old.get("messages") or 0) + 1
     meta = {
         "id": sid,
         "workspace_id": old.get("workspace_id") or workspace_id,
         "prompt": old.get("prompt") or prompt or "(lampiran)",
         "title": old.get("title") or "",
-        "messages": (old.get("messages") or 0) + 1,
-        "claude_session_id": result.get("session_id") or old.get("claude_session_id"),
+        "messages": new_messages,
+        "claude_session_id": result.get("session_id") if do_handoff else (result.get("session_id") or old.get("claude_session_id")),
         "started": old.get("started", started),
         "last_active": time.time(),
         "duration": round((result.get("duration_ms") or 0) / 1000, 2)
@@ -646,9 +802,12 @@ def run_session(
         "status": "stopped" if stopped else ("cut" if cut else (
                   "done" if proc.returncode == 0 and result.get("subtype") == "success"
                   else "error")),
-        "total_tokens": turn_tokens or old.get("total_tokens") or 0,
+        **({"error_detail": buf["scope_blocked"]} if buf.get("scope_blocked") else {}),
+        "total_tokens": turn_tokens if do_handoff else (turn_tokens or old.get("total_tokens") or 0),
         "num_turns": (old.get("num_turns") or 0) + (result.get("num_turns") or 0),
         "ctx_hash": ctx_hash,
+        "last_handoff_turn": new_messages if do_handoff else int(old.get("last_handoff_turn") or 0),
+        "handoff_count": int(old.get("handoff_count") or 0) + (1 if do_handoff else 0),
     }
     (sdir / "meta.json").write_text(json.dumps(meta, indent=2))
     buf["done"] = True

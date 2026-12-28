@@ -26,6 +26,12 @@ def log_tc(tc_id: str, expected: str, result: str) -> None:
     print(f"[TC] {tc_id} | Expected: {expected} | Result: {result}", flush=True)
 
 
+def get_appium_url(default: str = "http://127.0.0.1:4723") -> str:
+    """Return active Appium server URL (honoring APPIUM_URL injected by device bridge)."""
+    raw = (os.getenv("APPIUM_URL") or default).strip()
+    return raw.rstrip("/")
+
+
 def load_capabilities(
     caps_set: Optional[str] = None,
     caps_file: Optional[Path] = None,

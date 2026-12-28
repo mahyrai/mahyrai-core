@@ -2,12 +2,32 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 from typing import Optional
 
 import db as tc_db
 from dashboard import auth
+
+
+def active_ai_provider() -> str:
+    """Resolve active LLM provider ('openrouter' or 'agy') without circular imports."""
+    raw = os.getenv("MAHYRAI_AI_PROVIDER", "auto").strip().lower()
+    if raw == "openrouter":
+        return "openrouter"
+    if raw == "agy":
+        return "agy"
+    return "openrouter" if os.getenv("OPENROUTER_API_KEY", "").strip() else "agy"
+
+
+OPENROUTER_CMS_MODELS = [
+    ("google/gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite", "Ultra-fast & cheapest ($0.10/M in · 3/3 eval)", "free", 1, 10),
+    ("google/gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite", "Fast & crisp reasoning ($0.25/M in · 3/3 eval)", "bronze", 1, 20),
+    ("qwen/qwen3-coder-next", "Qwen3 Coder Next", "Best-value QA coder ($0.12/M in · 3/3 eval)", "bronze", 1, 30),
+    ("google/gemini-2.5-pro-preview", "Gemini 2.5 Pro", "Deep reasoning & complex flows ($1.25/M in)", "pro", 1, 40),
+    ("anthropic/claude-sonnet-4.6", "Claude Sonnet 4.6", "Flagship debugger & complex fixes ($3/M in · 3/3 eval)", "pro", 1, 50),
+]
 
 DEFAULT_CMS_MODELS = [
     ("gemini-4-hydrogen-low", "Gemini 4 Hydrogen (Low)", "Light, fast, token-saving", "free", 1, 10),
@@ -27,7 +47,7 @@ DEFAULT_CMS_MODELS = [
 
 
 def ensure_cms_seeded(conn=None) -> None:
-    """Idempotently seed default CMS model registry if empty."""
+    """Idempotently seed default AGY & OpenRouter CMS model registries."""
     own = conn is None
     if own:
         conn = tc_db.get_connection()
@@ -40,13 +60,21 @@ def ensure_cms_seeded(conn=None) -> None:
                 DEFAULT_CMS_MODELS,
             )
             conn.commit()
+        cur = conn.executemany(
+            "INSERT OR IGNORE INTO cms_models (id, label, description, required_tier, enabled, sort_order) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            OPENROUTER_CMS_MODELS,
+        )
+        if cur.rowcount:
+            conn.commit()
     finally:
         if own:
             conn.close()
 
 
-def list_models(include_disabled: bool = True) -> list[dict]:
-    """Return all CMS-configured AI models ordered by sort_order."""
+def list_models(include_disabled: bool = True, provider: Optional[str] = None) -> list[dict]:
+    """Return CMS-configured AI models filtered by active provider ('openrouter', 'agy', or 'all')."""
+    prov = (provider or active_ai_provider()).strip().lower()
     conn = tc_db.get_connection()
     try:
         ensure_cms_seeded(conn)
@@ -55,7 +83,7 @@ def list_models(include_disabled: bool = True) -> list[dict]:
             q += " WHERE enabled = 1"
         q += " ORDER BY sort_order ASC, id ASC"
         rows = conn.execute(q).fetchall()
-        return [
+        out = [
             {
                 "id": r[0],
                 "label": r[1],
@@ -66,6 +94,11 @@ def list_models(include_disabled: bool = True) -> list[dict]:
             }
             for r in rows
         ]
+        if prov == "openrouter":
+            return [m for m in out if "/" in m["id"]]
+        if prov == "agy":
+            return [m for m in out if "/" not in m["id"]]
+        return out
     finally:
         conn.close()
 
@@ -391,6 +424,9 @@ def upsert_workspace(
 
     conn = tc_db.get_connection()
     try:
+        exists = conn.execute("SELECT 1 FROM workspaces WHERE id = ?", (clean_id,)).fetchone()
+        if not exists:
+            auth.validate_workspace_id(clean_id)
         conn.execute(
             "INSERT OR IGNORE INTO workspaces (id, name, access_key, created_at) VALUES (?, ?, ?, ?)",
             (clean_id, name or clean_id, auth.generate_access_key(), now),
