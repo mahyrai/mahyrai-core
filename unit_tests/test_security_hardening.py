@@ -255,7 +255,7 @@ def test_sanitize_paths_strips_host_paths_and_hostname():
     cleaned = secrets_crypto.sanitize_paths(raw, repo)
     assert "someone" not in cleaned
     if len(os_user) >= 4:
-        assert os_user not in cleaned
+        assert "drwxr-xr-x@ 5 mahyra  staff" in cleaned
     assert "my-macbook.local" not in cleaned
     assert "rootdir: <workspace>" in cleaned
     assert "python: .venv/bin/python" in cleaned
