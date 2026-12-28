@@ -487,3 +487,29 @@ def test_openrouter_tier_limits_and_credit_multiplier(monkeypatch, tmp_path):
     assert subscription.get_subscription("w-pro")["tokens_used"] == 1000
     subscription.record_token_usage("w-pro", 1000, model="anthropic/claude-sonnet-4.6")
     assert subscription.get_subscription("w-pro")["tokens_used"] == 9000
+
+
+def test_run_test_tool_normalizes_path_and_executes(monkeypatch, tmp_path):
+    captured = {}
+
+    class _FakeCompleted:
+        returncode = 0
+        stdout = "2 passed in 3.2s"
+        stderr = ""
+
+    def fake_run(cmd, **kwargs):
+        captured["cmd"] = cmd
+        captured["cwd"] = kwargs.get("cwd")
+        return _FakeCompleted()
+
+    monkeypatch.setattr(or_runner.subprocess, "run", fake_run)
+    out, is_err = or_runner.execute_tool(
+        "run_test",
+        {"pytest_path": "diag-ws/test_x.py::test_ok"},
+        workspace_id="diag-ws",
+        root_dir=tmp_path,
+        session_cwd=tmp_path,
+    )
+    assert is_err is False
+    assert "2 passed" in out
+    assert captured["cmd"] == ["sh", "run_tc.sh", "web", "tests/diag-ws/test_x.py::test_ok"]

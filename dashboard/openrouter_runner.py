@@ -40,8 +40,8 @@ _OPENROUTER_ACTION_RULES = (
     "          with open_web_page(p, 'TC-01') as page:\n"
     "              page.goto('https://...')\n"
     "              snap(page, 'step_ok')\n"
-    "Then immediately call `run_command` with `sh run_tc.sh <pytest_path>` to execute and verify.\n"
-    "- NEVER waste turns running `ls`/`find` to search for `result.xml` or `output.log`; read pytest stdout directly from `sh run_tc.sh` and fix failing assertions immediately.\n"
+    "Then immediately call the `run_test` tool with `pytest_path` (e.g. `tests/<ws>/test_login.py` — do NOT use `cd /workspace` or compose raw `sh run_tc.sh` via `run_command`).\n"
+    "- NEVER waste turns running `ls`/`find` to search for `result.xml` or `output.log`; read pytest stdout directly from `run_test` and fix failing assertions immediately.\n"
     "- NEVER output code blocks or fake tool calls like `default_api.*` as plain text — ALWAYS invoke the real tools."
 )
 
@@ -166,10 +166,37 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "run_test",
+            "description": (
+                "Execute an approved test file or single test function via sh run_tc.sh "
+                "inside the active isolated workspace (auto-normalizes tests/<ws>/ prefix, "
+                "records MP4 video, screenshots, and JUnit XML)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pytest_path": {
+                        "type": "string",
+                        "description": "Path like tests/<ws>/test_login.py or tests/<ws>/test_login.py::test_valid.",
+                    },
+                    "caps": {
+                        "type": "string",
+                        "description": "Capability profile: web (default), api, db, android, or ios.",
+                        "enum": ["web", "api", "db", "android", "ios"],
+                    },
+                },
+                "required": ["pytest_path"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "run_command",
             "description": (
                 "Run a shell command in the isolated workspace directory. "
-                "Use draft_test_cases to register Draft TCs; for Python modules use .venv/bin/python -m <module>."
+                "Use draft_test_cases to register Draft TCs and run_test to execute approved tests; "
+                "never run `cd /workspace`."
             ),
             "parameters": {
                 "type": "object",
@@ -363,6 +390,48 @@ def _execute_tool_raw(
             return _truncate_output(f"exit_code={proc.returncode}\n{combined}"), proc.returncode != 0
         except subprocess.TimeoutExpired:
             return "ERROR: draft_test_cases timed out after 60s", True
+        except Exception as exc:
+            return f"ERROR: {exc}", True
+
+    if name == "run_test":
+        raw_pp = str(args.get("pytest_path") or "").strip()
+        if not raw_pp:
+            return "ERROR: 'pytest_path' is required", True
+        while raw_pp.startswith("./"):
+            raw_pp = raw_pp[2:]
+        file_part = raw_pp.split("::", 1)[0]
+        if ".." in Path(file_part).parts:
+            return f"ERROR: Path traversal blocked: {raw_pp}", True
+        ws_clean = (workspace_id or "default").strip() or "default"
+        norm_pp = raw_pp
+        if ws_clean != "default":
+            expected_prefix = f"tests/{ws_clean}/"
+            if norm_pp.startswith(expected_prefix):
+                pass
+            elif norm_pp.startswith(f"{ws_clean}/"):
+                norm_pp = "tests/" + norm_pp
+            elif norm_pp.startswith("tests/"):
+                norm_pp = expected_prefix + norm_pp[len("tests/"):]
+            else:
+                norm_pp = expected_prefix + norm_pp
+        elif not norm_pp.startswith("tests/"):
+            norm_pp = "tests/" + norm_pp
+        caps = str(args.get("caps") or "web").strip().lower()
+        if caps not in ("web", "api", "db", "android", "ios"):
+            caps = "web"
+        try:
+            proc = subprocess.run(
+                ["sh", "run_tc.sh", caps, norm_pp],
+                cwd=str(session_cwd),
+                env=build_workspace_env(os.environ, root_dir, workspace_id, session_cwd),
+                capture_output=True,
+                text=True,
+                timeout=cmd_timeout,
+            )
+            combined = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
+            return _truncate_output(f"exit_code={proc.returncode}\n{combined}"), proc.returncode != 0
+        except subprocess.TimeoutExpired:
+            return f"ERROR: run_test timed out after {cmd_timeout}s", True
         except Exception as exc:
             return f"ERROR: {exc}", True
 
