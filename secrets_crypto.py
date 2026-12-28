@@ -167,6 +167,9 @@ def sanitize_paths(text: Optional[str], root_dir: Optional[Path] = None) -> str:
         out = out.replace(prefix, "~")
 
     out = _HOME_USER_RE.sub("~", out)
+    os_user = home.name.strip()
+    if os_user and len(os_user) >= 4:
+        out = re.sub(rf"(?<=\s){re.escape(os_user)}(?=\s)", "mahyra", out)
     out = _XML_HOST_RE.sub('hostname="mahyrai-runner"', out)
     try:
         host = socket.gethostname().strip()

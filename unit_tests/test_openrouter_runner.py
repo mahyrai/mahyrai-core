@@ -135,6 +135,8 @@ def test_openrouter_tool_loop_and_events(tmp_path):
     assert cost_usd == 0.003
     assert res["subtype"] == "success"
     assert res["usage"]["cost_usd"] == 0.003
+    assert res["usage"]["total_tokens"] == 570
+    assert res["usage"]["context_tokens"] == 320
     assert (tmp_path / "tests" / "demo" / "test_sample.py").is_file()
     assert any(e["type"] == "system" and e["subtype"] == "init" for e in events)
     assert any(e["type"] == "user" for e in events)

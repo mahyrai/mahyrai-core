@@ -2784,7 +2784,8 @@ function aiRenderEvent(ev) {
     let usageTxt = '';
     if (tot) {
       const fmt = fmtAiTok;
-      const pct = Math.min(100, (tot / 1000000) * 100).toFixed(1);
+      const ctxTok = u.context_tokens || tot;
+      const pct = Math.min(100, (ctxTok / 1000000) * 100).toFixed(1);
       const inp = u.input_tokens || 0;
       const out = u.output_tokens || 0;
       const thk = u.thinking_tokens || 0;
@@ -2794,11 +2795,11 @@ function aiRenderEvent(ev) {
       parts.push(cac ? `⚡ Cache ${fmt(cac)}` : 'Cache 0');
       parts.push(`CTX ${pct}%`);
       usageTxt = ' · ' + parts.join(' · ');
-      const hdr = `Context ${pct}% (${fmt(tot)}/1M)` + (cac ? ` · ⚡ ${fmt(cac)} cached` : '');
+      const hdr = `Context ${pct}% (${fmt(ctxTok)}/1M)` + (cac ? ` · ⚡ ${fmt(cac)} cached` : '');
       const costEl = $('#aiCost');
       costEl.textContent = hdr;
-      costEl.title = `Context window: ${pct}% (${tot.toLocaleString()} / 1,000,000 tok)\n`
-        + `Input: ${inp.toLocaleString()} · Output: ${out.toLocaleString()} · Thinking: ${thk.toLocaleString()} · Cache hit: ${cac.toLocaleString()}`;
+      costEl.title = `Context window: ${pct}% (${ctxTok.toLocaleString()} / 1,000,000 tok)\n`
+        + `Billed turn total: ${tot.toLocaleString()} tok · Input: ${inp.toLocaleString()} · Output: ${out.toLocaleString()} · Thinking: ${thk.toLocaleString()} · Cache hit: ${cac.toLocaleString()}`;
     }
     const secs = ev.duration_ms != null ? ' (' + Math.round(ev.duration_ms / 1000) + 's)' : '';
     const sub = ev.subtype || 'error';

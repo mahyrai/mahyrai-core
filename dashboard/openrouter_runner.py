@@ -41,6 +41,7 @@ _OPENROUTER_ACTION_RULES = (
     "              page.goto('https://...')\n"
     "              snap(page, 'step_ok')\n"
     "Then immediately call `run_command` with `sh run_tc.sh <pytest_path>` to execute and verify.\n"
+    "- NEVER waste turns running `ls`/`find` to search for `result.xml` or `output.log`; read pytest stdout directly from `sh run_tc.sh` and fix failing assertions immediately.\n"
     "- NEVER output code blocks or fake tool calls like `default_api.*` as plain text — ALWAYS invoke the real tools."
 )
 
@@ -527,6 +528,7 @@ def run_openrouter_turn(
     total_in = 0
     total_out = 0
     total_tokens = 0
+    last_ctx_tokens = 0
     total_cost = 0.0
     turns = 0
     final_text = ""
@@ -565,6 +567,8 @@ def run_openrouter_turn(
             total_in += in_tok
             total_out += out_tok
             total_tokens += step_tok
+            if step_tok > 0:
+                last_ctx_tokens = step_tok
             total_cost += step_cost
 
             choices = resp.get("choices") or []
@@ -690,6 +694,7 @@ def run_openrouter_turn(
             "input_tokens": total_in,
             "output_tokens": total_out,
             "total_tokens": total_tokens,
+            "context_tokens": last_ctx_tokens or total_tokens,
             "cost_usd": round(total_cost, 6),
         },
     }

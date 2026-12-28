@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 18:29 WIB*
+*Last updated: 2026-12-28 18:35 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -147,3 +147,4 @@
 | 2026-12-28 18:22 | `[FIX]` | Updated `_OPENROUTER_ACTION_RULES` in `dashboard/openrouter_runner.py` to require reading `tests/web_helpers.py` (90–220) and using `with open_web_page(...) as page:` before writing Playwright scripts, preventing `@contextmanager` misuse loops (`unit_tests/`: `120 passed`). |
 | 2026-12-28 18:24 | `[FIX]` | Added 1-arg support (`CAPS_ARG="web"`) to `run_tc.sh` preventing `$2: unbound variable` and routed `lanjutkan|lanjut|continue` to `coder` (`qwen/qwen3-coder-next`) in `dashboard/orchestrator.py`. |
 | 2026-12-28 18:29 | `[FIX]` | Embedded the exact zero-arg `sync_playwright()` + `with open_web_page(p, 'TC-01') as page:` template in `_OPENROUTER_ACTION_RULES` (`dashboard/openrouter_runner.py`), preventing `fixture 'page' not found` loops (`unit_tests/`: `120 passed`). |
+| 2026-12-28 18:35 | `[FIX]` | Redacted OS username in `ls -la` owner columns inside `secrets_crypto.sanitize_paths()`, separated per-step `context_tokens` from billed `total_tokens` in `dashboard/openrouter_runner.py` & `dashboard/static/index.html` (fixes false 25% `CTX`), barred `ls`/`find` hunting for `result.xml`, and scrubbed session logs (`0` leaks left; `unit_tests/`: `120 passed in 1.55s`). |

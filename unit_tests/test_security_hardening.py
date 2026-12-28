@@ -244,14 +244,18 @@ def test_sanitize_paths_strips_host_paths_and_hostname():
     import secrets_crypto
 
     repo = Path("/Users/someone/dev/mahyrai-core")
+    os_user = Path.home().name
     raw = (
         'rootdir: /Users/someone/dev/mahyrai-core\n'
         'python: /Users/someone/dev/mahyrai-core/.venv/bin/python\n'
         'other: /Users/someone/secret/file.py\n'
+        f'drwxr-xr-x@ 5 {os_user}  staff  160 Dec 28 18:25 .\n'
         '<testsuite name="pytest" hostname="my-macbook.local">'
     )
     cleaned = secrets_crypto.sanitize_paths(raw, repo)
     assert "someone" not in cleaned
+    if len(os_user) >= 4:
+        assert os_user not in cleaned
     assert "my-macbook.local" not in cleaned
     assert "rootdir: <workspace>" in cleaned
     assert "python: .venv/bin/python" in cleaned
