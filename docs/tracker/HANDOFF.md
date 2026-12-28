@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 21:22 WIB*
+*Last updated: 2026-12-28 21:35 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -154,3 +154,4 @@
 | 2026-12-28 21:08 | `[UI]` | Implemented `rista-ws` mobile responsive fixes (`< 768px`) in `dashboard/static/index.html`: fixed slide-over drawers (`#modRail` & AI Sessions) with `#mobileDrawerBackdrop`, `100dvh` + `env(safe-area-inset-bottom)` composer layout, anti-overflow `.chat .msg.ai table`/`pre` scroll containers, compact 2-row header, and `44px` touch targets; added `test_index_html_mobile_responsive_guards()` in `unit_tests/test_mobile_helpers.py` (`unit_tests/`: `123 passed in 1.53s`). |
 | 2026-12-28 21:18 | `[FEAT]` | Implemented `rista-ws` UX suite: `/` slash command autocomplete (`#slashPop` with `/compact` alias `/handoff`, `/new`, `/tracker`, `/secrets`, `/device`, `/draft`, `/plan`) + renamed `↻ Handoff` → `↻ Compact`, path-jailed read-only Script Viewer (`GET /api/scenarios/{code}/script` + `#scriptViewBackdrop`), and encrypted Workspace Secrets/Env Manager (`workspace_vars` in `db.py`, merged into `vars_for_run()`, `/api/workspace/vars` CRUD, `#secretsBackdrop`) with `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `126 passed in 1.57s`). |
 | 2026-12-28 21:22 | `[AI]` | Added real-time Interactive Tool Approval Modal (`Ask` / `Auto` mode toggle `#aiApprovalBtn`, `#approvalBackdrop` with `Approve` / `Allow All (Session)` / `Reject`, `POST /api/ai/sessions/{sid}/approve`, `threading.Event` pause/resume & `approval_request`/`approval_resolved` stream events in `dashboard/openrouter_runner.py`, `dashboard/ai_harness.py`, `dashboard/app.py`, `dashboard/static/index.html`, and live test in `unit_tests/test_rista_ux_features.py`; `unit_tests/`: `127 passed in 1.63s`). |
+| 2026-12-28 21:35 | `[AI]` | Reinforced strict QA-only zero-tool-call refusal rule in `dashboard/openrouter_runner.py` (`_OPENROUTER_ACTION_RULES`) so non-QA app-building prompts (e.g. `create web apps fintech`) are refused politely without invoking file/shell tools, aligned `qa_harness/prompts.py` (`↻ Compact/Handoff`, `< 1100` chars), and added `test_openrouter_action_rules_enforces_qa_only_refusal()` in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `128 passed in 1.64s`). |

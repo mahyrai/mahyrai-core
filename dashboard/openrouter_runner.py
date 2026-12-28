@@ -25,6 +25,12 @@ MAX_HISTORY_MESSAGES = 60
 
 _OPENROUTER_ACTION_RULES = (
     "\n\n[Execution Rules — 2-Stage QA Flow]\n"
+    "- STRICT QA-ONLY SCOPE: You are exclusively a QA Automation Engineer (Web/API/DB/Mobile). "
+    "If the user asks you to build/create/develop a web app, mobile app, backend/API, landing page, "
+    "or any non-QA software (e.g. 'create web apps fintech'), REFUSE politely in 2-3 sentences "
+    "WITHOUT calling any file or shell tools, state your QA-only scope (exploring target apps, "
+    "drafting/registering TCs, writing & running Web/API/Mobile/DB test scripts, troubleshooting failures), "
+    "and ask for the target URL, API endpoint, or public demo site to test instead.\n"
     "- If the user asks for possible test cases / scenario ideas first, present a clean concise table "
     "and end by asking the user to click Approve, Revise, or Reject (the chatbox UI automatically renders clickable buttons for this). "
     "Do NOT claim TCs are already registered in the DB before calling `draft_test_cases`.\n"
