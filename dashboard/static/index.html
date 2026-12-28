@@ -518,7 +518,7 @@
   /* ===== AI chat ===== */
   .chat { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px;
     display: flex; flex-direction: column; gap: 8px; }
-  .chat .msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; font-size: 13px;
+  .chat .msg { max-width: 85%; min-width: 0; overflow-wrap: anywhere; padding: 8px 12px; border-radius: 12px; font-size: 13px;
     line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
   .chat .msg.user { align-self: flex-end; background: var(--accent-soft); color: var(--brand); }
   /* jawaban AI selebar area chat (justify sampai ujung) — minta user */
@@ -561,10 +561,17 @@
   .chat .msg.ai code { background: var(--accent-soft); color: var(--brand);
     padding: 1px 5px; border-radius: 4px; font-family: var(--mono); font-size: 11.5px; }
   .chat .msg.ai pre { background: var(--surface); border: 1px solid var(--border);
-    color: var(--text); padding: 10px 12px;
+    color: var(--text); padding: 10px 12px; max-width: 100%; -webkit-overflow-scrolling: touch;
     border-radius: 8px; overflow-x: auto; font-family: var(--mono); font-size: 11.5px;
     line-height: 1.5; margin: 6px 0 2px; white-space: pre; }
   .chat .msg.ai pre code { background: none; color: inherit; padding: 0; }
+  .chat .msg.ai table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    border-collapse: collapse; margin: 6px 0; }
+  .chat .msg.ai th, .chat .msg.ai td { border: 1px solid var(--border); padding: 5px 8px;
+    font-size: 12px; text-align: left; }
+  .mobile-drawer-backdrop { display: none; position: fixed; inset: 0; z-index: 105;
+    background: rgba(0,0,0,.42); backdrop-filter: blur(2px); }
+  .mobile-drawer-backdrop.open { display: block; }
   .chat .msg.ai b { font-weight: 700; }
   .chat .think { align-self: stretch; }
   .chat .think details summary { cursor: pointer; list-style: none; font-size: 12px;
@@ -666,32 +673,45 @@
 
   /* ===== Mobile ===== */
   @media (max-width: 768px) {
-    .composer { flex-wrap: wrap; position: relative; }
-    .composer textarea { order: -1; flex: 1 1 100%; min-width: 0; height: 64px; }
-    .composer .aimodel-wrap { flex: 1 1 0; min-width: 0; position: static; }
-    .composer .aimodel-btn { width: 100%; }
-    .composer #aiSend, .composer #aiStop { white-space: nowrap; flex: none; }
-    :root { --pad: 12px; }
-    html, body { height: auto; min-height: 100%; }
-    body { overflow: auto; display: block; }
-    header { padding: 10px var(--pad); }
-    .header-in { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 14px; row-gap: 1px; }
-    .tagline { white-space: normal; font-size: 11px; }
-    .copyright { grid-column: 2; grid-row: 2; margin-left: 0; font-size: 10px; }
-    .theme-btn { grid-column: 3; grid-row: 1; margin-left: 0 !important; }
-    .card-head { padding: 10px 12px; }
-    .card-head .btn { min-height: 28px; }
+    :root { --pad: 10px; }
+    html, body { height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden;
+      display: flex; flex-direction: column; max-width: 100vw; overflow-x: hidden; }
+    body.split-mod-open { height: auto; max-height: none; overflow-y: auto; }
+    header { flex: none; padding: 8px var(--pad); }
+    .header-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+    .header-in .logo { width: 28px; height: 28px; flex: none; }
+    .header-in .title { flex: 1 1 auto; min-width: 0; }
+    .header-in .title h1 { font-size: 16px; line-height: 1.15; }
+    .header-in .tagline { display: block; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-in .copyright { display: none; }
+    .header-in .theme-btn { order: 0; margin-left: auto !important; flex: none; min-width: 44px; min-height: 44px; }
+    #envBadge, #wsBadge, #wsSwitchWrap, #qaTrackerBtn, #bridgeBtn, #cmsLink, #logoutBtn { order: 2; margin-left: 0 !important; }
+    .btn, select { min-height: 44px; }
+    #qaTrackerBtn, #bridgeBtn, #cmsLink, #logoutBtn { min-height: 36px; height: 36px; padding: 0 10px !important; font-size: 11.5px !important; }
+    .side-toggle { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+    .card-head { padding: 8px 10px; gap: 6px; }
+    .card-head .btn { min-height: 44px; }
     nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; overflow-x: hidden; padding-bottom: 8px; }
     .nav-tabs { display: flex; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     nav button { flex: none; text-align: center; white-space: nowrap; padding: 10px 10px; font-size: 13px; }
     .axis-table td.nm { min-width: 0; max-width: none; }
     tr.sc-sub td { padding-left: 18px; }
     tr.sc-detail td, tr.sc-sub-detail td { padding: 10px 12px; }
-    .layout { display: block; min-height: 0; }
-    .tab.active { display: block; }
-    .grid, #tab-ai .grid { display: grid; grid-template-columns: 1fr !important; }
+    .layout { flex: 1; min-height: 0; display: flex; flex-direction: column;
+      padding: 8px var(--pad) max(8px, env(safe-area-inset-bottom)); overflow: hidden; max-width: 100vw; }
+    .tab.active { display: flex; flex: 1; min-height: 0; flex-direction: column; width: 100%; }
+    .grid, #tab-ai .grid { display: flex !important; flex-direction: column; gap: 0; position: relative; flex: 1; min-height: 0; }
     .grid > *, .axis-col { max-height: none; min-height: 0; }
-    /* Tab AI, Suites, Tasks & Journey di mobile: fit 1 layar penuh (100dvh), konten scroll di dalam card/iframe */
+    /* Slide-over drawers on mobile (< 768px) */
+    #modRail.open {
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(82vw, 300px); max-width: 300px;
+      z-index: 120; border-radius: 0 14px 14px 0; box-shadow: 0 12px 36px rgba(0,0,0,.35);
+    }
+    #tab-ai .grid:not(.side-hidden) > .card:first-child {
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(82vw, 300px); max-width: 300px; max-height: none;
+      z-index: 120; border-radius: 0 14px 14px 0; box-shadow: 0 12px 36px rgba(0,0,0,.35); display: flex;
+    }
+    #tab-ai .grid > .card:last-child { flex: 1; min-height: 0; overflow: hidden; width: 100%; }
     body.tab-ai-active, body.tab-axis-active, body.tab-tasks-active, body.tab-journey-active { height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
     body.tab-ai-active > header, body.tab-ai-active > nav,
     body.tab-axis-active > header, body.tab-axis-active > nav,
@@ -699,29 +719,35 @@
     body.tab-journey-active > header, body.tab-journey-active > nav { flex: none; }
     body.tab-ai-active .layout, body.tab-axis-active .layout,
     body.tab-tasks-active .layout, body.tab-journey-active .layout { flex: 1; min-height: 0; display: flex; flex-direction: column;
-      padding: 10px var(--pad) max(10px, env(safe-area-inset-bottom)); }
-    #tab-ai.active, #tab-axis.active, #tab-tasks.active, #tab-journey.active { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      padding: 8px var(--pad) max(8px, env(safe-area-inset-bottom)); }
+    #tab-ai.active, #tab-axis.active, #tab-tasks.active, #tab-journey.active { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
     #tab-axis .axis-col { flex: 1; min-height: 0; }
     #tab-axis .axis-tablecard { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-    #tab-axis .axis-tablescroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
-    #tab-ai .grid { flex: 1; min-height: 0; display: flex !important; flex-direction: column; gap: 10px; }
-    #tab-ai .grid > .card:first-child { flex: none; max-height: 32dvh; overflow: hidden; }
-    #tab-ai .grid > .card:last-child { flex: 1; min-height: 0; overflow: hidden; }
+    #tab-axis .axis-tablescroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     #tab-scenarios .grid > .card:first-child { max-height: 40dvh; }
-    .chat { padding: 10px 12px; }
+    .chat { padding: 10px; overflow-x: hidden; }
+    .chat .msg { max-width: 94%; }
+    .chat .msg.ai { max-width: 100%; }
     .ai-msg { max-width: 92%; }
+    .ai-quick-actions { gap: 8px !important; }
+    .ai-quick-actions .btn { min-height: 44px !important; height: auto !important; flex: 1 1 auto; justify-content: center; }
+    .composer { flex-wrap: wrap; position: relative; padding: 8px 10px max(8px, env(safe-area-inset-bottom)); gap: 8px; }
+    .composer textarea { order: -1; flex: 1 1 100%; min-width: 0; height: 52px; font-size: 16px; }
+    .composer #aiAttach { min-width: 44px !important; min-height: 44px !important; width: 44px !important; height: 44px !important; }
+    .composer .aimodel-wrap { flex: 1 1 0; min-width: 0; position: static; }
+    .composer .aimodel-btn { width: 100%; min-height: 44px; height: 44px; }
+    .composer #aiSend, .composer #aiStop { white-space: nowrap; flex: none; min-height: 44px; height: 44px; padding: 0 16px; }
     .axis-toolbar { width: 100%; flex-wrap: nowrap; gap: 8px; }
     .axis-toolbar input[type="search"] { flex: 1; min-width: 0; width: auto; }
     .axis-counters { margin-left: 0; gap: 12px; flex: none; }
-    .axis-wrap, .panel, .card { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .axis-wrap, .panel, .card, .axis-tablescroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .axis-table { min-width: 0; width: 100%; }
     .axis-table td.nm { min-width: 0; max-width: none; word-break: break-word; }
     .axis-table th, .axis-table td { padding: 8px 6px; }
     textarea#capsEditor { min-height: 300px; margin: 8px; width: calc(100% - 16px); }
     .aimodel-pop { left: 12px; right: 12px; width: auto; bottom: calc(100% + 8px); }
-    .btn, select { min-height: 40px; }
     input, select, textarea { font-size: 16px; } /* cegah auto-zoom iOS */
-    #toast { left: 12px; right: 12px; bottom: 12px; text-align: center; }
+    #toast { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); text-align: center; }
   }
 
   #toast { position: fixed; bottom: 20px; right: 20px; background: var(--brand);
@@ -914,6 +940,7 @@
   </section>
 
 </div>
+<div id="mobileDrawerBackdrop" class="mobile-drawer-backdrop" aria-hidden="true"></div>
 <div id="toast"></div>
 
 <div class="addtc-backdrop" id="addTcModal" role="dialog" aria-modal="true" aria-labelledby="addTcTitleHeading">
@@ -3081,14 +3108,38 @@ $('#aiPrompt').addEventListener('keydown', e => {
   }
 });
 
+const isMobileVp = () => window.innerWidth <= 768;
+function syncMobileDrawers() {
+  const bd = document.getElementById('mobileDrawerBackdrop');
+  const rail = document.getElementById('modRail');
+  const g = document.getElementById('aiGrid');
+  if (!bd || !rail || !g) return;
+  const open = isMobileVp() && (rail.classList.contains('open') || !g.classList.contains('side-hidden'));
+  bd.classList.toggle('open', open);
+}
+function closeMobileDrawers() {
+  const rail = document.getElementById('modRail');
+  const g = document.getElementById('aiGrid');
+  if (rail) rail.classList.remove('open');
+  if (g) g.classList.add('side-hidden');
+  syncMobileDrawers();
+}
+document.getElementById('mobileDrawerBackdrop')?.addEventListener('click', closeMobileDrawers);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isMobileVp()) closeMobileDrawers();
+});
+window.addEventListener('resize', syncMobileDrawers);
+
 (function () {
   const g = document.getElementById('aiGrid');
   const k = 'aiSideHidden';
   const saved = localStorage.getItem(k);
-  g.classList.toggle('side-hidden', saved === null ? window.innerWidth <= 880 : saved === '1');
+  g.classList.toggle('side-hidden', isMobileVp() ? true : (saved === null ? window.innerWidth <= 880 : saved === '1'));
   const toggleSide = () => {
     const h = g.classList.toggle('side-hidden');
+    if (isMobileVp() && !h) document.getElementById('modRail')?.classList.remove('open');
     localStorage.setItem(k, h ? '1' : '0');
+    syncMobileDrawers();
   };
   document.getElementById('aiSideToggle').onclick = toggleSide;
   document.getElementById('aiSideToggleChat').onclick = toggleSide;
@@ -3220,7 +3271,10 @@ async function loadModRail() {
     list.querySelectorAll('.mod-sub').forEach(a => {
       a.onclick = e => {
         e.preventDefault();
-        if (window.innerWidth <= 880) $('#modRail').classList.remove('open');
+        if (window.innerWidth <= 880) {
+          $('#modRail').classList.remove('open');
+          syncMobileDrawers();
+        }
         openModuleSplit(a.dataset.mod, a.dataset.file);
       };
     });
@@ -3248,13 +3302,20 @@ const initFileQs = new URLSearchParams(location.search).get('file');
 if (initModQs) openModuleSplit(initModQs, initFileQs);
 
 if (window.innerWidth <= 880) $('#modRail').classList.remove('open');
+syncMobileDrawers();
 
 $('#modRailToggle').onclick = () => {
   const rail = $('#modRail');
   const open = rail.classList.toggle('open');
+  if (isMobileVp() && open) $('#aiGrid')?.classList.add('side-hidden');
   $('#modRailToggle').style.margin = open ? '0' : '0 auto';
+  syncMobileDrawers();
 };
-$('#modMobileToggle').onclick = () => $('#modRail').classList.toggle('open');
+$('#modMobileToggle').onclick = () => {
+  const open = $('#modRail').classList.toggle('open');
+  if (isMobileVp() && open) $('#aiGrid')?.classList.add('side-hidden');
+  syncMobileDrawers();
+};
 
 async function loadAiSessions() {
   loadModRail();
@@ -3268,7 +3329,10 @@ async function loadAiSessions() {
     </div>`).join('')
     : '<div class="empty">No sessions yet.</div>';
   document.querySelectorAll('#aiList .item.clickable').forEach(el =>
-    el.onclick = () => showAiSession(el.dataset.id, el));
+    el.onclick = () => {
+      if (isMobileVp()) closeMobileDrawers();
+      showAiSession(el.dataset.id, el);
+    });
   document.querySelectorAll('#aiList .aikebab').forEach(btn =>
     btn.onclick = e => { e.stopPropagation(); openAiMenu(btn, btn.closest('.item').dataset.id); });
   // ada sesi running & kita tidak sedang menempel ke sana → re-attach otomatis
@@ -3384,6 +3448,7 @@ $('#aiNew').onclick = () => {
   esAi && esAi.close();
   $('#aiChat').innerHTML = '<span class="sys">New session — write a prompt below.</span>';
   document.querySelectorAll('#aiList .item').forEach(x => x.classList.remove('selected'));
+  if (isMobileVp()) closeMobileDrawers();
   $('#aiPrompt').focus();
 };
 
