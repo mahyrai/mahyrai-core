@@ -238,3 +238,22 @@ def test_mask_vars_redacts_sensitive_keys_in_meta_json(tmp_path, monkeypatch):
         "wrongPassword": "***",
         "emptyPass": "",
     }
+
+
+def test_sanitize_paths_strips_host_paths_and_hostname():
+    import secrets_crypto
+
+    repo = Path("/Users/someone/dev/mahyrai-core")
+    raw = (
+        'rootdir: /Users/someone/dev/mahyrai-core\n'
+        'python: /Users/someone/dev/mahyrai-core/.venv/bin/python\n'
+        'other: /Users/someone/secret/file.py\n'
+        '<testsuite name="pytest" hostname="my-macbook.local">'
+    )
+    cleaned = secrets_crypto.sanitize_paths(raw, repo)
+    assert "someone" not in cleaned
+    assert "my-macbook.local" not in cleaned
+    assert "rootdir: <workspace>" in cleaned
+    assert "python: .venv/bin/python" in cleaned
+    assert "other: ~/secret/file.py" in cleaned
+    assert 'hostname="mahyrai-runner"' in cleaned

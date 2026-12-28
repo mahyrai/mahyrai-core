@@ -5,7 +5,9 @@ import base64
 import hashlib
 import hmac
 import os
+import re
 import secrets
+import socket
 from pathlib import Path
 from typing import Optional
 
@@ -131,3 +133,57 @@ def mask_vars(data: Optional[dict]) -> Optional[dict]:
         else:
             out[k] = v
     return out
+
+
+_HOME_USER_RE = re.compile(r"/(?:Users|home)/[^/\s'\"<>]+")
+_XML_HOST_RE = re.compile(r'hostname="[^"]+"')
+
+
+def sanitize_paths(text: Optional[str], root_dir: Optional[Path] = None) -> str:
+    """Strip host absolute paths, home usernames, and local hostnames from logs/XML/reports."""
+    if not text:
+        return "" if text is None else text
+    out = str(text)
+    root = (root_dir or _ROOT)
+    root_variants: list[str] = []
+    for candidate in (root, root.resolve()):
+        s = str(candidate).rstrip("/")
+        if s and s not in root_variants:
+            root_variants.append(s)
+    # Sort longest first so nested resolved paths match completely
+    root_variants.sort(key=len, reverse=True)
+    for prefix in root_variants:
+        out = out.replace(prefix + "/", "")
+        out = out.replace(prefix, "<workspace>")
+
+    home = Path.home()
+    home_variants: list[str] = []
+    for candidate in (home, home.resolve()):
+        s = str(candidate).rstrip("/")
+        if s and s not in home_variants:
+            home_variants.append(s)
+    home_variants.sort(key=len, reverse=True)
+    for prefix in home_variants:
+        out = out.replace(prefix, "~")
+
+    out = _HOME_USER_RE.sub("~", out)
+    out = _XML_HOST_RE.sub('hostname="mahyrai-runner"', out)
+    try:
+        host = socket.gethostname().strip()
+        if host and len(host) >= 4:
+            out = out.replace(host, "mahyrai-runner")
+    except OSError:
+        pass
+    return out
+
+
+def sanitize_file(path: Path, root_dir: Optional[Path] = None) -> bool:
+    """Sanitize a text log/XML/report file in place. Returns True if modified."""
+    if not path.is_file():
+        return False
+    orig = path.read_text(encoding="utf-8", errors="replace")
+    cleaned = sanitize_paths(orig, root_dir)
+    if cleaned != orig:
+        path.write_text(cleaned, encoding="utf-8")
+        return True
+    return False

@@ -981,10 +981,12 @@ def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict, ws: str):
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
         )
         for line in proc.stdout:
-            buf["lines"].append(line)
-            logf.write(time.strftime("[%H:%M:%S] ") + line)
+            clean_line = secrets_crypto.sanitize_paths(line, ROOT)
+            buf["lines"].append(clean_line)
+            logf.write(time.strftime("[%H:%M:%S] ") + clean_line)
             logf.flush()
         proc.wait()
+    secrets_crypto.sanitize_file(rdir / "result.xml", ROOT)
     res = _parse_results(rdir / "result.xml")
     status = "error" if not res else ("failed" if res["failed"] or res["errors"] else "passed")
     meta = {
@@ -1087,9 +1089,9 @@ def run_detail(run_id: str):
     if meta.get("workspace_id", "default") != resolve_workspace():
         raise HTTPException(404, "Run tidak ditemukan")
     if (rdir / "output.log").exists():
-        log = (rdir / "output.log").read_text()
+        log = secrets_crypto.sanitize_paths((rdir / "output.log").read_text(errors="replace"), ROOT)
     elif run_id in live:
-        log = "".join(live[run_id]["lines"])
+        log = secrets_crypto.sanitize_paths("".join(live[run_id]["lines"]), ROOT)
     else:
         log = ""
     return {"meta": meta, "log": log}

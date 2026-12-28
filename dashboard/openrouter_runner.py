@@ -15,6 +15,7 @@ from typing import Any, Callable, Optional
 
 from qa_harness.isolation import build_workspace_env
 from qa_harness.scope_guard import check_tool_action
+import secrets_crypto
 
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
 OPENROUTER_DATA_COLLECTION = os.getenv("OPENROUTER_DATA_COLLECTION", "deny").strip().lower() or "deny"
@@ -218,6 +219,29 @@ def _truncate_output(text: str, limit: int = MAX_TOOL_OUTPUT_CHARS) -> str:
 
 
 def execute_tool(
+    name: str,
+    args: dict[str, Any],
+    *,
+    workspace_id: str,
+    root_dir: Path,
+    session_cwd: Path,
+    cmd_timeout: int = 120,
+) -> tuple[str, bool]:
+    """Execute one workspace-jailed tool call with host paths sanitized from output."""
+    out_txt, is_err = _execute_tool_raw(
+        name,
+        args,
+        workspace_id=workspace_id,
+        root_dir=root_dir,
+        session_cwd=session_cwd,
+        cmd_timeout=cmd_timeout,
+    )
+    cleaned = secrets_crypto.sanitize_paths(out_txt, root_dir)
+    cleaned = secrets_crypto.sanitize_paths(cleaned, session_cwd)
+    return cleaned, is_err
+
+
+def _execute_tool_raw(
     name: str,
     args: dict[str, Any],
     *,

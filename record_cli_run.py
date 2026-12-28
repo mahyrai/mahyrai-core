@@ -13,8 +13,13 @@ import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import secrets_crypto
+
+ROOT_DIR = Path(__file__).resolve().parent
 rdir = Path(os.environ["MAHYRAI_RUN_DIR"])
 xml_path = rdir / "result.xml"
+secrets_crypto.sanitize_file(rdir / "output.log", ROOT_DIR)
+secrets_crypto.sanitize_file(xml_path, ROOT_DIR)
 
 res = {}
 if xml_path.exists():
