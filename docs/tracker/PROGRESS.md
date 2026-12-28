@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-28 18:12 WIB*
+*Last updated: 2026-12-28 18:14 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -189,6 +189,7 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 18:04 | `[HYGIENE]` | `feat/openrouter-provider` | Added permanent `sanitize_paths()` & `sanitize_file()` in `secrets_crypto.py` (strips absolute repo root, home user paths, JUnit XML hostnames, and local hostname), wired into `dashboard/app.py` (`_run_thread`, `run_detail`), `record_cli_run.py`, and `dashboard/openrouter_runner.py` (`execute_tool`), added unit test in `unit_tests/test_security_hardening.py` (`unit_tests/`: `118 passed in 1.42s`), and scrubbed 28 legacy runtime files (`0` leaks in `dashboard/runs/`, `dashboard/ai/`, `tests/`, DBs, and git). |
 | 18:05 | `[UI]` | `feat/openrouter-provider` | Changed default selected model on `/` (`#aiModelChip` & `aiModelSel`) from `gemini-4-hydrogen-low` to `auto` (`Auto (Smart Router)`) in `dashboard/static/index.html`. |
 | 18:12 | `[UI]` | `feat/openrouter-provider` | Added clickable inline proposal buttons (`✓ Approve & Register Draft`, `✎ Revise`, `✕ Reject`) in `dashboard/static/index.html` (`aiRenderProposalActions()`, auto-locking stale bars, immediate `loadScenarios()` on `draft_test_cases` result) and updated `_OPENROUTER_ACTION_RULES` for 2-stage registration flow in `dashboard/openrouter_runner.py`. |
+| 18:14 | `[FIX]` | `feat/openrouter-provider` | Caught in live session `20261228-180616-19f66e`: added `daftarkan|daftar|draft|register|approve` to `coder` regex in `dashboard/orchestrator.py` (so `Approve & Register Draft` hits `qwen/qwen3-coder-next`) and added 2× retry + error status for empty OpenRouter HTTP 200 responses in `dashboard/openrouter_runner.py` (`unit_tests/`: `119 passed`). |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |

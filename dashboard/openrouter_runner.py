@@ -520,36 +520,58 @@ def run_openrouter_turn(
 
         turns += 1
         buf["last"] = time.time()
-        try:
-            resp = caller(messages, or_model, tools=TOOLS_SCHEMA, api_key=api_key)
-        except Exception as exc:
-            error_detail = str(exc)
+        empty_retry = 0
+        resp = {}
+        msg = {}
+        text = ""
+        tool_calls = []
+        while True:
+            try:
+                resp = caller(messages, or_model, tools=TOOLS_SCHEMA, api_key=api_key)
+            except Exception as exc:
+                error_detail = str(exc)
+                status = "error"
+                result_subtype = "error"
+                resp = None
+                break
+
+            usage = resp.get("usage") or {}
+            in_tok = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
+            out_tok = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+            step_tok = int(usage.get("total_tokens") or (in_tok + out_tok))
+            step_cost = float(usage.get("cost") or 0.0)
+            total_in += in_tok
+            total_out += out_tok
+            total_tokens += step_tok
+            total_cost += step_cost
+
+            choices = resp.get("choices") or []
+            if not choices:
+                error_detail = "OpenRouter returned empty choices"
+                status = "error"
+                result_subtype = "error"
+                resp = None
+                break
+
+            msg = choices[0].get("message") or {}
+            text = msg.get("content") or ""
+            if isinstance(text, list):
+                text = "\n".join(str(part.get("text") or "") for part in text if isinstance(part, dict))
+            tool_calls = msg.get("tool_calls") or []
+            if text.strip() or tool_calls:
+                break
+            if empty_retry < 2:
+                empty_retry += 1
+                time.sleep(1.0)
+                continue
+            error_detail = "Provider returned an empty response"
             status = "error"
             result_subtype = "error"
+            resp = None
             break
 
-        usage = resp.get("usage") or {}
-        in_tok = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
-        out_tok = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
-        step_tok = int(usage.get("total_tokens") or (in_tok + out_tok))
-        step_cost = float(usage.get("cost") or 0.0)
-        total_in += in_tok
-        total_out += out_tok
-        total_tokens += step_tok
-        total_cost += step_cost
-
-        choices = resp.get("choices") or []
-        if not choices:
-            error_detail = "OpenRouter returned empty choices"
-            status = "error"
-            result_subtype = "error"
+        if resp is None:
             break
-
-        msg = choices[0].get("message") or {}
-        text = msg.get("content") or ""
-        if isinstance(text, list):
-            text = "\n".join(str(part.get("text") or "") for part in text if isinstance(part, dict))
-        tool_calls = msg.get("tool_calls") or []
 
         assistant_record: dict[str, Any] = {"role": "assistant", "content": text or ""}
         if tool_calls:

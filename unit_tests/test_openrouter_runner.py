@@ -402,3 +402,38 @@ def test_orchestrator_routes_indonesian_generate_to_coder(monkeypatch, tmp_path)
     assert mode2 == "single"
     assert slices2[0]["role"] == "coder"
     assert orchestrator.resolve_model_for_role(slices2[0]["role"], "pro-ws")[0] == "qwen/qwen3-coder-next"
+
+    p_app = "Approve — silakan langsung daftarkan semua test case yang direkomendasikan ke sistem sebagai Draft TC menggunakan tool draft_test_cases."
+    mode3, slices3 = orchestrator.classify_and_slice(p_app)
+    assert mode3 == "single"
+    assert slices3[0]["role"] == "coder"
+    assert orchestrator.resolve_model_for_role(slices3[0]["role"], "pro-ws")[0] == "qwen/qwen3-coder-next"
+
+
+def test_openrouter_retries_empty_response(monkeypatch, tmp_path):
+    monkeypatch.setattr(or_runner.time, "sleep", lambda _: None)
+    sdir = tmp_path / "s_empty"
+    sdir.mkdir()
+    ws_cwd = tmp_path / "ws"
+    ws_cwd.mkdir()
+
+    seq = [
+        {"choices": [{"message": {"role": "assistant", "content": ""}}], "usage": {"total_tokens": 0, "cost": 0.0}},
+        {"choices": [{"message": {"role": "assistant", "content": "Recovered!"}}], "usage": {"total_tokens": 50, "cost": 0.001}},
+    ]
+    status, res, tok, _, _, err = or_runner.run_openrouter_turn(
+        sid="e1", sdir=sdir, system_ctx="sys", user_prompt="hi", model="qwen/qwen3-coder-next",
+        resume=False, do_handoff=False, root_dir=tmp_path, session_cwd=ws_cwd,
+        workspace_id="default", buf={}, emit=lambda _: None, llm_call=lambda *a, **k: seq.pop(0),
+    )
+    assert status == "done" and err is None and res["result"] == "Recovered!" and tok == 50
+
+    status2, res2, _, _, _, err2 = or_runner.run_openrouter_turn(
+        sid="e2", sdir=sdir, system_ctx="sys", user_prompt="hi", model="qwen/qwen3-coder-next",
+        resume=False, do_handoff=False, root_dir=tmp_path, session_cwd=ws_cwd,
+        workspace_id="default", buf={}, emit=lambda _: None,
+        llm_call=lambda *a, **k: {"choices": [{"message": {"role": "assistant", "content": ""}}], "usage": {}},
+    )
+    assert status2 == "error"
+    assert res2["subtype"] == "error"
+    assert "empty response" in (err2 or "").lower()
