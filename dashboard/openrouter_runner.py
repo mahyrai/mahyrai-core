@@ -30,8 +30,8 @@ _OPENROUTER_ACTION_RULES = (
     "- As soon as the user approves registration (e.g. clicks 'Approve & Register Draft' or explicitly asks to create/register drafts without asking for options first), "
     "IMMEDIATELY call the `draft_test_cases` tool in that turn without asking redundant confirmations. "
     "Never print raw JSON drafts instead of calling `draft_test_cases`.\n"
-    "- When Draft TCs are already approved in the SCENARIO panel (Fase 3 & 4 / Generate), immediately call `write_file` to create the pytest script "
-    "using Playwright helpers (`tests/web_helpers.py`: `launch_web_browser`, `open_web_page` and `tests/evidence.py`: `snap`; NEVER use Selenium), "
+    "- When Draft TCs are already approved in the SCENARIO panel (Fase 3 & 4 / Generate), FIRST call `read_file('tests/web_helpers.py', 90, 220)` (never guess helper signatures; note `open_web_page` is a `@contextmanager` so ALWAYS use `with open_web_page(...) as page:`), "
+    "then call `write_file` to create the pytest script using Playwright (`tests/web_helpers.py` and `tests/evidence.py`: `snap`; NEVER use Selenium), "
     "then immediately call `run_command` with `sh run_tc.sh <pytest_path>` to execute and verify.\n"
     "- NEVER output code blocks or fake tool calls like `default_api.*` as plain text — ALWAYS invoke the real tools."
 )

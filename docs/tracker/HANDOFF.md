@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 18:19 WIB*
+*Last updated: 2026-12-28 18:22 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -144,3 +144,4 @@
 | 2026-12-28 18:12 | `[UI]` | Added interactive inline chatbox proposal buttons (`✓ Approve & Register Draft`, `✎ Revise`, `✕ Reject`) in `dashboard/static/index.html` (auto-locking older bars, immediate `loadScenarios()` refresh on `draft_test_cases` success) and aligned 2-stage flow rules in `dashboard/openrouter_runner.py`. |
 | 2026-12-28 18:14 | `[FIX]` | Routed `daftarkan|daftar|draft|register|approve` to `coder` (`qwen/qwen3-coder-next`) in `dashboard/orchestrator.py` and added 2× retry + hard error guard for empty HTTP 200 OpenRouter responses in `dashboard/openrouter_runner.py` (`unit_tests/`: `119 passed`). |
 | 2026-12-28 18:19 | `[FIX]` | Auto-camelCased underscore `vars`/`test_vars` keys in `draft_test_cases` (`expected_error` -> `expectedError`) & updated `module` example (`Web SauceDemo`) in `dashboard/openrouter_runner.py`, and broadened Web/API row icon detection (`/\bweb\b/i`, `/\bapi\b/i`) in `dashboard/static/index.html` so `SauceDemo Web` renders Chrome & Firefox instead of Android (`unit_tests/`: `120 passed`). |
+| 2026-12-28 18:22 | `[FIX]` | Updated `_OPENROUTER_ACTION_RULES` in `dashboard/openrouter_runner.py` to require reading `tests/web_helpers.py` (90–220) and using `with open_web_page(...) as page:` before writing Playwright scripts, preventing `@contextmanager` misuse loops (`unit_tests/`: `120 passed`). |
