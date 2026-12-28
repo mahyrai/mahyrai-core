@@ -67,3 +67,18 @@ def prepare_workspace_cwd(root_dir: Path, workspace_id: str) -> Path:
     real_ws_tests.mkdir(parents=True, exist_ok=True)
     _ensure_symlink(ws_tests / safe_ws, real_ws_tests)
     return ws_cwd
+
+
+def build_workspace_env(
+    base_env: dict[str, str],
+    root_dir: Path,
+    workspace_id: str,
+    ws_cwd: Path,
+) -> dict[str, str]:
+    """Build subprocess environment with git-ceiling isolation for non-default workspaces."""
+    ws = (workspace_id or "default").strip() or "default"
+    env = {**base_env, "WORKSPACE_ID": ws, "PYTHONPATH": str(root_dir)}
+    if ws != "default":
+        env["GIT_CEILING_DIRECTORIES"] = str(ws_cwd.parent)
+        env["GIT_DISCOVERY_ACROSS_FILESYSTEM"] = "0"
+    return env

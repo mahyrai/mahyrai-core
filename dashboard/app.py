@@ -6,6 +6,7 @@ Jalankan dari root mahyrAI (dengan venv aktif):
 (--host 0.0.0.0 agar bisa dibuka dari iPhone satu Wi-Fi via http://<ip Mac>:8000)
 """
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -18,8 +19,9 @@ import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import anyio
 from fastapi import Body, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional
@@ -34,7 +36,7 @@ from db import (  # noqa: E402
 )
 import secrets_crypto  # noqa: E402
 from config.environments import get_ai_dir, get_data_dir, get_env_profile, get_runs_dir, resolve_env  # noqa: E402
-from dashboard import ai_harness, auth, ci_client, cms, orchestrator, subscription  # noqa: E402
+from dashboard import ai_harness, auth, bridge, ci_client, cms, orchestrator, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = get_runs_dir()
 RUNS.mkdir(parents=True, exist_ok=True)
@@ -123,6 +125,7 @@ def auth_me(request: Request):
         "authenticated": bool(ws or sess),
         "user": sess,
         "workspace_id": ws or resolve_workspace(),
+        "sandbox_workspaces": list(auth.SANDBOX_WORKSPACES.keys()) if (sess and sess.get("role") == "superadmin") else [],
         "auth_required": auth.auth_required(),
         "admin_protected": bool(auth.admin_key_value()),
         "admin_authorized": auth.is_admin_authorized(request),
@@ -201,6 +204,45 @@ def auth_logout(request: Request):
     resp.delete_cookie(auth.session_cookie_name(), path="/")
     resp.delete_cookie(auth.ws_cookie_name(), path="/")
     resp.delete_cookie(auth.admin_cookie_name(), path="/")
+    resp.delete_cookie(auth.sandbox_ws_cookie_name(), path="/")
+    return resp
+
+
+@app.post("/api/auth/sandbox-workspace")
+def switch_sandbox_workspace(body: dict, request: Request):
+    sess = auth.get_session_user(request)
+    if not sess or sess.get("role") != "superadmin":
+        raise HTTPException(403, "Superadmin access required")
+    target = (body.get("workspace_id") or "").strip()
+    if target not in auth.SANDBOX_WORKSPACES:
+        raise HTTPException(400, "Only default and sandbox-<tier> workspaces are allowed")
+    tier = auth.SANDBOX_WORKSPACES[target]
+    if target != "default":
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        conn = get_connection()
+        try:
+            conn.execute(
+                "INSERT OR IGNORE INTO workspaces (id, name, created_at) VALUES (?, ?, ?)",
+                (target, f"Sandbox ({tier.capitalize()})", now),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        subscription.set_workspace_tier(target, tier)
+    resp = JSONResponse({"ok": True, "workspace_id": target, "tier": tier})
+    cname = auth.sandbox_ws_cookie_name()
+    if target == "default":
+        resp.delete_cookie(cname, path="/")
+    else:
+        resp.set_cookie(
+            cname,
+            target,
+            httponly=True,
+            samesite="lax",
+            secure=_is_https(request),
+            path="/",
+            max_age=auth.SESSION_TTL_SEC,
+        )
     return resp
 
 
@@ -356,14 +398,17 @@ def list_devices(platform: Optional[str] = None):
     want_ios = plat in ("", "ios")
     devices = []
     if want_android:
-        proc = subprocess.run([_adb(), "devices", "-l"], capture_output=True, text=True)
-        for line in proc.stdout.splitlines()[1:]:
-            parts = line.split()
-            if len(parts) < 2:
-                continue
-            serial, state = parts[0], parts[1]
-            model = next((p.split(":", 1)[1] for p in parts[2:] if p.startswith("model:")), "")
-            devices.append({"serial": serial, "model": model, "state": state, "platform": "android"})
+        try:
+            proc = subprocess.run([_adb(), "devices", "-l"], capture_output=True, text=True)
+            for line in proc.stdout.splitlines()[1:]:
+                parts = line.split()
+                if len(parts) < 2:
+                    continue
+                serial, state = parts[0], parts[1]
+                model = next((p.split(":", 1)[1] for p in parts[2:] if p.startswith("model:")), "")
+                devices.append({"serial": serial, "model": model, "state": state, "platform": "android"})
+        except FileNotFoundError:
+            pass
 
     if want_ios:
         idevice_id = shutil.which("idevice_id") or "/usr/bin/idevice_id"
@@ -425,8 +470,129 @@ def list_devices(platform: Optional[str] = None):
                     "state": "device",
                     "platform": "ios",
                 })
+    seen_serials = {d.get("serial") for d in devices}
+    for bdev in bridge.hub.list_devices(resolve_workspace(), platform=plat):
+        if bdev.get("serial") not in seen_serials:
+            devices.append(bdev)
+            seen_serials.add(bdev.get("serial"))
     known_map = _record_known_devices(devices)
     return {"devices": devices, "known": list(known_map.values())}
+
+
+def _ensure_workspace_access_key(ws_id: str) -> str:
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT access_key FROM workspaces WHERE id = ?", (ws_id,)).fetchone()
+        if row and row[0]:
+            return str(row[0])
+        key = auth.generate_access_key()
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        if row:
+            conn.execute("UPDATE workspaces SET access_key = ? WHERE id = ?", (key, ws_id))
+        else:
+            conn.execute(
+                "INSERT INTO workspaces (id, name, access_key, created_at) VALUES (?, ?, ?, ?)",
+                (ws_id, ws_id, key, now),
+            )
+        conn.commit()
+        return key
+    finally:
+        conn.close()
+
+
+@app.get("/api/bridge/status")
+def bridge_status(request: Request):
+    ws = resolve_workspace()
+    st = bridge.hub.status(ws)
+    token = _ensure_workspace_access_key(ws)
+    scheme = "https" if _is_https(request) else request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or "127.0.0.1:8000"
+    server_url = f"{scheme}://{host}".rstrip("/")
+    return {
+        **st,
+        "client_download_path": "/api/bridge/client.py",
+        "command": f'curl -sSL -H "X-Workspace-Key: {token}" {server_url}/api/bridge/client.py | python3 - --server {server_url} --token {token}',
+        "manual_command": f"python3 mahyra_bridge.py --server {server_url} --token {token}",
+    }
+
+
+@app.get("/api/bridge/client.py")
+def bridge_client_script():
+    client_path = ROOT / "bridge" / "mahyra_bridge.py"
+    if not client_path.is_file():
+        raise HTTPException(404, "Bridge client script not found")
+    return Response(
+        content=client_path.read_text(encoding="utf-8"),
+        media_type="text/x-python",
+        headers={"Content-Disposition": 'attachment; filename="mahyra_bridge.py"'},
+    )
+
+
+@app.post("/api/bridge/heartbeat")
+def bridge_heartbeat(body: dict = Body(default={})):
+    ws = resolve_workspace()
+    return bridge.hub.heartbeat(
+        ws,
+        body.get("devices") or [],
+        appium_ok=bool(body.get("appium_ok", True)),
+        host=str(body.get("host") or ""),
+    )
+
+
+@app.get("/api/bridge/poll")
+async def bridge_poll(timeout: float = 20.0):
+    ws = resolve_workspace()
+    clamped = max(1.0, min(30.0, float(timeout)))
+    req_item = await anyio.to_thread.run_sync(bridge.hub.poll_next, ws, clamped)
+    if req_item is None:
+        return Response(status_code=204)
+    return JSONResponse(req_item)
+
+
+@app.post("/api/bridge/respond/{req_id}")
+def bridge_respond(req_id: str, body: dict = Body(default={})):
+    ws = resolve_workspace()
+    ok = bridge.hub.resolve_request(
+        ws,
+        req_id,
+        int(body.get("status", 200)),
+        body.get("headers") or {},
+        str(body.get("body_b64") or ""),
+    )
+    if not ok:
+        raise HTTPException(404, "Pending bridge request not found")
+    return {"ok": True}
+
+
+@app.post("/api/bridge/disconnect")
+def bridge_disconnect():
+    bridge.hub.disconnect(resolve_workspace())
+    return {"ok": True}
+
+
+@app.api_route(
+    "/internal/bridge/{secret}/{ws_id}/{subpath:path}",
+    methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+)
+async def bridge_internal_proxy(secret: str, ws_id: str, subpath: str, request: Request):
+    if not hmac.compare_digest(secret, bridge.INTERNAL_PROXY_SECRET):
+        raise HTTPException(403, "Forbidden")
+    hop = {"host", "content-length", "connection", "transfer-encoding", "keep-alive"}
+    fwd_headers = {k: v for k, v in request.headers.items() if k.lower() not in hop}
+    body = await request.body()
+    path_with_query = f"/{subpath.lstrip('/')}"
+    if request.url.query:
+        path_with_query = f"{path_with_query}?{request.url.query}"
+    status_code, resp_headers, resp_body = await anyio.to_thread.run_sync(
+        bridge.hub.enqueue_and_wait,
+        ws_id,
+        request.method,
+        path_with_query,
+        fwd_headers,
+        body,
+    )
+    safe_headers = {k: v for k, v in resp_headers.items() if k.lower() not in hop}
+    return Response(content=resp_body, status_code=status_code, headers=safe_headers)
 
 
 @app.post("/api/devices/reconnect")
@@ -794,6 +960,9 @@ def _run_thread(run_id: str, req: RunRequest, rdir: Path, data: dict, ws: str):
         env["MAHYRAI_ONE_VIDEO"] = "1"
     if req.udid:
         env["MAHYRAI_UDID"] = req.udid
+    if bridge.hub.should_use_bridge(ws, req.udid):
+        server_port = int(os.environ.get("MAHYRAI_PORT") or get_env_profile()["port"])
+        env["APPIUM_URL"] = bridge.internal_appium_url(ws, server_port)
     if data:
         # test baca lewat tests/tcdata.py → data bisa diganti dari dashboard
         env["TC_VARS"] = json.dumps(data, ensure_ascii=False)
@@ -1237,8 +1406,11 @@ def admin_rotate_workspace_key(ws_id: str):
 
 @app.post("/api/admin/users", status_code=201)
 def admin_create_user(body: dict):
+    tier = (body.get("tier") or "").strip().lower()
+    if tier and tier not in subscription.TIER_POLICIES:
+        raise HTTPException(400, f"Unknown tier: {tier}")
     try:
-        return auth.create_user(
+        user = auth.create_user(
             body.get("email") or "",
             body.get("password") or "",
             role=(body.get("role") or "user").strip().lower(),
@@ -1246,6 +1418,9 @@ def admin_create_user(body: dict):
         )
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+    cms.upsert_workspace(user["workspace_id"], tier=tier or None)
+    sub = subscription.get_subscription(user["workspace_id"])
+    return {**user, "tier": sub["tier"]}
 
 
 @app.delete("/api/admin/users/{user_id}")
@@ -1410,7 +1585,7 @@ def start_ai_session(req: AIRequest):
     allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
     if not allowed:
         raise HTTPException(status_code, detail)
-    if ai_harness.any_running(AI_DIR):
+    if ai_harness.any_running(AI_DIR, workspace_id=ws):
         raise HTTPException(409, "Another AI session is currently running")
     sid = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     sdir = AI_DIR / sid
@@ -1448,7 +1623,7 @@ def continue_ai_session(sid: str, req: AIRequest):
         raise HTTPException(404, "Session not found")
     if meta.get("status") == "running":
         raise HTTPException(409, "Session is already running")
-    if ai_harness.any_running(AI_DIR, except_sid=sid):
+    if ai_harness.any_running(AI_DIR, except_sid=sid, workspace_id=ws):
         raise HTTPException(409, "Another AI session is currently running")
     if req.model == "auto":
         plan = orchestrator.build_route_plan(req.prompt, ws)

@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import re
 import secrets
 import threading
 import time
@@ -18,6 +19,14 @@ from config.environments import get_cookie_suffix
 WS_COOKIE = "mahyrai_ws_key"
 ADMIN_COOKIE = "mahyrai_admin_key"
 SESSION_COOKIE = "mahyrai_session"
+SANDBOX_WS_COOKIE = "mahyrai_sandbox_ws"
+SANDBOX_WORKSPACES: dict[str, str] = {
+    "default": "enterprise",
+    "sandbox-free": "free",
+    "sandbox-bronze": "bronze",
+    "sandbox-pro": "pro",
+    "sandbox-enterprise": "enterprise",
+}
 SESSION_TTL_SEC = 7 * 24 * 3600
 
 
@@ -31,6 +40,10 @@ def ws_cookie_name(env_name: str | None = None) -> str:
 
 def admin_cookie_name(env_name: str | None = None) -> str:
     return f"{ADMIN_COOKIE}{get_cookie_suffix(env_name)}"
+
+
+def sandbox_ws_cookie_name(env_name: str | None = None) -> str:
+    return f"{SANDBOX_WS_COOKIE}{get_cookie_suffix(env_name)}"
 
 LOGIN_RATE_LIMIT_MAX = 5
 LOGIN_RATE_LIMIT_WINDOW_SEC = 300
@@ -131,19 +144,32 @@ def ensure_default_admin() -> None:
         conn.close()
 
 
+WORKSPACE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,47}$")
+
+
+def validate_workspace_id(workspace_id: str) -> str:
+    clean = (workspace_id or "").strip()
+    if not WORKSPACE_ID_RE.fullmatch(clean):
+        raise ValueError(
+            "Invalid workspace_id: use 2-48 lowercase letters, digits, hyphens, or underscores (e.g. 'rociana-ws'), not an email address"
+        )
+    return clean
+
+
 def create_user(email: str, password: str, *, role: str = "user", workspace_id: str = "default") -> dict:
     clean_email = (email or "").strip().lower()
     if not clean_email or len(password or "") < 4:
         raise ValueError("Email/username and password (min 4 chars) are required")
     if role not in ("user", "superadmin"):
         raise ValueError("Role must be 'user' or 'superadmin'")
+    clean_ws = validate_workspace_id(workspace_id or "default")
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     conn = tc_db.get_connection()
     try:
         conn.execute(
             "INSERT INTO users (email, password_hash, role, workspace_id, created_at) "
             "VALUES (?, ?, ?, ?, ?)",
-            (clean_email, hash_password(password), role, workspace_id.strip() or "default", now),
+            (clean_email, hash_password(password), role, clean_ws, now),
         )
         conn.commit()
         row = conn.execute(
@@ -285,6 +311,10 @@ def lookup_workspace_by_key(access_key: str) -> Optional[str]:
 def workspace_from_request(request: Request) -> Optional[str]:
     sess = get_session_user(request)
     if sess:
+        if sess.get("role") == "superadmin":
+            override = (request.cookies.get(sandbox_ws_cookie_name()) or "").strip()
+            if override in SANDBOX_WORKSPACES:
+                return override
         return sess["workspace_id"]
     key = (
         request.headers.get("x-workspace-key")

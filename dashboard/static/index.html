@@ -66,7 +66,7 @@
   /* ===== Header — glass nav ala runner ===== */
   header { flex: none; background: rgba(246,246,244,.85); backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);
-    color: var(--text); position: relative; }
+    color: var(--text); position: relative; z-index: 40; }
   .header-in { max-width: var(--maxw); margin: 0 auto; padding: 12px var(--pad);
     display: flex; align-items: center; gap: 8px; position: relative; z-index: 1; }
   /* logo-mark.png = logo.png yang sudah di-trim (361x226, aspect 1.597, tinta hampir
@@ -80,6 +80,25 @@
   select { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text); font-size: 12.5px; font-family: inherit; }
   select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .ws-switch-wrap { position: relative; display: none; margin-left: 6px; }
+  .ws-switch-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    font-family: var(--mono); font-size: 11px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+  .ws-switch-btn:hover, .ws-switch-wrap.open .ws-switch-btn { border-color: var(--brand); background: var(--surface); }
+  .ws-switch-btn svg { color: var(--muted); transition: transform .15s; }
+  .ws-switch-wrap.open .ws-switch-btn svg { transform: rotate(180deg); }
+  .ws-switch-pop { display: none; position: absolute; top: calc(100% + 6px); right: 0; min-width: 240px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: var(--shadow, 0 10px 28px rgba(0,0,0,.18)); padding: 4px; z-index: 60; }
+  .ws-switch-wrap.open .ws-switch-pop { display: block; }
+  .ws-switch-item { display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    width: 100%; border: none; background: transparent; color: var(--text); cursor: pointer;
+    padding: 7px 10px; border-radius: 7px; font-family: var(--mono); font-size: 11.5px; text-align: left;
+    white-space: nowrap; }
+  .ws-switch-item:hover { background: var(--surface-2); }
+  .ws-switch-item.active { color: var(--brand); background: var(--accent-soft); font-weight: 700; }
+  .ws-switch-item .ws-tier { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .ws-switch-item.active .ws-tier { color: var(--brand); }
   .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 16px;
     border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
     border: none; background: var(--brand); color: #fff; transition: filter .15s; }
@@ -420,6 +439,16 @@
     background: var(--surface-2); color: var(--faint); font-size: 12.5px; cursor: pointer;
     transition: border-color .15s, background .15s, color .15s; }
   .addtc-drop:hover, .addtc-drop.drag { border-color: var(--brand); background: var(--accent-soft); color: var(--brand); }
+  .bridge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; display: inline-block; }
+  .bridge-dot.on { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .2); }
+  .bridge-status-card { padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
+  .bridge-status-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bridge-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: var(--surface); color: var(--muted); white-space: nowrap; }
+  .bridge-pill.on { border-color: rgba(22, 163, 74, .35); background: rgba(22, 163, 74, .12); color: #16a34a; }
+  .bridge-meta { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+  .bridge-dev-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bridge-dev-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 11.5px; font-family: var(--mono); color: var(--text); }
+  .bridge-cmd-row { display: flex; gap: 8px; align-items: center; }
   .addtc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .addtc-chips:empty { display: none; margin-top: 0; }
   .addtc-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
@@ -495,6 +524,9 @@
   /* jawaban AI selebar area chat (justify sampai ujung) — minta user */
   .chat .msg.ai { align-self: stretch; max-width: none; background: var(--surface-2);
     border: 1px solid var(--border); }
+  .chat .ai-handoff-div { align-self: center; font-size: 11px; color: var(--faint);
+    border: 1px dashed var(--border); border-radius: 999px; padding: 3px 12px;
+    margin: 4px 0; background: var(--surface); }
   .chat .sys-init { display: none; }
   .chat .tool { align-self: stretch; }
   .chat .tool details summary { cursor: pointer; list-style: none;
@@ -708,7 +740,18 @@
     <span class="copyright">© 2026 mahyrAI</span>
     <span id="envBadge" class="hint" style="display:none;font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--brand);margin-left:10px" title="Active environment"></span>
     <span id="wsBadge" class="hint" style="display:none;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);margin-left:6px" title="Active workspace"></span>
+    <div id="wsSwitchWrap" class="ws-switch-wrap" title="Switch superadmin sandbox workspace (per tier)">
+      <button type="button" id="wsSwitchBtn" class="ws-switch-btn" aria-haspopup="listbox" aria-expanded="false">
+        <span id="wsSwitchLbl">default</span>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div id="wsSwitchPop" class="ws-switch-pop" role="listbox"></div>
+    </div>
     <button type="button" class="btn ghost" id="qaTrackerBtn" style="height:28px;padding:0 10px;font-size:11.5px;margin-left:8px" title="Workspace QA Tracker">QA Tracker</button>
+    <button type="button" class="btn ghost" id="bridgeBtn" style="height:28px;padding:0 10px;font-size:11.5px;margin-left:8px;gap:6px" title="Connect your local Android phone (BYOD)">
+      <span class="bridge-dot" id="bridgeDot"></span>
+      <span id="bridgeBtnLbl">Local Device</span>
+    </button>
     <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:8px" title="Super-User CMS">CMS</a>
     <button type="button" class="btn ghost" id="logoutBtn" style="display:none;height:28px;padding:0 10px;font-size:11.5px;margin-left:6px" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
@@ -994,6 +1037,39 @@
   </div>
 </div>
 
+<div class="addtc-backdrop" id="bridgeBackdrop" role="dialog" aria-modal="true" aria-labelledby="bridgeTitleHeading">
+  <div class="addtc-modal" style="max-width:540px">
+    <div class="addtc-head">
+      <div style="flex:1;min-width:0">
+        <h3 id="bridgeTitleHeading">Connect Local Device (BYOD)</h3>
+        <div class="addtc-sub">Plug your Android phone into your laptop — no VPN or port-forwarding required</div>
+      </div>
+      <button type="button" class="addtc-close-btn" id="bridgeClose" title="Close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="addtc-body">
+      <div class="bridge-status-card">
+        <div class="bridge-status-top">
+          <span class="bridge-pill" id="bridgeStatePill">○ Offline</span>
+          <span class="bridge-meta" id="bridgeMetaTxt">Waiting for bridge heartbeat…</span>
+        </div>
+        <div class="bridge-dev-list" id="bridgeDevList"></div>
+      </div>
+      <div>
+        <span class="addtc-lbl">Quick Connect (Copy &amp; Paste in Terminal)</span>
+        <div class="bridge-cmd-row">
+          <input class="addtc-inp mono" id="bridgeCmdBox" readonly placeholder="Loading workspace command…">
+          <button type="button" class="btn" id="bridgeCopyBtn" style="height:34px;flex:none">Copy</button>
+        </div>
+        <div class="bridge-meta" style="margin-top:8px">Auto-starts local Appium if installed · <a id="bridgeDownloadBtn" href="/api/bridge/client.py" download="mahyra_bridge.py" style="color:var(--brand);text-decoration:none;font-weight:600">Download script</a></div>
+      </div>
+    </div>
+    <div class="addtc-foot">
+      <button type="button" class="btn ghost" id="bridgeRefreshBtn">Refresh</button>
+      <button type="button" class="btn" id="bridgeCloseFoot">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = s => document.querySelector(s);
 const THEME_ICONS = {
@@ -1228,8 +1304,43 @@ function layananInputs(code, value) {
   }).join('')}</div>`;
 }
 
+const aiGeneratingCodes = new Set();
+function syncGeneratingButtons() {
+  document.querySelectorAll('.row-gen[data-code]').forEach(btn => {
+    const busy = aiGeneratingCodes.has(btn.dataset.code);
+    btn.disabled = busy;
+    btn.textContent = busy ? 'Generating…' : 'Generate';
+  });
+  Object.entries(SUITES).forEach(([suite, cfg]) => {
+    const genAllBtn = document.getElementById(suite + 'GenerateAll');
+    if (!genAllBtn || !Array.isArray(cfg.visible)) return;
+    const noScriptRows = cfg.visible.filter(s => (s.status || 'active') !== 'draft' && s.script_exists === false);
+    if (!noScriptRows.length) {
+      genAllBtn.style.display = 'none';
+      return;
+    }
+    const pendingRows = noScriptRows.filter(s => !aiGeneratingCodes.has(s.code));
+    genAllBtn.style.display = 'inline-flex';
+    if (!pendingRows.length) {
+      genAllBtn.disabled = true;
+      genAllBtn.textContent = 'Generating…';
+    } else {
+      genAllBtn.disabled = false;
+      genAllBtn.textContent = `Generate All (${pendingRows.length})`;
+    }
+  });
+}
+
 function triggerAiGenerateScript(codes, opts = {}) {
   if (!codes || !codes.length) return;
+  const freshCodes = [...new Set(codes)].filter(c => c && !aiGeneratingCodes.has(c));
+  if (!freshCodes.length) {
+    if (typeof toast === 'function') toast('Script sedang digenerate oleh AI…');
+    return;
+  }
+  codes = freshCodes;
+  codes.forEach(c => aiGeneratingCodes.add(c));
+  syncGeneratingButtons();
   const cmdParts = [];
   const storedMedia = Array.isArray(opts.attachments) ? [...opts.attachments] : [];
   const seenStored = new Set(storedMedia.map(m => m.stored));
@@ -1766,18 +1877,22 @@ function renderSuiteTable(suite) {
       rejectAllBtn.style.display = 'none';
     }
   }
+  (cfg.rows || []).forEach(s => {
+    if (s.script_exists === true) aiGeneratingCodes.delete(s.code);
+  });
   const noScriptRows = cfg.visible.filter(s => (s.status || 'active') !== 'draft' && s.script_exists === false);
   const genAllBtn = document.getElementById(suite + 'GenerateAll');
   if (genAllBtn) {
     if (noScriptRows.length > 0) {
-      genAllBtn.style.display = 'inline-flex';
-      genAllBtn.disabled = false;
-      genAllBtn.textContent = `Generate All (${noScriptRows.length})`;
-      genAllBtn.onclick = () => triggerAiGenerateScript(noScriptRows.map(s => s.code));
+      genAllBtn.onclick = () => {
+        const pendingCodes = noScriptRows.filter(s => !aiGeneratingCodes.has(s.code)).map(s => s.code);
+        triggerAiGenerateScript(pendingCodes);
+      };
     } else {
       genAllBtn.style.display = 'none';
     }
   }
+  syncGeneratingButtons();
 
   document.querySelectorAll(`${cfg.bodyId} .rowrun`).forEach(b =>
     b.onclick = async e => {
@@ -2124,7 +2239,82 @@ async function loadSubscription() {
       else if (me.env === 'production') { eb.style.color = '#dc2626'; eb.style.borderColor = 'rgba(220,38,38,.35)'; }
     }
     const wb = $('#wsBadge');
-    if (wb && me.workspace_id) {
+    const wsWrap = $('#wsSwitchWrap');
+    const wsBtn = $('#wsSwitchBtn');
+    const wsLbl = $('#wsSwitchLbl');
+    const wsPop = $('#wsSwitchPop');
+    const wsTierMap = {
+      'default': 'super',
+      'sandbox-free': 'free',
+      'sandbox-bronze': 'bronze',
+      'sandbox-pro': 'pro',
+      'sandbox-enterprise': 'enterprise',
+    };
+    if (me.user && me.user.role === 'superadmin' && Array.isArray(me.sandbox_workspaces) && me.sandbox_workspaces.length && wsWrap && wsBtn && wsLbl && wsPop) {
+      if (wb) wb.style.display = 'none';
+      const curWs = me.workspace_id || 'default';
+      wsLbl.textContent = curWs;
+      wsPop.innerHTML = me.sandbox_workspaces.map(w => {
+        const isAct = w === curWs;
+        const tierTxt = wsTierMap[w] || '';
+        return `<button type="button" role="option" aria-selected="${isAct}" class="ws-switch-item${isAct ? ' active' : ''}" data-ws="${esc(w)}"><span>${esc(w)}</span><span class="ws-tier">${isAct ? '✓ ' : ''}${esc(tierTxt)}</span></button>`;
+      }).join('');
+      wsWrap.style.display = 'inline-flex';
+      const closeWsPop = () => { wsWrap.classList.remove('open'); wsBtn.setAttribute('aria-expanded', 'false'); };
+      wsBtn.onclick = (e) => {
+        e.stopPropagation();
+        const open = wsWrap.classList.toggle('open');
+        wsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      if (!window._wsPopBound) {
+        window._wsPopBound = true;
+        document.addEventListener('click', (e) => {
+          const wrap = $('#wsSwitchWrap');
+          const btn = $('#wsSwitchBtn');
+          if (wrap && !wrap.contains(e.target)) {
+            wrap.classList.remove('open');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            const wrap = $('#wsSwitchWrap');
+            const btn = $('#wsSwitchBtn');
+            if (wrap) wrap.classList.remove('open');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      wsPop.querySelectorAll('.ws-switch-item').forEach(btn => {
+        btn.onclick = async () => {
+          const nextWs = btn.dataset.ws;
+          closeWsPop();
+          if (!nextWs || nextWs === curWs) return;
+          wsBtn.disabled = true;
+          wsLbl.textContent = 'Switching…';
+          try {
+            const sr = await fetch('/api/auth/sandbox-workspace', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ workspace_id: nextWs }),
+            });
+            if (!sr.ok) {
+              const err = await sr.json().catch(() => ({}));
+              alert(err.detail || ('Failed to switch workspace: ' + sr.status));
+              wsLbl.textContent = curWs;
+              wsBtn.disabled = false;
+              return;
+            }
+            location.reload();
+          } catch (e) {
+            alert('Failed to switch workspace: ' + e.message);
+            wsLbl.textContent = curWs;
+            wsBtn.disabled = false;
+          }
+        };
+      });
+    } else if (wb && me.workspace_id) {
+      if (wsWrap) wsWrap.style.display = 'none';
       wb.textContent = me.workspace_id;
       wb.style.display = 'inline-flex';
     }
@@ -2459,6 +2649,15 @@ function aiHandleStreamEvent(ev) {
 }
 
 function aiRenderEvent(ev) {
+  if (ev.type === 'auto_handoff') {
+    const div = document.createElement('div');
+    div.className = 'ai-handoff-div';
+    const tok = ev.prev_tokens ? ` · ${Number(ev.prev_tokens).toLocaleString()} tok compacted` : '';
+    div.textContent = `↻ Context auto-compacted to save tokens${tok}`;
+    $('#aiChat').appendChild(div);
+    aiScroll();
+    return;
+  }
   if (ev.type === 'prompt') {  // marker prompt user (dari events.jsonl saat replay)
     aiLastTool = null;   // tool_result milik turn baru tidak boleh menempel ke turn lama
     aiAddBubble('msg user', esc(ev.prompt) + aiAttHtml(ev.media));
@@ -2577,6 +2776,10 @@ function aiSetRunning(on) {
   $('#aiStop').style.display = on ? '' : 'none';
   $('#aiStop').disabled = false;
   $('#aiAttach').disabled = on;
+  if (!on && (typeof aiQueue === 'undefined' || !aiQueue.length)) {
+    aiGeneratingCodes.clear();
+    syncGeneratingButtons();
+  }
 }
 
 // ---- lampiran ----
@@ -3184,6 +3387,80 @@ document.body.classList.add('tab-ai-active');
     await fetch('/api/auth/logout', { method: 'POST' });
     location.href = '/login?next=/';
   };
+})();
+(() => {
+  const modal = $('#bridgeBackdrop');
+  const dot = $('#bridgeDot');
+  const lbl = $('#bridgeBtnLbl');
+  const pill = $('#bridgeStatePill');
+  const metaTxt = $('#bridgeMetaTxt');
+  const devList = $('#bridgeDevList');
+  const cmdBox = $('#bridgeCmdBox');
+  const copyBtn = $('#bridgeCopyBtn');
+  let fastTimer = null;
+
+  async function refreshBridgeStatus() {
+    try {
+      const r = await fetch('/api/bridge/status');
+      if (!r.ok) return;
+      const d = await r.json();
+      const devs = Array.isArray(d.devices) ? d.devices : [];
+      const online = Boolean(d.connected);
+      dot.classList.toggle('on', online);
+      lbl.textContent = online && devs.length ? `Local Device (${devs.length})` : 'Local Device';
+      pill.classList.toggle('on', online);
+      pill.textContent = online ? '● Connected' : '○ Offline';
+      if (online) {
+        const appiumTxt = d.appium_ok ? 'Appium UP' : 'Appium DOWN';
+        metaTxt.textContent = `${d.host || 'local laptop'} · ${appiumTxt}`;
+      } else {
+        metaTxt.textContent = 'Run the command below on your laptop to connect.';
+      }
+      if (devs.length) {
+        devList.innerHTML = devs.map(dv => {
+          const name = dv.model || dv.serial;
+          const st = dv.state && dv.state !== 'device' ? ` (${esc(dv.state)})` : '';
+          return `<span class="bridge-dev-chip"><span class="bridge-dot ${dv.state === 'device' ? 'on' : ''}"></span>${esc(name)}${st}</span>`;
+        }).join('');
+      } else {
+        devList.innerHTML = online
+          ? '<span class="bridge-meta">No Android device detected yet (check USB &amp; adb devices).</span>'
+          : '';
+      }
+      if (d.command) cmdBox.value = d.command;
+    } catch (e) { /* ignore transient offline error */ }
+  }
+
+  function closeModal() {
+    modal.classList.remove('open');
+    if (fastTimer) { clearInterval(fastTimer); fastTimer = null; }
+  }
+  $('#bridgeBtn').onclick = () => {
+    modal.classList.add('open');
+    refreshBridgeStatus();
+    if (!fastTimer) fastTimer = setInterval(() => { if (!document.hidden) refreshBridgeStatus(); }, 4000);
+  };
+  $('#bridgeClose').onclick = closeModal;
+  $('#bridgeCloseFoot').onclick = closeModal;
+  $('#bridgeRefreshBtn').onclick = refreshBridgeStatus;
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  copyBtn.onclick = async () => {
+    const text = cmdBox.value.trim();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      cmdBox.select();
+      document.execCommand('copy');
+    }
+    const prev = copyBtn.textContent;
+    copyBtn.textContent = 'Copied!';
+    setTimeout(() => { copyBtn.textContent = prev; }, 1500);
+  };
+
+  refreshBridgeStatus();
+  setInterval(() => { if (!document.hidden && !modal.classList.contains('open')) refreshBridgeStatus(); }, 15000);
 })();
 loadSubscription();
 loadAiSessions();

@@ -391,6 +391,9 @@ def upsert_workspace(
 
     conn = tc_db.get_connection()
     try:
+        exists = conn.execute("SELECT 1 FROM workspaces WHERE id = ?", (clean_id,)).fetchone()
+        if not exists:
+            auth.validate_workspace_id(clean_id)
         conn.execute(
             "INSERT OR IGNORE INTO workspaces (id, name, access_key, created_at) VALUES (?, ?, ?, ?)",
             (clean_id, name or clean_id, auth.generate_access_key(), now),

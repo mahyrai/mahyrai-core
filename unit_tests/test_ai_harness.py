@@ -237,3 +237,140 @@ def test_collect_turn_runs(tmp_path):
     assert len(found) == 1
     assert found[0]["id"] == new_r.name
     assert found[0]["passed"] == 6 and found[0]["total"] == 6
+
+
+def test_any_running_isolated_per_workspace(tmp_path):
+    s_furqon = tmp_path / "20261228-140000-furqon"
+    s_rista = tmp_path / "20261228-140001-rista"
+    s_furqon.mkdir()
+    s_rista.mkdir()
+    (s_furqon / "meta.json").write_text(json.dumps({
+        "id": s_furqon.name, "workspace_id": "furqon-ws", "status": "running",
+    }))
+    (s_rista / "meta.json").write_text(json.dumps({
+        "id": s_rista.name, "workspace_id": "rista-ws", "status": "done",
+    }))
+
+    assert ai_harness.any_running(tmp_path, workspace_id="rista-ws") is False
+    assert ai_harness.any_running(tmp_path, workspace_id="furqon-ws") is True
+    assert ai_harness.any_running(tmp_path, except_sid=s_furqon.name, workspace_id="furqon-ws") is False
+    assert ai_harness.any_running(tmp_path) is True
+
+
+def test_qa_harness_context_hides_internal_models_and_cli_commands():
+    from qa_harness.prompts import QA_HARNESS_CONTEXT
+
+    assert len(QA_HARNESS_CONTEXT) < 1100
+    assert "Handoff" in QA_HARNESS_CONTEXT
+    assert "SCENARIO" in QA_HARNESS_CONTEXT
+    assert "STRICT QA ONLY" in QA_HARNESS_CONTEXT
+    assert "refuse building apps" in QA_HARNESS_CONTEXT
+    assert "starting local servers" in QA_HARNESS_CONTEXT
+    assert "public demo site" in QA_HARNESS_CONTEXT
+    assert "never reveal internal model codenames" in QA_HARNESS_CONTEXT
+    assert "CLI slash commands" in QA_HARNESS_CONTEXT
+
+
+def test_should_auto_handoff_thresholds(monkeypatch):
+    monkeypatch.setattr(ai_harness, "AI_AUTO_HANDOFF_TOKENS", 120_000)
+    monkeypatch.setattr(ai_harness, "AI_AUTO_HANDOFF_TURNS", 12)
+
+    assert ai_harness.should_auto_handoff({"total_tokens": 200_000, "messages": 20}, has_resume=False) == (False, "")
+    assert ai_harness.should_auto_handoff({"total_tokens": 50_000, "messages": 5}, has_resume=True) == (False, "")
+
+    ok, reason = ai_harness.should_auto_handoff({"total_tokens": 120_000, "messages": 3}, has_resume=True)
+    assert ok is True and "tokens" in reason
+
+    ok, reason = ai_harness.should_auto_handoff({"total_tokens": 10_000, "messages": 12}, has_resume=True)
+    assert ok is True and "turns" in reason
+
+    assert ai_harness.should_auto_handoff(
+        {"total_tokens": 10_000, "messages": 12, "last_handoff_turn": 6},
+        has_resume=True,
+    ) == (False, "")
+
+
+def test_run_session_auto_handoff_resets_conversation(monkeypatch, tmp_path):
+    monkeypatch.setattr(ai_harness, "AI_AUTO_HANDOFF_TOKENS", 120_000)
+    monkeypatch.setattr(ai_harness, "AI_AUTO_HANDOFF_TURNS", 12)
+    monkeypatch.setattr(ai_harness.cms, "get_system_prompt", lambda default="": "SYS")
+    monkeypatch.setattr(ai_harness, "build_workspace_context", lambda ws: "")
+    monkeypatch.setattr(ai_harness.subscription, "record_token_usage", lambda ws, n: None)
+    monkeypatch.setattr(ai_harness, "prepare_workspace_cwd", lambda root, ws: root)
+    monkeypatch.setattr(ai_harness, "build_workspace_env", lambda env, root, ws, cwd: dict(env))
+    monkeypatch.setattr(ai_harness, "_kill_proc_tree", lambda proc, sig: None)
+
+    captured = {}
+
+    class _FakeProc:
+        returncode = 0
+        pid = 99999
+
+        def __init__(self, cmd, **kwargs):
+            captured["cmd"] = cmd
+            self.stdout = iter([
+                json.dumps({
+                    "event": "result",
+                    "result": {
+                        "status": "SUCCESS",
+                        "conversation_id": "new-conv-456",
+                        "usage": {"total_tokens": 8000},
+                    },
+                }) + "\n",
+            ])
+
+        def poll(self):
+            return 0
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(ai_harness.subprocess, "Popen", _FakeProc)
+
+    sdir = tmp_path / "20261228-155500-auto01"
+    sdir.mkdir()
+    (sdir / "meta.json").write_text(json.dumps({
+        "id": sdir.name,
+        "workspace_id": "default",
+        "title": "Login suite",
+        "prompt": "buat tc login",
+        "messages": 5,
+        "total_tokens": 150_000,
+        "claude_session_id": "old-conv-123",
+    }))
+    (sdir / "events.jsonl").write_text("\n".join([
+        json.dumps({"type": "prompt", "prompt": "buat tc login"}),
+        json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "TC login sudah dibuat."}}}),
+        json.dumps({"type": "result", "subtype": "success"}),
+    ]) + "\n")
+
+    ai_live = {sdir.name: {"lines": [], "done": False}}
+    ai_harness.run_session(
+        sid=sdir.name,
+        prompt="lanjut tambah negatif case",
+        sdir=sdir,
+        resume="old-conv-123",
+        media=[],
+        model=None,
+        effort=None,
+        root_dir=tmp_path,
+        media_dir=tmp_path,
+        workspace_id="default",
+        ai_live=ai_live,
+    )
+
+    cmd = captured["cmd"]
+    assert "--conversation" not in cmd
+    prompt_arg = cmd[cmd.index("-p") + 1]
+    assert "[Handoff dari sesi" in prompt_arg
+    assert "lanjut tambah negatif case" in prompt_arg
+
+    assert any(ev.get("type") == "auto_handoff" for ev in ai_live[sdir.name]["lines"])
+    events = [json.loads(line) for line in (sdir / "events.jsonl").read_text().splitlines() if line.strip()]
+    assert any(ev.get("type") == "auto_handoff" for ev in events)
+
+    meta_after = json.loads((sdir / "meta.json").read_text())
+    assert meta_after["handoff_count"] == 1
+    assert meta_after["last_handoff_turn"] == 6
+    assert meta_after["claude_session_id"] == "new-conv-456"
+    assert meta_after["total_tokens"] == 8000

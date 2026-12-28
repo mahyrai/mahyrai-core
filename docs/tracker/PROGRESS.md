@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-26 00:48 WIB*
+*Last updated: 2026-12-28 11:18 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -173,6 +173,13 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | Time (WIB) | Prefix | Commit / Ref | Summary |
 |---|---|---|---|
 | 00:48 | `[UI]` | `fix/ci-prod-connect-node` | Added `Connect` pre-flight node (`Validate production secrets`, `Connect to Tailscale`, `Configure SSH key`) before `Backup` in `Deploy Production` pipeline stepper and universal `ensureFailureVisible()` `Setup` fallback in `dashboard/static/admin.html`, plus `connect` snippet extraction in `dashboard/ci_client.py` and `test_parse_pytest_log_prod_connect_snippets()` in `unit_tests/test_admin_ci.py` (`unit_tests/`: `78 passed in 0.80s`). |
+
+## 2026-12-28
+| Time (WIB) | Prefix | Commit / Ref | Summary |
+|---|---|---|---|
+| 10:47 | `[UI]` | `working tree` | Converted `+ Add User` into a single button opening a modal popup (`#addUserBackdrop`: Email, Password, Workspace ID, Role, Tier) and added `Tier` column to Users & Roles table in `dashboard/static/admin.html`, validated `tier` param in `POST /api/admin/users` (`dashboard/app.py`), and `test_admin_create_user_with_tier()` in `unit_tests/test_auth.py` (unstaged due to weekday work-hours commit hook; `unit_tests/`: `82 passed in 0.79s`). |
+| 11:16 | `[SETUP]` | `working tree` | Built Fase 1 BYOD Local Device Bridge (zero-dependency HTTP long-polling relay): `dashboard/bridge.py` (`BridgeHub` with per-workspace isolation, TTL, anti-IDOR), `bridge/mahyra_bridge.py` (loopback-only Appium CLI relay), `/api/bridge/*` + `/internal/bridge/{secret}/{ws_id}/*` proxy + `GET /api/devices` merge + auto `APPIUM_URL` injection in `dashboard/app.py`, `get_appium_url()` in `tests/mobile_helpers.py`, and `unit_tests/test_bridge.py` (`unit_tests/`: `87 passed in 1.07s`). |
+| 11:18 | `[UI]` | `working tree` | Built Fase 2 **Connect Local Device (BYOD)** header button (live green dot + device count) and `#bridgeBackdrop` modal in `dashboard/static/index.html` wired to `/api/bridge/status` & `/api/bridge/client.py` with 1-click Copy command and live polling (unstaged due to weekday work-hours commit hook). |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |
