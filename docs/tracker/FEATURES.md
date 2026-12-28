@@ -1,6 +1,6 @@
 # mahyrAI Core — Feature List
 
-*Last updated: 2026-12-25 21:47 WIB*
+*Last updated: 2026-12-25 22:02 WIB*
 
 ## 1. Core Platform & Persistence
 | ID | Feature | Location | Status | Notes |
@@ -23,6 +23,7 @@
 | `UI-05` | HTML Run Report Template | `dashboard/report_template.py`, `index.html`, `ai_harness.py` | Done | Generates run reports stored under `dashboard/runs/` with inline `View HTML Report` & `Runner` cards in Mahyra chat. |
 | `UI-09` | Draft TC 3-Way Review & Creation | `dashboard/static/index.html`, `dashboard/app.py`, `db.py` | Done | Auto-open `SCENARIO` split pane, `Approve | Revise | Reject`, `Approve All` / `Reject All` / `Generate All`, `+ Add TC` modal (with Command & Attach Media), `priority`/`tags` pills & search, and function-level `script_exists` gating (`NO SCRIPT` + `Generate`). |
 | `UI-10` | Super-User CI/CD Pipeline Dashboard | `dashboard/ci_client.py`, `dashboard/static/admin.html`, `dashboard/app.py` | Done | `/admin#cicd` fixed 7-stage CI + 2-stage Deploy Staging stepper, floating node popover with pytest log inspector, adaptive live polling, and manual `Deploy Staging` trigger. |
+| `UI-11` | Workspace QA Tracker | `db.py`, `qa_harness/tc_cli.py`, `qa_harness/prompts.py`, `dashboard/app.py`, `dashboard/static/index.html` | Done | Per-workspace QA Tracker separated from `docs/tracker/`: `qa_notes` tenant table, `tc_cli note add/list`, open-note context injection, `/api/qa/tracker` & `/api/qa/notes` CRUD, and header `QA Tracker` modal (`unit_tests/`: `81 passed`). |
 
 ## 3. AI Harness & Troubleshooting
 | ID | Feature | Location | Status | Notes |

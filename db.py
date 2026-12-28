@@ -64,7 +64,7 @@ SEED_DIR = ROOT / "data" / "seed"
 
 # Tabel yang data-nya milik satu workspace (tenant). Filter WAJIB di tiap query.
 TENANT_TABLES = ("test_cases", "test_data", "test_steps",
-                 "test_vars", "test_case_runs")
+                 "test_vars", "test_case_runs", "qa_notes")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS workspaces (
@@ -172,6 +172,18 @@ CREATE TABLE IF NOT EXISTS workspace_smtp (
     port         INTEGER NOT NULL DEFAULT 465,
     username     TEXT NOT NULL,
     password     TEXT NOT NULL,
+    updated_at   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS qa_notes (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    module       TEXT DEFAULT '',
+    tc_code      TEXT DEFAULT '',
+    category     TEXT NOT NULL DEFAULT 'note',
+    summary      TEXT NOT NULL,
+    status       TEXT NOT NULL DEFAULT 'open',
+    created_at   TEXT,
     updated_at   TEXT
 );
 """
@@ -577,6 +589,129 @@ def reject_test_case(code, workspace_id=None):
     finally:
         con.close()
     return {"code": code, "workspace_id": ws, "status": "rejected"}
+
+
+QA_NOTE_CATEGORIES = ("bug", "lesson", "note")
+QA_NOTE_STATUSES = ("open", "resolved")
+
+
+def _qa_note_row_to_dict(row) -> dict:
+    return {
+        "id": row[0],
+        "workspace_id": row[1],
+        "module": row[2] or "",
+        "tc_code": row[3] or "",
+        "category": row[4],
+        "summary": row[5],
+        "status": row[6],
+        "created_at": row[7] or "",
+        "updated_at": row[8] or "",
+    }
+
+
+def add_qa_note(summary, module="", tc_code="", category="note", workspace_id=None):
+    """Add a workspace-scoped QA note (bug / lesson / note) for the QA tracker."""
+    text = str(summary or "").strip()
+    if not text:
+        raise ValueError("summary wajib diisi")
+    cat = str(category or "note").strip().lower()
+    if cat not in QA_NOTE_CATEGORIES:
+        raise ValueError(f"category harus salah satu dari: {', '.join(QA_NOTE_CATEGORIES)}")
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    mod = str(module or "").strip()
+    code = str(tc_code or "").strip()
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    con = get_connection()
+    try:
+        cur = con.execute(
+            "INSERT INTO qa_notes (workspace_id, module, tc_code, category, summary, status, "
+            "created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?)",
+            (ws, mod, code, cat, text, now, now),
+        )
+        note_id = cur.lastrowid
+        con.commit()
+        row = con.execute(
+            "SELECT id, workspace_id, module, tc_code, category, summary, status, created_at, updated_at "
+            "FROM qa_notes WHERE id = ? AND workspace_id = ?",
+            (note_id, ws),
+        ).fetchone()
+    finally:
+        con.close()
+    return _qa_note_row_to_dict(row)
+
+
+def list_qa_notes(status=None, category=None, module=None, limit=50, workspace_id=None):
+    """List QA notes strictly filtered by workspace_id."""
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    q = (
+        "SELECT id, workspace_id, module, tc_code, category, summary, status, created_at, updated_at "
+        "FROM qa_notes WHERE workspace_id = ?"
+    )
+    params = [ws]
+    if status:
+        st = str(status).strip().lower()
+        if st not in QA_NOTE_STATUSES:
+            raise ValueError(f"status harus salah satu dari: {', '.join(QA_NOTE_STATUSES)}")
+        q += " AND status = ?"
+        params.append(st)
+    if category:
+        cat = str(category).strip().lower()
+        if cat not in QA_NOTE_CATEGORIES:
+            raise ValueError(f"category harus salah satu dari: {', '.join(QA_NOTE_CATEGORIES)}")
+        q += " AND category = ?"
+        params.append(cat)
+    if module:
+        q += " AND module = ?"
+        params.append(str(module).strip())
+    q += " ORDER BY id DESC LIMIT ?"
+    params.append(max(1, int(limit or 50)))
+    con = get_connection()
+    try:
+        rows = con.execute(q, params).fetchall()
+    finally:
+        con.close()
+    return [_qa_note_row_to_dict(r) for r in rows]
+
+
+def update_qa_note_status(note_id, status, workspace_id=None):
+    """Update status of a QA note ('open' | 'resolved') within active workspace."""
+    st = str(status or "").strip().lower()
+    if st not in QA_NOTE_STATUSES:
+        raise ValueError(f"status harus salah satu dari: {', '.join(QA_NOTE_STATUSES)}")
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    con = get_connection()
+    try:
+        cur = con.execute(
+            "UPDATE qa_notes SET status = ?, updated_at = ? WHERE id = ? AND workspace_id = ?",
+            (st, now, int(note_id), ws),
+        )
+        con.commit()
+        if cur.rowcount == 0:
+            raise ValueError(f"QA note '{note_id}' tidak ditemukan di workspace '{ws}'")
+        row = con.execute(
+            "SELECT id, workspace_id, module, tc_code, category, summary, status, created_at, updated_at "
+            "FROM qa_notes WHERE id = ? AND workspace_id = ?",
+            (int(note_id), ws),
+        ).fetchone()
+    finally:
+        con.close()
+    return _qa_note_row_to_dict(row)
+
+
+def delete_qa_note(note_id, workspace_id=None):
+    """Delete a QA note strictly inside active workspace."""
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    con = get_connection()
+    try:
+        cur = con.execute(
+            "DELETE FROM qa_notes WHERE id = ? AND workspace_id = ?",
+            (int(note_id), ws),
+        )
+        con.commit()
+        return cur.rowcount > 0
+    finally:
+        con.close()
 
 
 def run_permission(test_arg, workspace_id=None):

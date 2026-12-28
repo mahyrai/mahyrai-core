@@ -365,6 +365,18 @@
   .tc-tag.smoke { border-color: var(--brand); background: var(--accent-soft); color: var(--brand); }
   .tc-tag.critical { border-color: var(--bad); background: var(--bad-soft, transparent); color: var(--bad); }
   .tc-tag.high { border-color: #d97706; color: #d97706; }
+  .qat-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .qat-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .qat-stat .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); font-weight: 600; }
+  .qat-stat .v { font-size: 20px; font-weight: 700; margin-top: 2px; color: var(--text); }
+  .qat-stat .d { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .qat-add { display: grid; grid-template-columns: 100px 140px 1fr auto; gap: 6px; align-items: center; }
+  .qat-note-item { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border: 1px solid var(--border);
+    border-radius: 9px; background: var(--surface-2); }
+  .qat-note-item.qat-resolved { opacity: .6; }
+  .qat-note-item.qat-resolved .qat-note-txt { text-decoration: line-through; }
+  .qat-note-txt { font-size: 12.5px; color: var(--text); line-height: 1.35; }
+  @media (max-width: 640px) { .qat-stats { grid-template-columns: repeat(2, 1fr); } .qat-add { grid-template-columns: 1fr; } }
   .addtc-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .42); z-index: 1200;
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
     display: none; align-items: center; justify-content: center; padding: 16px; }
@@ -696,6 +708,7 @@
     <span class="copyright">© 2026 mahyrAI</span>
     <span id="envBadge" class="hint" style="display:none;font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--brand);margin-left:10px" title="Active environment"></span>
     <span id="wsBadge" class="hint" style="display:none;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);margin-left:6px" title="Active workspace"></span>
+    <button type="button" class="btn ghost" id="qaTrackerBtn" style="height:28px;padding:0 10px;font-size:11.5px;margin-left:8px" title="Workspace QA Tracker">QA Tracker</button>
     <a href="/admin" id="cmsLink" class="btn ghost" style="display:none;height:28px;padding:0 10px;font-size:11.5px;text-decoration:none;margin-left:8px" title="Super-User CMS">CMS</a>
     <button type="button" class="btn ghost" id="logoutBtn" style="display:none;height:28px;padding:0 10px;font-size:11.5px;margin-left:6px" title="Sign out">Logout</button>
     <button type="button" class="theme-btn" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle Light / Dark theme" style="margin-left:8px"></button>
@@ -944,6 +957,39 @@
     <div class="addtc-foot">
       <button type="button" class="btn ghost" id="logoutCancel">Cancel</button>
       <button type="button" class="btn" id="logoutConfirm">Logout</button>
+    </div>
+  </div>
+</div>
+
+<div class="addtc-backdrop" id="qaTrackerModal" role="dialog" aria-modal="true" aria-labelledby="qatTitleHeading">
+  <div class="addtc-modal" style="max-width:720px">
+    <div class="addtc-head">
+      <div style="flex:1;min-width:0">
+        <h3 id="qatTitleHeading">QA Tracker</h3>
+        <div class="addtc-sub" id="qatWsLabel"></div>
+      </div>
+      <button type="button" class="addtc-close-btn" id="qatCloseX" aria-label="Close">×</button>
+    </div>
+    <div class="addtc-body">
+      <div class="qat-stats" id="qatStats"></div>
+      <div id="qatTagsBar" style="display:flex;flex-wrap:wrap;gap:6px;min-height:4px"></div>
+      <div>
+        <span class="addtc-lbl" style="margin-bottom:6px">Add Finding / Lesson / Note</span>
+        <div class="qat-add">
+          <select class="addtc-inp" id="qatCat">
+            <option value="bug">Bug</option>
+            <option value="lesson" selected>Lesson</option>
+            <option value="note">Note</option>
+          </select>
+          <input class="addtc-inp" id="qatMod" placeholder="App / Module">
+          <input class="addtc-inp" id="qatSummary" placeholder="Concise finding, selector lesson, or note...">
+          <button type="button" class="btn" id="qatAddBtn" style="height:34px;padding:0 14px;background:var(--brand);color:#fff">Add</button>
+        </div>
+      </div>
+      <div>
+        <span class="addtc-lbl" style="margin-bottom:6px">Workspace Notes</span>
+        <div id="qatNotesList" style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow:auto"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -3142,6 +3188,115 @@ document.body.classList.add('tab-ai-active');
 loadSubscription();
 loadAiSessions();
 loadAxisTests();
+
+function closeQaTracker() {
+  const m = document.getElementById('qaTrackerModal');
+  if (m) m.classList.remove('open');
+}
+async function loadQaTracker() {
+  const statsEl = document.getElementById('qatStats');
+  const tagsEl = document.getElementById('qatTagsBar');
+  const listEl = document.getElementById('qatNotesList');
+  const wsEl = document.getElementById('qatWsLabel');
+  if (!statsEl || !listEl) return;
+  try {
+    const r = await fetch('/api/qa/tracker');
+    if (!r.ok) { listEl.innerHTML = '<div class="empty">Failed to load QA Tracker.</div>'; return; }
+    const d = await r.json();
+    const s = d.summary || {};
+    if (wsEl) wsEl.textContent = 'workspace: ' + (d.workspace_id || 'default');
+    const pr = s.pass_rate === null || s.pass_rate === undefined ? '—' : `${s.pass_rate}%`;
+    statsEl.innerHTML = `
+      <div class="qat-stat"><div class="k">Total TC</div><div class="v">${s.total_tcs || 0}</div><div class="d">${s.active_tcs || 0} active · ${s.applications || 0} app</div></div>
+      <div class="qat-stat"><div class="k">Pending Draft</div><div class="v">${s.draft_tcs || 0}</div><div class="d">awaiting review</div></div>
+      <div class="qat-stat"><div class="k">Pass Rate</div><div class="v">${pr}</div><div class="d">${s.passed_runs || 0}/${s.total_runs || 0} recent runs</div></div>
+      <div class="qat-stat"><div class="k">Open Notes</div><div class="v">${s.open_notes || 0}</div><div class="d">bugs &amp; lessons</div></div>
+    `;
+    const chips = [];
+    for (const [k, v] of Object.entries(s.by_priority || {})) {
+      if (v > 0) chips.push(`<span class="tc-tag ${k}">${esc(k)}: ${v}</span>`);
+    }
+    for (const [k, v] of Object.entries(s.by_tag || {})) {
+      if (v > 0) chips.push(`<span class="tc-tag${k === 'smoke' ? ' smoke' : ''}">${esc(k)}: ${v}</span>`);
+    }
+    tagsEl.innerHTML = chips.join('');
+
+    const notes = d.notes || [];
+    if (!notes.length) {
+      listEl.innerHTML = '<div class="empty" style="padding:16px">No workspace notes yet.</div>';
+      return;
+    }
+    listEl.innerHTML = notes.map(n => {
+      const res = n.status === 'resolved';
+      const scope = [n.module, n.tc_code].filter(Boolean).join(' · ');
+      const catCls = n.category === 'bug' ? 'critical' : (n.category === 'lesson' ? 'smoke' : '');
+      return `
+        <div class="qat-note-item${res ? ' qat-resolved' : ''}">
+          <span class="tc-tag ${catCls}" style="margin-left:0;flex:none">${esc(n.category)}</span>
+          <div style="flex:1;min-width:0">
+            ${scope ? `<div style="font-size:10.5px;color:var(--faint);font-family:var(--mono);margin-bottom:2px">${esc(scope)}</div>` : ''}
+            <div class="qat-note-txt">${esc(n.summary)}</div>
+          </div>
+          <button type="button" class="row-revise qat-toggle" data-id="${n.id}" data-next="${res ? 'open' : 'resolved'}" style="flex:none">${res ? 'Reopen' : 'Resolve'}</button>
+          <button type="button" class="addtc-del qat-del" data-id="${n.id}" title="Delete note" style="flex:none;height:24px;width:24px">×</button>
+        </div>`;
+    }).join('');
+    listEl.querySelectorAll('.qat-toggle').forEach(btn => {
+      btn.onclick = async () => {
+        await fetch('/api/qa/notes/' + btn.dataset.id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: btn.dataset.next }),
+        });
+        loadQaTracker();
+      };
+    });
+    listEl.querySelectorAll('.qat-del').forEach(btn => {
+      btn.onclick = async () => {
+        await fetch('/api/qa/notes/' + btn.dataset.id, { method: 'DELETE' });
+        loadQaTracker();
+      };
+    });
+  } catch (e) {
+    listEl.innerHTML = '<div class="empty">Failed to load QA Tracker.</div>';
+  }
+}
+async function openQaTracker() {
+  const m = document.getElementById('qaTrackerModal');
+  if (!m) return;
+  m.classList.add('open');
+  await loadQaTracker();
+}
+(function bindQaTracker() {
+  const btn = document.getElementById('qaTrackerBtn');
+  const m = document.getElementById('qaTrackerModal');
+  if (!btn || !m) return;
+  btn.onclick = openQaTracker;
+  document.getElementById('qatCloseX').onclick = closeQaTracker;
+  m.addEventListener('click', e => { if (e.target === m) closeQaTracker(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('open')) closeQaTracker(); });
+  document.getElementById('qatAddBtn').onclick = async () => {
+    const summaryEl = document.getElementById('qatSummary');
+    const summary = summaryEl.value.trim();
+    if (!summary) { summaryEl.focus(); return; }
+    const r = await fetch('/api/qa/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category: document.getElementById('qatCat').value,
+        module: document.getElementById('qatMod').value.trim(),
+        summary,
+      }),
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      alert(err.detail || 'Failed to save note');
+      return;
+    }
+    summaryEl.value = '';
+    loadQaTracker();
+  };
+})();
 
 // Auto-refresh daftar TC/aplikasi saat data berubah di server (mis. AI/tester mendaftarkan TC,
 // perbaikan dari belakang) — tanpa hard refresh. Ringan: 1 request kecil per 8 detik, hanya saat tab aktif.

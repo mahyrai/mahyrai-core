@@ -7,6 +7,8 @@ Usage (always scoped to active WORKSPACE_ID / db.resolve_workspace()):
   .venv/bin/python -m qa_harness.tc_cli draft --file -
   .venv/bin/python -m qa_harness.tc_cli approve CODE1 CODE2
   .venv/bin/python -m qa_harness.tc_cli reject CODE1 CODE2
+  .venv/bin/python -m qa_harness.tc_cli note add --summary "..." [--category bug|lesson|note] [--module "..."] [--code ...]
+  .venv/bin/python -m qa_harness.tc_cli note list [--status open|resolved] [--category bug|lesson|note] [--limit 20]
 """
 from __future__ import annotations
 
@@ -299,6 +301,39 @@ def cmd_reject(codes: list[str]) -> int:
     return 0
 
 
+def cmd_note_add(summary: str, category: str, module: str, code: str) -> int:
+    ws = db.resolve_workspace()
+    try:
+        note = db.add_qa_note(
+            summary=summary,
+            module=module,
+            tc_code=code,
+            category=category,
+            workspace_id=ws,
+        )
+    except ValueError as exc:
+        _emit({"ok": False, "error": str(exc)}, err=True)
+        return 1
+    _emit({"ok": True, "note": note})
+    return 0
+
+
+def cmd_note_list(status: Optional[str], category: Optional[str], limit: int) -> int:
+    ws = db.resolve_workspace()
+    try:
+        notes = db.list_qa_notes(
+            status=status,
+            category=category,
+            limit=limit,
+            workspace_id=ws,
+        )
+    except ValueError as exc:
+        _emit({"ok": False, "error": str(exc)}, err=True)
+        return 1
+    _emit({"ok": True, "workspace_id": ws, "count": len(notes), "notes": notes})
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="qa_harness.tc_cli",
@@ -316,6 +351,19 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_reject = sub.add_parser("reject", help="Reject and remove draft test cases.")
     p_reject.add_argument("codes", nargs="+", help="One or more draft TC codes in active workspace.")
+
+    p_note = sub.add_parser("note", help="Manage workspace-scoped QA notes (bugs / lessons / notes).")
+    note_sub = p_note.add_subparsers(dest="note_command", required=True)
+    p_note_add = note_sub.add_parser("add", help="Add a QA note to the active workspace.")
+    p_note_add.add_argument("--summary", required=True, help="Concise bug, lesson, or note summary.")
+    p_note_add.add_argument("--category", default="lesson", choices=("bug", "lesson", "note"))
+    p_note_add.add_argument("--module", default="", help="Optional application/module name.")
+    p_note_add.add_argument("--code", default="", help="Optional related TC code.")
+
+    p_note_list = note_sub.add_parser("list", help="List QA notes in the active workspace.")
+    p_note_list.add_argument("--status", default=None, choices=("open", "resolved"))
+    p_note_list.add_argument("--category", default=None, choices=("bug", "lesson", "note"))
+    p_note_list.add_argument("--limit", type=int, default=20)
     return parser
 
 
@@ -335,6 +383,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         return cmd_approve(args.codes)
     if args.command == "reject":
         return cmd_reject(args.codes)
+    if args.command == "note":
+        if args.note_command == "add":
+            return cmd_note_add(args.summary, args.category, args.module, args.code)
+        if args.note_command == "list":
+            return cmd_note_list(args.status, args.category, args.limit)
     return 1
 
 
