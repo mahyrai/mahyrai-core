@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 18:42 WIB*
+*Last updated: 2026-12-28 18:45 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -149,3 +149,4 @@
 | 2026-12-28 18:29 | `[FIX]` | Embedded the exact zero-arg `sync_playwright()` + `with open_web_page(p, 'TC-01') as page:` template in `_OPENROUTER_ACTION_RULES` (`dashboard/openrouter_runner.py`), preventing `fixture 'page' not found` loops (`unit_tests/`: `120 passed`). |
 | 2026-12-28 18:35 | `[FIX]` | Redacted OS username in `ls -la` owner columns inside `secrets_crypto.sanitize_paths()`, separated per-step `context_tokens` from billed `total_tokens` in `dashboard/openrouter_runner.py` & `dashboard/static/index.html` (fixes false 25% `CTX`), barred `ls`/`find` hunting for `result.xml`, and scrubbed session logs (`0` leaks left; `unit_tests/`: `120 passed in 1.55s`). |
 | 2026-12-28 18:42 | `[AI]` | Updated OpenRouter tier quotas (`free: 1M`, `bronze: 15M`, `pro: 60M`, `enterprise: 200M`), added model credit multipliers (`1x` Flash Lite / Qwen3, `1.5x` Gemini 3.1 Flash Lite, `4x` Gemini 2.5 Pro, `8x` Claude Sonnet 4.6) in `dashboard/subscription.py` & `dashboard/ai_harness.py`, and replaced raw token numbers in `#aiTierBadge` with a clean visual progress bar in `dashboard/static/index.html` (`unit_tests/`: `121 passed in 1.53s`). |
+| 2026-12-28 18:45 | `[UI]` | Changed `#aiTierBadge` click handler in `dashboard/static/index.html` to show a clean usage percentage toast (`% used · % remaining`) instead of silently cycling the workspace subscription tier. |

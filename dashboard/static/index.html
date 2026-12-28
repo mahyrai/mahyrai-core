@@ -850,7 +850,7 @@
             <span id="aiChatTitle" style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </div>
           <span style="display:flex;gap:8px;align-items:center;flex:none">
-            <span class="hint" id="aiTierBadge" title="Current subscription tier & token quota (click to switch tier for testing)" style="cursor:pointer;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--brand)"></span>
+            <span class="hint" id="aiTierBadge" title="Current plan usage" style="cursor:pointer;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--brand)"></span>
             <span class="hint" id="aiCost" title="Model context usage percentage in active session" style="font-weight:700;color:var(--warn)"></span>
             <button type="button" class="btn ghost" id="aiHandoff" title="Summarize this session and continue in a new session (save tokens)" style="display:none;height:24px;padding:0 10px;font-size:11px">↻ Handoff</button>
           </span>
@@ -2343,20 +2343,12 @@ async function loadSubscription() {
   } catch (_) {}
 }
 
-$('#aiTierBadge').onclick = async () => {
-  const isSuper = (aiMe.user && aiMe.user.role === 'superadmin') || (!aiMe.auth_required && aiMe.admin_authorized);
-  if (!isSuper) return toast(`Current tier: ${aiSub.label}`);
-  const order = ['free', 'bronze', 'pro', 'enterprise'];
-  const next = order[(order.indexOf(aiSub.tier) + 1) % order.length];
-  const r = await fetch('/api/subscription', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tier: next }),
-  });
-  if (!r.ok) return toast('Failed to switch tier');
-  await loadSubscription();
-  if (!$('#aiModelPop').hidden) aiModelRender();
-  toast(`Switched to ${aiSub.label} tier`);
+$('#aiTierBadge').onclick = () => {
+  const used = Number(aiSub.tokens_used || 0);
+  const lim = Math.max(1, Number(aiSub.tokens_limit || 1));
+  const pct = Math.min(100, Math.round((used / lim) * 100));
+  const rem = Math.max(0, 100 - pct);
+  toast(`${aiSub.label} plan · ${pct}% used (${rem}% remaining)`);
 };
 
 function isModelAllowed(o) {
