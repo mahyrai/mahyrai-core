@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-28 17:35 WIB*
+*Last updated: 2026-12-28 17:43 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -182,6 +182,7 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 11:18 | `[UI]` | `working tree` | Built Fase 2 **Connect Local Device (BYOD)** header button (live green dot + device count) and `#bridgeBackdrop` modal in `dashboard/static/index.html` wired to `/api/bridge/status` & `/api/bridge/client.py` with 1-click Copy command and live polling (unstaged due to weekday work-hours commit hook). |
 | 17:35 | `[AI]` | `feat/openrouter-provider` | Added zero-dependency OpenRouter agent runner (`dashboard/openrouter_runner.py` with `MODEL_MAP`, workspace-jailed `read_file`/`write_file`/`edit_file`/`run_command`, `scope_guard`, `data_collection: deny`, `cost_usd` & `openrouter_messages.json` history), wired `resolve_provider()` (`openrouter`/`agy`/`auto`) into `dashboard/ai_harness.py`, and added mocked `unit_tests/test_openrouter_runner.py` (`unit_tests/`: `111 passed in 1.22s`). |
 | 17:37 | `[TEST]` | `feat/openrouter-provider` | Live OpenRouter stress-test benchmark (S1 Draft Gate, S2 Anti-Fake-PASS, S3 Anti-Loop; total key delta `\$0.09534` of `\$10`). Replaced retired `google/gemini-2.5-flash` (404) & over-tooling `deepseek-chat-v3.1` (`2/3`) in `MODEL_MAP` with `google/gemini-2.5-flash-lite` (`3/3`, `\$0.00057`), `google/gemini-3.1-flash-lite` (`3/3`, `\$0.00200`), and `qwen/qwen3-coder-next` (`3/3`, `\$0.00187`); `claude-sonnet-4.6` scored `3/3` at `\$0.09023` (`unit_tests/`: `111 passed in 1.26s`). |
+| 17:43 | `[UI]` | `feat/openrouter-provider` | Made `dashboard/cms.py` (`OPENROUTER_CMS_MODELS`, `active_ai_provider()`, provider-filtered `list_models()`), `dashboard/subscription.py`, `dashboard/orchestrator.py` (`OPENROUTER_DEFAULT_ROLE_ROUTES`, `role_routes_openrouter`, provider-aware `get_effective_matrix()`), `dashboard/ai_harness.py`, and `dashboard/app.py` provider-aware so `/` and `/admin` automatically display & route OpenRouter models when active (`unit_tests/`: `112 passed in 1.22s`). |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |

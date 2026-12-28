@@ -1580,7 +1580,10 @@ def start_ai_session(req: AIRequest):
             slice_txt = "\n".join(f"  - [{s['role']}] {s['task']}" for s in plan["slices"])
             prompt_to_run = f"{req.prompt}\n\n[Orchestrator Slice Plan:\n{slice_txt}]"
     else:
-        req_model = req.model if req.model in ai_harness.AI_MODELS else None
+        if req.model in ai_harness.AI_MODELS or (ai_harness.resolve_provider() == "openrouter" and "/" in (req.model or "")):
+            req_model = req.model
+        else:
+            req_model = None
     req_effort = req.effort if req.effort in ai_harness.AI_EFFORTS else None
     allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
     if not allowed:
@@ -1629,7 +1632,10 @@ def continue_ai_session(sid: str, req: AIRequest):
         plan = orchestrator.build_route_plan(req.prompt, ws)
         req_model = plan["primary_model"]
     else:
-        req_model = req.model if req.model in ai_harness.AI_MODELS else None
+        if req.model in ai_harness.AI_MODELS or (ai_harness.resolve_provider() == "openrouter" and "/" in (req.model or "")):
+            req_model = req.model
+        else:
+            req_model = None
     req_effort = req.effort if req.effort in ai_harness.AI_EFFORTS else None
     allowed, status_code, detail = subscription.check_tier_access(ws, req_model, req_effort)
     if not allowed:

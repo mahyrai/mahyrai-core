@@ -45,6 +45,11 @@ AI_MODELS = {
     "claude-opus-5-5-low",
     "claude-opus-5-5-medium",
     "claude-opus-5-5-high",
+    "google/gemini-2.5-flash-lite",
+    "google/gemini-3.1-flash-lite",
+    "qwen/qwen3-coder-next",
+    "google/gemini-2.5-pro-preview",
+    "anthropic/claude-sonnet-4.6",
     None,
 }
 AI_EFFORTS = {"low", "medium", "high", None}

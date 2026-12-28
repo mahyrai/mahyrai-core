@@ -15,12 +15,15 @@ FREE_MODELS = {
     "",
     "gemini-4-hydrogen-low",
     "gemini-4-hydrogen-medium",
+    "google/gemini-2.5-flash-lite",
 }
 
 BRONZE_MODELS = FREE_MODELS | {
     "gemini-4-hydrogen-high",
     "gemini-4-carbon-low",
     "gemini-4-carbon-medium",
+    "google/gemini-3.1-flash-lite",
+    "qwen/qwen3-coder-next",
 }
 
 PRO_MODELS = BRONZE_MODELS | {
@@ -29,6 +32,8 @@ PRO_MODELS = BRONZE_MODELS | {
     "claude-sonnet-5-5-low",
     "claude-sonnet-5-5-medium",
     "claude-sonnet-5-5-high",
+    "google/gemini-2.5-pro-preview",
+    "anthropic/claude-sonnet-4.6",
 }
 
 ENTERPRISE_MODELS = PRO_MODELS | {
@@ -115,6 +120,7 @@ def get_subscription(workspace_id: Optional[str] = None) -> dict:
         "allowed_models": allowed_models,
         "allowed_efforts": sorted(e for e in policy["allowed_efforts"] if e),
         "models": cms_models,
+        "ai_provider": cms.active_ai_provider(),
         "updated_at": row[4],
     }
 

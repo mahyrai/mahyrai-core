@@ -14,6 +14,13 @@ DEFAULT_ROLE_ROUTES: dict[str, str] = {
     "debugger": "claude-sonnet-5-5-medium",
 }
 
+OPENROUTER_DEFAULT_ROLE_ROUTES: dict[str, str] = {
+    "explorer": "google/gemini-2.5-flash-lite",
+    "runner": "google/gemini-2.5-flash-lite",
+    "coder": "qwen/qwen3-coder-next",
+    "debugger": "anthropic/claude-sonnet-4.6",
+}
+
 ROLE_FALLBACK_ORDER = [
     "claude-opus-5-5-high",
     "claude-opus-5-5-medium",
@@ -30,11 +37,36 @@ ROLE_FALLBACK_ORDER = [
     "gemini-4-hydrogen-low",
 ]
 
+OPENROUTER_FALLBACK_ORDER = [
+    "anthropic/claude-sonnet-4.6",
+    "google/gemini-2.5-pro-preview",
+    "qwen/qwen3-coder-next",
+    "google/gemini-3.1-flash-lite",
+    "google/gemini-2.5-flash-lite",
+]
+
+
+def _route_config() -> tuple[str, dict[str, str], list[str], str]:
+    if cms.active_ai_provider() == "openrouter":
+        return (
+            "role_routes_openrouter",
+            OPENROUTER_DEFAULT_ROLE_ROUTES,
+            OPENROUTER_FALLBACK_ORDER,
+            "google/gemini-2.5-flash-lite",
+        )
+    return (
+        "role_routes",
+        DEFAULT_ROLE_ROUTES,
+        ROLE_FALLBACK_ORDER,
+        "gemini-4-hydrogen-low",
+    )
+
 
 def get_role_routes() -> dict[str, str]:
-    """Read role -> model routing table from CMS settings (or defaults)."""
-    raw = cms.get_setting("role_routes", "")
-    routes = dict(DEFAULT_ROLE_ROUTES)
+    """Read role -> model routing table from CMS settings (or provider defaults)."""
+    setting_key, defaults, _, _ = _route_config()
+    raw = cms.get_setting(setting_key, "")
+    routes = dict(defaults)
     if raw:
         try:
             parsed = json.loads(raw)
@@ -48,12 +80,13 @@ def get_role_routes() -> dict[str, str]:
 
 
 def set_role_routes(routes: dict[str, str]) -> dict[str, str]:
-    """Persist role -> model routing table in CMS settings."""
-    merged = dict(DEFAULT_ROLE_ROUTES)
+    """Persist role -> model routing table in CMS settings for the active provider."""
+    setting_key, defaults, _, _ = _route_config()
+    merged = dict(defaults)
     for k, v in (routes or {}).items():
         if k in merged and isinstance(v, str) and v.strip():
             merged[k] = v.strip()
-    cms.set_setting("role_routes", json.dumps(merged, indent=2))
+    cms.set_setting(setting_key, json.dumps(merged, indent=2))
     return merged
 
 
@@ -62,23 +95,24 @@ def resolve_model_for_role(role: str, workspace_id: str) -> tuple[str, bool]:
 
     Returns (model_id, was_clamped).
     """
+    _, defaults, fallback_order, ultimate_fallback = _route_config()
     routes = get_role_routes()
-    preferred = routes.get(role, DEFAULT_ROLE_ROUTES["explorer"])
+    preferred = routes.get(role, defaults["explorer"])
     ok, _, _ = subscription.check_tier_access(workspace_id, preferred, "low")
     if ok:
         return preferred, False
 
     sub = subscription.get_subscription(workspace_id)
     allowed = set(sub.get("allowed_models") or [])
-    # Pick strongest allowed model from ROLE_FALLBACK_ORDER starting below preferred
-    start_idx = ROLE_FALLBACK_ORDER.index(preferred) + 1 if preferred in ROLE_FALLBACK_ORDER else 0
-    for candidate in ROLE_FALLBACK_ORDER[start_idx:]:
+    # Pick strongest allowed model from fallback_order starting below preferred
+    start_idx = fallback_order.index(preferred) + 1 if preferred in fallback_order else 0
+    for candidate in fallback_order[start_idx:]:
         if candidate in allowed:
             return candidate, True
-    for candidate in reversed(ROLE_FALLBACK_ORDER):
+    for candidate in reversed(fallback_order):
         if candidate in allowed:
             return candidate, True
-    return "gemini-4-hydrogen-low", True
+    return ultimate_fallback, True
 
 
 def classify_and_slice(prompt: str) -> tuple[str, list[dict]]:
@@ -148,6 +182,7 @@ def build_route_plan(prompt: str, workspace_id: str) -> dict:
 
 def get_effective_matrix() -> list[dict]:
     """Compute effective role -> model mapping for every subscription tier (for /admin CMS)."""
+    _, defaults, fallback_order, ultimate_fallback = _route_config()
     routes = get_role_routes()
     cms_models = {m["id"]: m for m in cms.list_models(include_disabled=False)}
     rows = []
@@ -159,18 +194,18 @@ def get_effective_matrix() -> list[dict]:
         }
         resolved = {}
         for role in ("explorer", "runner", "coder", "debugger"):
-            pref = routes.get(role, DEFAULT_ROLE_ROUTES["explorer"])
+            pref = routes.get(role, defaults["explorer"])
             if pref in allowed:
                 resolved[role] = {"model": pref, "clamped": False}
             else:
-                picked = "gemini-4-hydrogen-low"
-                start_idx = ROLE_FALLBACK_ORDER.index(pref) + 1 if pref in ROLE_FALLBACK_ORDER else 0
-                for cand in ROLE_FALLBACK_ORDER[start_idx:]:
+                picked = ultimate_fallback
+                start_idx = fallback_order.index(pref) + 1 if pref in fallback_order else 0
+                for cand in fallback_order[start_idx:]:
                     if cand in allowed:
                         picked = cand
                         break
                 else:
-                    for cand in reversed(ROLE_FALLBACK_ORDER):
+                    for cand in reversed(fallback_order):
                         if cand in allowed:
                             picked = cand
                             break

@@ -230,3 +230,45 @@ def test_openrouter_handoff_resets_history(tmp_path):
     assert len(seen_prompts[0]) == 2
     assert seen_prompts[0][0]["content"] == "new sys"
     assert seen_prompts[0][1]["content"] == "new turn"
+
+
+def test_provider_aware_cms_subscription_and_orchestrator(monkeypatch, tmp_path):
+    import db as tc_db
+    from dashboard import cms, orchestrator, subscription
+
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "or_cms.db")
+    monkeypatch.setenv("MAHYRAI_AI_PROVIDER", "openrouter")
+
+    models = cms.list_models(include_disabled=True)
+    ids = {m["id"] for m in models}
+    assert ids == {
+        "google/gemini-2.5-flash-lite",
+        "google/gemini-3.1-flash-lite",
+        "qwen/qwen3-coder-next",
+        "google/gemini-2.5-pro-preview",
+        "anthropic/claude-sonnet-4.6",
+    }
+
+    routes = orchestrator.get_role_routes()
+    assert routes == {
+        "explorer": "google/gemini-2.5-flash-lite",
+        "runner": "google/gemini-2.5-flash-lite",
+        "coder": "qwen/qwen3-coder-next",
+        "debugger": "anthropic/claude-sonnet-4.6",
+    }
+
+    free_model, free_clamped = orchestrator.resolve_model_for_role("debugger", "free-ws")
+    assert free_model == "google/gemini-2.5-flash-lite"
+    assert free_clamped is True
+
+    subscription.set_workspace_tier("pro-ws", "pro")
+    pro_model, pro_clamped = orchestrator.resolve_model_for_role("debugger", "pro-ws")
+    assert pro_model == "anthropic/claude-sonnet-4.6"
+    assert pro_clamped is False
+
+    # Switch back to agy mode -> returns legacy models & defaults
+    monkeypatch.setenv("MAHYRAI_AI_PROVIDER", "agy")
+    agy_ids = {m["id"] for m in cms.list_models(include_disabled=True)}
+    assert "gemini-4-hydrogen-low" in agy_ids
+    assert all("/" not in mid for mid in agy_ids)
+    assert orchestrator.get_role_routes()["coder"] == "gemini-4-carbon-medium"
