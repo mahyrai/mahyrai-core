@@ -64,7 +64,7 @@ SEED_DIR = ROOT / "data" / "seed"
 
 # Tabel yang data-nya milik satu workspace (tenant). Filter WAJIB di tiap query.
 TENANT_TABLES = ("test_cases", "test_data", "test_steps",
-                 "test_vars", "test_case_runs", "qa_notes")
+                 "test_vars", "test_case_runs", "qa_notes", "workspace_vars")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS workspaces (
@@ -173,6 +173,16 @@ CREATE TABLE IF NOT EXISTS workspace_smtp (
     username     TEXT NOT NULL,
     password     TEXT NOT NULL,
     updated_at   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS workspace_vars (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    workspace_id TEXT NOT NULL DEFAULT 'default',
+    key          TEXT NOT NULL,
+    value        TEXT NOT NULL DEFAULT '',
+    is_secret    INTEGER NOT NULL DEFAULT 0,
+    updated_at   TEXT,
+    UNIQUE(workspace_id, key)
 );
 
 CREATE TABLE IF NOT EXISTS qa_notes (
@@ -362,11 +372,11 @@ def get_connection():
 def vars_for_run(code=None, tests=None):
     """Test data (vars) untuk satu run, tanpa key reserved ('_').
 
-    Pakai `code` bila ada; kalau tidak, cocokkan `tests` (pytest_path) ke TC.
-    Hanya mencari di workspace aktif. Dipakai dashboard untuk menyuntikkan
-    TC_VARS ke proses pytest.
+    Workspace-level `workspace_vars` disuntikkan sebagai base, lalu di-override
+    oleh `test_vars` milik TC (bila ada). Hanya mencari di workspace aktif.
     """
     ws = resolve_workspace()
+    merged = {v["key"]: v["value"] for v in list_workspace_vars(ws, decrypt=True)}
     db = get_connection()
     try:
         if not code and tests:
@@ -383,16 +393,17 @@ def vars_for_run(code=None, tests=None):
                 if path in wanted:
                     code = tc_code
                     break
-        if not code:
-            return {}
-        rows = db.execute(
-            "SELECT key, value FROM test_vars WHERE tc_id = "
-            "(SELECT id FROM test_cases WHERE code = ? AND workspace_id = ?)",
-            (code, ws)).fetchall()
+        if code:
+            rows = db.execute(
+                "SELECT key, value FROM test_vars WHERE tc_id = "
+                "(SELECT id FROM test_cases WHERE code = ? AND workspace_id = ?)",
+                (code, ws)).fetchall()
+            for k, v in rows:
+                if not str(k).startswith("_"):
+                    merged[k] = secrets_crypto.decrypt_var(v)
     finally:
         db.close()
-    return {k: secrets_crypto.decrypt_var(v)
-            for k, v in rows if not str(k).startswith("_")}
+    return merged
 
 
 def get_workspace_smtp(workspace_id=None):
@@ -707,6 +718,84 @@ def delete_qa_note(note_id, workspace_id=None):
         cur = con.execute(
             "DELETE FROM qa_notes WHERE id = ? AND workspace_id = ?",
             (int(note_id), ws),
+        )
+        con.commit()
+        return cur.rowcount > 0
+    finally:
+        con.close()
+
+
+_WS_VAR_KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
+
+
+def list_workspace_vars(workspace_id=None, decrypt=False):
+    """List workspace-level env vars/secrets (masked unless decrypt=True)."""
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    con = get_connection()
+    try:
+        rows = con.execute(
+            "SELECT key, value, is_secret, updated_at FROM workspace_vars "
+            "WHERE workspace_id = ? ORDER BY key",
+            (ws,),
+        ).fetchall()
+    finally:
+        con.close()
+    out = []
+    for key, raw_val, is_sec, updated_at in rows:
+        val_str = "" if raw_val is None else str(raw_val)
+        secret_flag = bool(is_sec) or secrets_crypto.is_sensitive_key(key) or val_str.startswith("enc:v1:")
+        if decrypt:
+            val_out = secrets_crypto.decrypt_value(val_str)
+        else:
+            val_out = "••••••••" if secret_flag else val_str
+        out.append({
+            "key": key,
+            "value": val_out,
+            "is_secret": secret_flag,
+            "updated_at": updated_at or "",
+        })
+    return out
+
+
+def set_workspace_var(key, value, is_secret=False, workspace_id=None):
+    """Create or update a workspace-level env var/secret (encrypts secrets at rest)."""
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    clean_key = str(key or "").strip()
+    if not _WS_VAR_KEY_RE.match(clean_key):
+        raise ValueError("Invalid variable key (use letters, digits, underscores; start with a letter, max 64 chars)")
+    val_str = "" if value is None else str(value)
+    secret_flag = bool(is_secret) or secrets_crypto.is_sensitive_key(clean_key)
+    stored = secrets_crypto.encrypt_value(val_str) if secret_flag else val_str
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    con = get_connection()
+    try:
+        con.execute(
+            "INSERT INTO workspace_vars (workspace_id, key, value, is_secret, updated_at) "
+            "VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT(workspace_id, key) DO UPDATE SET "
+            "value = excluded.value, is_secret = excluded.is_secret, updated_at = excluded.updated_at",
+            (ws, clean_key, stored, 1 if secret_flag else 0, now),
+        )
+        con.commit()
+    finally:
+        con.close()
+    return {
+        "key": clean_key,
+        "value": "••••••••" if secret_flag else val_str,
+        "is_secret": secret_flag,
+        "updated_at": now,
+    }
+
+
+def delete_workspace_var(key, workspace_id=None):
+    """Delete a workspace-level env var/secret strictly inside active workspace."""
+    ws = (workspace_id or resolve_workspace()).strip() or "default"
+    clean_key = str(key or "").strip()
+    con = get_connection()
+    try:
+        cur = con.execute(
+            "DELETE FROM workspace_vars WHERE workspace_id = ? AND key = ?",
+            (ws, clean_key),
         )
         con.commit()
         return cur.rowcount > 0

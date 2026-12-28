@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 19:01 WIB*
+*Last updated: 2026-12-28 21:22 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -151,3 +151,6 @@
 | 2026-12-28 18:42 | `[AI]` | Updated OpenRouter tier quotas (`free: 1M`, `bronze: 15M`, `pro: 60M`, `enterprise: 200M`), added model credit multipliers (`1x` Flash Lite / Qwen3, `1.5x` Gemini 3.1 Flash Lite, `4x` Gemini 2.5 Pro, `8x` Claude Sonnet 4.6) in `dashboard/subscription.py` & `dashboard/ai_harness.py`, and replaced raw token numbers in `#aiTierBadge` with a clean visual progress bar in `dashboard/static/index.html` (`unit_tests/`: `121 passed in 1.53s`). |
 | 2026-12-28 18:45 | `[UI]` | Changed `#aiTierBadge` click handler in `dashboard/static/index.html` to show a clean usage percentage toast (`% used · % remaining`) instead of silently cycling the workspace subscription tier. |
 | 2026-12-28 19:01 | `[FIX]` | Added typed `run_test(pytest_path, caps)` tool with automatic `tests/<ws>/` prefix normalization in `dashboard/openrouter_runner.py` (stops `cd /workspace` hallucinations & missing `tests/` prefix found in 3-site blind E2E; `unit_tests/`: `122 passed`). |
+| 2026-12-28 21:08 | `[UI]` | Implemented `rista-ws` mobile responsive fixes (`< 768px`) in `dashboard/static/index.html`: fixed slide-over drawers (`#modRail` & AI Sessions) with `#mobileDrawerBackdrop`, `100dvh` + `env(safe-area-inset-bottom)` composer layout, anti-overflow `.chat .msg.ai table`/`pre` scroll containers, compact 2-row header, and `44px` touch targets; added `test_index_html_mobile_responsive_guards()` in `unit_tests/test_mobile_helpers.py` (`unit_tests/`: `123 passed in 1.53s`). |
+| 2026-12-28 21:18 | `[FEAT]` | Implemented `rista-ws` UX suite: `/` slash command autocomplete (`#slashPop` with `/compact` alias `/handoff`, `/new`, `/tracker`, `/secrets`, `/device`, `/draft`, `/plan`) + renamed `↻ Handoff` → `↻ Compact`, path-jailed read-only Script Viewer (`GET /api/scenarios/{code}/script` + `#scriptViewBackdrop`), and encrypted Workspace Secrets/Env Manager (`workspace_vars` in `db.py`, merged into `vars_for_run()`, `/api/workspace/vars` CRUD, `#secretsBackdrop`) with `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `126 passed in 1.57s`). |
+| 2026-12-28 21:22 | `[AI]` | Added real-time Interactive Tool Approval Modal (`Ask` / `Auto` mode toggle `#aiApprovalBtn`, `#approvalBackdrop` with `Approve` / `Allow All (Session)` / `Reject`, `POST /api/ai/sessions/{sid}/approve`, `threading.Event` pause/resume & `approval_request`/`approval_resolved` stream events in `dashboard/openrouter_runner.py`, `dashboard/ai_harness.py`, `dashboard/app.py`, `dashboard/static/index.html`, and live test in `unit_tests/test_rista_ux_features.py`; `unit_tests/`: `127 passed in 1.63s`). |

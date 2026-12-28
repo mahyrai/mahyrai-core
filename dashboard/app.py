@@ -29,14 +29,15 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parent.parent  # mahyrAI/
 sys.path.insert(0, str(ROOT))
 from db import (  # noqa: E402
-    add_qa_note, approve_test_case, delete_qa_note, get_connection,
-    get_workspace_smtp, list_qa_notes, register_test_case, reject_test_case,
-    reset_request_workspace, resolve_workspace, set_request_workspace,
-    set_workspace_smtp, update_qa_note_status, vars_for_run,
+    add_qa_note, approve_test_case, delete_qa_note, delete_workspace_var,
+    get_connection, get_workspace_smtp, list_qa_notes, list_workspace_vars,
+    register_test_case, reject_test_case, reset_request_workspace,
+    resolve_workspace, set_request_workspace, set_workspace_smtp,
+    set_workspace_var, update_qa_note_status, vars_for_run,
 )
 import secrets_crypto  # noqa: E402
 from config.environments import get_ai_dir, get_data_dir, get_env_profile, get_runs_dir, resolve_env  # noqa: E402
-from dashboard import ai_harness, auth, bridge, ci_client, cms, orchestrator, subscription  # noqa: E402
+from dashboard import ai_harness, auth, bridge, ci_client, cms, openrouter_runner, orchestrator, subscription  # noqa: E402
 DASH = Path(__file__).resolve().parent
 RUNS = get_runs_dir()
 RUNS.mkdir(parents=True, exist_ok=True)
@@ -1213,6 +1214,7 @@ class AIRequest(BaseModel):
     model: Optional[str] = None
     effort: Optional[str] = None
     run_id: Optional[str] = None  # "latest" | "latest_failed" | <run_id>
+    approval_mode: str = "auto"  # "auto" | "ask"
 
 
 @app.get("/api/ai/run-context")
@@ -1608,6 +1610,7 @@ def start_ai_session(req: AIRequest):
             req_model, req_effort,
             ROOT, MEDIA, ws, ai_live, req.run_id, RUNS,
         ),
+        kwargs={"approval_mode": req.approval_mode if req.approval_mode in ("auto", "ask") else "auto"},
         daemon=True,
     ).start()
     return {"id": sid}
@@ -1653,6 +1656,7 @@ def continue_ai_session(sid: str, req: AIRequest):
             req_model, req_effort,
             ROOT, MEDIA, ws, ai_live, req.run_id, RUNS,
         ),
+        kwargs={"approval_mode": req.approval_mode if req.approval_mode in ("auto", "ask") else "auto"},
         daemon=True,
     ).start()
     return {"id": sid}
@@ -1668,6 +1672,24 @@ def stop_ai_session(sid: str, graceful: bool = False):
         raise HTTPException(404, "Sesi tidak ditemukan")
     stopped = ai_harness.stop_session(sid, AI_DIR, ai_live, graceful)
     return {"ok": True, "stopped": stopped}
+
+
+@app.post("/api/ai/sessions/{sid}/approve")
+def approve_ai_tool(sid: str, body: dict = Body(...)):
+    """Resolve a pending interactive tool approval request inside active workspace."""
+    sdir = AI_DIR / sid
+    if not sdir.exists():
+        raise HTTPException(404, "Session not found")
+    meta = _load_meta(sdir) or {}
+    if meta.get("workspace_id", "default") != resolve_workspace():
+        raise HTTPException(404, "Session not found")
+    approval_id = str(body.get("approval_id") or "").strip()
+    decision = str(body.get("decision") or "").strip().lower()
+    if not approval_id or decision not in ("allow", "allow_session", "reject"):
+        raise HTTPException(400, "approval_id and decision ('allow'|'allow_session'|'reject') required")
+    if not openrouter_runner.resolve_approval(ai_live.get(sid), approval_id, decision):
+        raise HTTPException(409, "No matching pending approval")
+    return {"ok": True, "approval_id": approval_id, "decision": decision}
 
 
 @app.post("/api/ai/sessions/{sid}/handoff")
@@ -2259,6 +2281,81 @@ def remove_qa_note(note_id: int):
     if not deleted:
         raise HTTPException(404, "QA note tidak ditemukan")
     return {"ok": True, "id": note_id}
+
+
+@app.get("/api/scenarios/{code}/script")
+def get_scenario_script(code: str):
+    """Read-only view of a test case's pytest script, jailed to the active workspace."""
+    ws = resolve_workspace()
+    con = get_connection()
+    try:
+        row = con.execute(
+            "SELECT tc.code, d.value FROM test_cases tc "
+            "LEFT JOIN test_data d ON d.tc_id = tc.id AND d.key = 'pytest_path' AND d.workspace_id = ? "
+            "WHERE tc.code = ? AND tc.workspace_id = ?",
+            (ws, code, ws),
+        ).fetchone()
+    finally:
+        con.close()
+    if not row:
+        raise HTTPException(404, f"Test case '{code}' not found in active workspace")
+    raw_pp = row[1]
+    if not raw_pp:
+        raise HTTPException(404, f"No pytest_path registered for '{code}'")
+    try:
+        pytest_path = json.loads(raw_pp)
+    except Exception:
+        pytest_path = str(raw_pp).strip('"')
+    pytest_path = str(pytest_path or "").strip()
+    file_part = pytest_path.split("::", 1)[0].strip()
+    while file_part.startswith("./"):
+        file_part = file_part[2:]
+    if not file_part or ".." in Path(file_part).parts:
+        raise HTTPException(403, "Invalid script path")
+    allowed_root = (ROOT / "tests" / ws).resolve() if ws != "default" else (ROOT / "tests").resolve()
+    target = (ROOT / file_part).resolve()
+    if not target.is_relative_to(allowed_root) or target.suffix != ".py":
+        raise HTTPException(403, "Access denied outside workspace test directory")
+    if not target.is_file():
+        raise HTTPException(404, f"Script file not found: {file_part}")
+    content = target.read_text(encoding="utf-8", errors="replace")
+    return {
+        "code": code,
+        "pytest_path": pytest_path,
+        "file": file_part,
+        "content": content,
+        "lines": len(content.splitlines()),
+    }
+
+
+@app.get("/api/workspace/vars")
+def api_list_workspace_vars():
+    """List masked workspace-level env vars and secrets."""
+    ws = resolve_workspace()
+    return {"workspace_id": ws, "vars": list_workspace_vars(ws, decrypt=False)}
+
+
+@app.put("/api/workspace/vars")
+def api_put_workspace_var(body: dict = Body(...)):
+    """Create or update a workspace-level env var/secret (encrypted at rest when secret)."""
+    ws = resolve_workspace()
+    key = body.get("key")
+    value = body.get("value")
+    is_secret = bool(body.get("is_secret", False))
+    try:
+        saved = set_workspace_var(key, value, is_secret=is_secret, workspace_id=ws)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"ok": True, "var": saved, "vars": list_workspace_vars(ws, decrypt=False)}
+
+
+@app.delete("/api/workspace/vars/{key}")
+def api_delete_workspace_var(key: str):
+    """Delete a workspace-level env var/secret strictly inside active workspace."""
+    ws = resolve_workspace()
+    if not delete_workspace_var(key, workspace_id=ws):
+        raise HTTPException(404, f"Variable '{key}' not found")
+    return {"ok": True, "vars": list_workspace_vars(ws, decrypt=False)}
 
 
 def _compress_png_for_email(path: Path) -> tuple[bytes, str]:

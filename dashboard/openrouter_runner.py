@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -62,6 +63,54 @@ MODEL_MAP: dict[str, str] = {
 }
 
 _FORBIDDEN_NAME_RE = re.compile(r"(?:^|/)(?:\.env(?:\.[^/]+)?|AGENTS\.md|docs(?:/|$))", re.IGNORECASE)
+_SAFE_AUTO_CMD_RE = re.compile(
+    r"^(?:\.venv/bin/pytest|pytest|python3?\s+-m\s+(?:pytest|qa_harness\.tc_cli)|"
+    r"sh\s+run_tc\.sh|ls\b|cat\b|head\b|tail\b|grep\b|find\b)"
+)
+
+
+def needs_tool_approval(
+    tool_name: str,
+    args: dict[str, Any],
+    approval_mode: str = "auto",
+    session_allowed: bool = False,
+) -> bool:
+    """Return True if a tool call must pause for interactive user approval."""
+    if session_allowed:
+        return False
+    mode = (approval_mode or "auto").strip().lower()
+    if mode == "ask":
+        return tool_name in ("run_command", "write_file", "edit_file")
+    if tool_name == "run_command":
+        cmd = str(args.get("command") or "").strip()
+        return not bool(_SAFE_AUTO_CMD_RE.match(cmd))
+    return False
+
+
+def format_approval_preview(tool_name: str, args: dict[str, Any]) -> str:
+    """Format a concise human-readable preview of a tool action for the approval modal."""
+    if tool_name == "run_command":
+        return str(args.get("command") or "").strip()
+    if tool_name == "write_file":
+        return f"Write {args.get('path', '')} ({len(str(args.get('content') or ''))} chars)"
+    if tool_name == "edit_file":
+        return f"Edit {args.get('path', '')}"
+    return json.dumps(args, ensure_ascii=False)[:400]
+
+
+def resolve_approval(buf: Optional[dict[str, Any]], approval_id: str, decision: str) -> bool:
+    """Unblock a paused OpenRouter turn waiting for user approval."""
+    if not buf or not approval_id:
+        return False
+    pending = buf.get("pending_approval")
+    if not isinstance(pending, dict) or pending.get("id") != approval_id:
+        return False
+    ev = pending.get("event")
+    if not isinstance(ev, threading.Event):
+        return False
+    pending["decision"] = decision
+    ev.set()
+    return True
 
 TOOLS_SCHEMA: list[dict[str, Any]] = [
     {
@@ -558,6 +607,8 @@ def run_openrouter_turn(
     api_key: Optional[str] = None,
     llm_call: Optional[Callable[..., dict[str, Any]]] = None,
     cmd_timeout: int = 120,
+    approval_mode: str = "auto",
+    approval_timeout: int = 300,
 ) -> tuple[str, dict[str, Any], int, float, int, Optional[str]]:
     """Run one agentic OpenRouter turn with tool calling and emit stream events.
 
@@ -716,6 +767,60 @@ def run_openrouter_turn(
             except json.JSONDecodeError:
                 parsed_args = {}
             tc_id = tc.get("id") or f"call_{uuid.uuid4().hex[:8]}"
+            if needs_tool_approval(
+                tname,
+                parsed_args,
+                approval_mode=approval_mode,
+                session_allowed=bool(buf.get("approval_session_allowed")),
+            ):
+                aid = f"apr_{uuid.uuid4().hex[:8]}"
+                wait_ev = threading.Event()
+                preview = format_approval_preview(tname, parsed_args)
+                pending = {
+                    "id": aid,
+                    "event": wait_ev,
+                    "decision": None,
+                    "tool": tname,
+                    "preview": preview,
+                }
+                buf["pending_approval"] = pending
+                emit({
+                    "type": "approval_request",
+                    "approval_id": aid,
+                    "tool": tname,
+                    "args": parsed_args,
+                    "preview": preview,
+                })
+                wait_started = time.time()
+                while not wait_ev.is_set() and not buf.get("stopped"):
+                    if time.time() - wait_started >= approval_timeout:
+                        break
+                    wait_ev.wait(timeout=0.25)
+                    buf["last"] = time.time()
+                decision = pending.get("decision")
+                buf.pop("pending_approval", None)
+                if buf.get("stopped"):
+                    status = "stopped"
+                    result_subtype = "stopped"
+                    break
+                if decision == "allow_session":
+                    buf["approval_session_allowed"] = True
+                    emit({"type": "approval_resolved", "approval_id": aid, "tool": tname, "decision": "allow_session"})
+                elif decision == "allow":
+                    emit({"type": "approval_resolved", "approval_id": aid, "tool": tname, "decision": "allow"})
+                else:
+                    res_dec = "reject" if decision == "reject" else "timeout"
+                    emit({"type": "approval_resolved", "approval_id": aid, "tool": tname, "decision": res_dec})
+                    rej_txt = f"[APPROVAL REJECTED] User rejected tool '{tname}'. Ask the user how they would like to proceed."
+                    messages.append({"role": "tool", "tool_call_id": tc_id, "content": rej_txt})
+                    tool_result_blocks.append({
+                        "type": "tool_result",
+                        "tool_use_id": tc_id,
+                        "content": rej_txt,
+                        "is_error": True,
+                    })
+                    continue
+
             out_txt, is_err = execute_tool(
                 tname,
                 parsed_args,

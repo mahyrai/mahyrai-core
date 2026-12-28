@@ -1,0 +1,229 @@
+"""Unit tests for Rista UX suite: /compact slash autocomplete, read-only script viewer, and workspace secrets."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fastapi import HTTPException
+
+import db as tc_db
+from dashboard import app as dash_app
+
+
+def test_workspace_vars_encrypt_isolate_and_merge(monkeypatch, tmp_path):
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "ws_vars.db")
+    monkeypatch.setenv("MAHYRAI_DATA_DIR", str(tmp_path / "keys"))
+
+    tc_db.set_workspace_var("BASE_URL", "https://rista.example.com", is_secret=False, workspace_id="rista-ws")
+    saved_secret = tc_db.set_workspace_var("TEST_PASSWORD", "super-secret-pw", is_secret=False, workspace_id="rista-ws")
+    assert saved_secret["is_secret"] is True
+    assert saved_secret["value"] == "••••••••"
+
+    # Stored encrypted at rest in SQLite
+    con = tc_db.get_connection()
+    raw = con.execute(
+        "SELECT value FROM workspace_vars WHERE workspace_id = 'rista-ws' AND key = 'TEST_PASSWORD'"
+    ).fetchone()[0]
+    con.close()
+    assert raw.startswith("enc:v1:")
+    assert "super-secret-pw" not in raw
+
+    # Cross-workspace isolation
+    assert tc_db.list_workspace_vars("furqon-ws") == []
+    assert tc_db.delete_workspace_var("BASE_URL", workspace_id="furqon-ws") is False
+
+    # API returns masked values inside active workspace
+    tok = tc_db.set_request_workspace("rista-ws")
+    try:
+        res = dash_app.api_list_workspace_vars()
+        by_key = {v["key"]: v for v in res["vars"]}
+        assert by_key["BASE_URL"]["value"] == "https://rista.example.com"
+        assert by_key["TEST_PASSWORD"]["value"] == "••••••••"
+
+        # Register TC overriding BASE_URL while inheriting TEST_PASSWORD
+        tc_db.register_test_case(
+            code="TC-RST-01",
+            title="Login check",
+            module="Web Rista",
+            pytest_path="tests/rista-ws/test_login.py::test_login",
+            vars={"BASE_URL": "https://override.example.com"},
+            workspace_id="rista-ws",
+        )
+        merged = tc_db.vars_for_run(code="TC-RST-01")
+        assert merged["BASE_URL"] == "https://override.example.com"
+        assert merged["TEST_PASSWORD"] == "super-secret-pw"
+
+        # Empty code still returns workspace vars
+        base_only = tc_db.vars_for_run()
+        assert base_only["BASE_URL"] == "https://rista.example.com"
+        assert base_only["TEST_PASSWORD"] == "super-secret-pw"
+
+        assert dash_app.api_delete_workspace_var("BASE_URL")["ok"] is True
+        with pytest.raises(HTTPException) as exc:
+            dash_app.api_delete_workspace_var("BASE_URL")
+        assert exc.value.status_code == 404
+    finally:
+        tc_db.reset_request_workspace(tok)
+
+    with pytest.raises(ValueError):
+        tc_db.set_workspace_var("1INVALID", "x", workspace_id="rista-ws")
+
+
+def test_script_viewer_path_jail_and_isolation(monkeypatch, tmp_path):
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "script_view.db")
+    monkeypatch.setattr(dash_app, "ROOT", tmp_path)
+
+    ws_dir = tmp_path / "tests" / "rista-ws"
+    other_dir = tmp_path / "tests" / "furqon-ws"
+    ws_dir.mkdir(parents=True)
+    other_dir.mkdir(parents=True)
+    (ws_dir / "test_login.py").write_text("def test_login():\n    assert True\n", encoding="utf-8")
+    (other_dir / "test_secret.py").write_text("def test_secret():\n    assert True\n", encoding="utf-8")
+
+    tc_db.register_test_case(
+        code="TC-OK-01",
+        title="Own script",
+        module="Web Rista",
+        pytest_path="tests/rista-ws/test_login.py::test_login",
+        workspace_id="rista-ws",
+    )
+    tc_db.register_test_case(
+        code="TC-BAD-CROSS",
+        title="Foreign script",
+        module="Web Rista",
+        pytest_path="tests/furqon-ws/test_secret.py::test_secret",
+        workspace_id="rista-ws",
+    )
+    tc_db.register_test_case(
+        code="TC-BAD-TRAV",
+        title="Traversal",
+        module="Web Rista",
+        pytest_path="tests/rista-ws/../../secret.py::test_x",
+        workspace_id="rista-ws",
+    )
+    tc_db.register_test_case(
+        code="TC-MISS-01",
+        title="Missing file",
+        module="Web Rista",
+        pytest_path="tests/rista-ws/test_missing.py::test_missing",
+        workspace_id="rista-ws",
+    )
+
+    tok = tc_db.set_request_workspace("rista-ws")
+    try:
+        ok = dash_app.get_scenario_script("TC-OK-01")
+        assert ok["file"] == "tests/rista-ws/test_login.py"
+        assert ok["lines"] == 2
+        assert "def test_login():" in ok["content"]
+
+        with pytest.raises(HTTPException) as exc_cross:
+            dash_app.get_scenario_script("TC-BAD-CROSS")
+        assert exc_cross.value.status_code == 403
+
+        with pytest.raises(HTTPException) as exc_trav:
+            dash_app.get_scenario_script("TC-BAD-TRAV")
+        assert exc_trav.value.status_code == 403
+
+        with pytest.raises(HTTPException) as exc_miss:
+            dash_app.get_scenario_script("TC-MISS-01")
+        assert exc_miss.value.status_code == 404
+    finally:
+        tc_db.reset_request_workspace(tok)
+
+
+def test_tool_approval_policy_and_live_pause_resume(tmp_path):
+    import json
+    import threading
+    import time
+    from dashboard import openrouter_runner as orr
+
+    assert orr.needs_tool_approval("run_command", {"command": "echo hello"}, "auto") is True
+    assert orr.needs_tool_approval("run_command", {"command": "pytest tests/ -q"}, "auto") is False
+    assert orr.needs_tool_approval("write_file", {"path": "tests/rista-ws/a.py"}, "auto") is False
+    assert orr.needs_tool_approval("write_file", {"path": "tests/rista-ws/a.py"}, "ask") is True
+    assert orr.needs_tool_approval("run_command", {"command": "echo hello"}, "ask", session_allowed=True) is False
+
+    def _run_case(decision: str):
+        events = []
+        buf = {"lines": [], "done": False}
+        sdir = tmp_path / f"sess_{decision}"
+        sdir.mkdir(parents=True, exist_ok=True)
+        calls = {"n": 0}
+
+        def fake_llm(messages, model, tools=None, api_key=None):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return {
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                    "choices": [{
+                        "message": {
+                            "content": "",
+                            "tool_calls": [{
+                                "id": "call_1",
+                                "function": {"name": "run_command", "arguments": json.dumps({"command": "echo hello"})},
+                            }],
+                        }
+                    }],
+                }
+            last_tool = [m["content"] for m in messages if m.get("role") == "tool"][-1]
+            return {
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                "choices": [{"message": {"content": f"DONE:{last_tool}"}}],
+            }
+
+        def _approver():
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                pending = buf.get("pending_approval")
+                if isinstance(pending, dict) and pending.get("id"):
+                    assert orr.resolve_approval(buf, pending["id"], decision) is True
+                    return
+                time.sleep(0.02)
+
+        t = threading.Thread(target=_approver, daemon=True)
+        t.start()
+        status, res, *_ = orr.run_openrouter_turn(
+            sid=f"s_{decision}",
+            sdir=sdir,
+            system_ctx="test",
+            user_prompt="echo hello",
+            model="gemini-4-hydrogen-low",
+            resume=False,
+            do_handoff=False,
+            root_dir=tmp_path,
+            session_cwd=tmp_path,
+            workspace_id="rista-ws",
+            buf=buf,
+            emit=events.append,
+            llm_call=fake_llm,
+            approval_mode="ask",
+            approval_timeout=5,
+        )
+        t.join(timeout=2)
+        return status, res, events
+
+    st_rej, res_rej, ev_rej = _run_case("reject")
+    assert st_rej == "done"
+    assert any(e.get("type") == "approval_request" and e.get("preview") == "echo hello" for e in ev_rej)
+    assert any(e.get("type") == "approval_resolved" and e.get("decision") == "reject" for e in ev_rej)
+    assert "APPROVAL REJECTED" in res_rej["result"]
+
+    st_ok, res_ok, ev_ok = _run_case("allow")
+    assert st_ok == "done"
+    assert any(e.get("type") == "approval_resolved" and e.get("decision") == "allow" for e in ev_ok)
+    assert "hello" in res_ok["result"]
+    assert "APPROVAL REJECTED" not in res_ok["result"]
+
+
+def test_index_html_rista_ux_markers():
+    html = (Path(__file__).resolve().parent.parent / "dashboard" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "↻ Compact" in html
+    assert "'/compact'" in html
+    assert 'id="slashPop"' in html
+    assert 'id="scriptViewBackdrop"' in html
+    assert 'id="secretsBackdrop"' in html
+    assert 'id="secretsBtn"' in html
+    assert 'id="approvalBackdrop"' in html
+    assert 'id="aiApprovalBtn"' in html
+    assert "approval_request" in html
+    assert "/approve" in html

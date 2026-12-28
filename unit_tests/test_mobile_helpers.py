@@ -68,3 +68,20 @@ def test_scroll_down_and_hide_keyboard_safe():
 
     driver.hide_keyboard.side_effect = RuntimeError("keyboard not shown")
     mh.hide_keyboard_safe(driver)  # must not raise
+
+
+def test_index_html_mobile_responsive_guards():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parent.parent / "dashboard" / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="mobileDrawerBackdrop"' in html
+    assert "100dvh" in html
+    assert "env(safe-area-inset-bottom)" in html
+    assert "min-height: 44px" in html
+    assert ".chat .msg.ai table" in html
+    assert "overflow-x: auto" in html
+    assert "@media (max-width: 768px)" in html
+    mobile_css = html.split("@media (max-width: 768px)", 1)[1].split("#toast {", 1)[0]
+    assert "position: fixed;" in mobile_css
+    assert "min-height: 44px" in mobile_css
+    assert "min(82vw, 300px)" in mobile_css
