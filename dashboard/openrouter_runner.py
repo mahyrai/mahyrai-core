@@ -21,6 +21,17 @@ OPENROUTER_DATA_COLLECTION = os.getenv("OPENROUTER_DATA_COLLECTION", "deny").str
 MAX_TOOL_OUTPUT_CHARS = 12_000
 MAX_HISTORY_MESSAGES = 60
 
+_OPENROUTER_ACTION_RULES = (
+    "\n\n[Execution Rules — Action First]\n"
+    "- Never waste turns asking redundant confirmation questions when the user asks to create/draft tests. "
+    "Immediately call the `draft_test_cases` tool in your very first turn to register the Draft TCs "
+    "(do NOT print raw JSON drafts in chat). Then concisely tell the user to Approve / Revise / Reject them in the SCENARIO panel.\n"
+    "- When Draft TCs are already approved (Fase 3 & 4 / Generate), immediately call `write_file` to create the pytest script "
+    "using Playwright helpers (`tests/web_helpers.py`: `launch_web_browser`, `open_web_page` and `tests/evidence.py`: `snap`; NEVER use Selenium), "
+    "then immediately call `run_command` with `sh run_tc.sh <pytest_path>` to execute and verify.\n"
+    "- NEVER output code blocks or fake tool calls like `default_api.*` as plain text — ALWAYS invoke the real tools."
+)
+
 MODEL_MAP: dict[str, str] = {
     "gemini-4-hydrogen-low": "google/gemini-2.5-flash-lite",
     "gemini-4-hydrogen-medium": "google/gemini-2.5-flash-lite",
@@ -447,11 +458,11 @@ def run_openrouter_turn(
         except (json.JSONDecodeError, OSError):
             messages = []
 
+    effective_sys = f"{system_ctx}{_OPENROUTER_ACTION_RULES}" if system_ctx.strip() else _OPENROUTER_ACTION_RULES.strip()
     if not messages:
-        if system_ctx.strip():
-            messages.append({"role": "system", "content": system_ctx})
-    elif system_ctx.strip() and messages[0].get("role") == "system":
-        messages[0]["content"] = system_ctx
+        messages.append({"role": "system", "content": effective_sys})
+    elif messages[0].get("role") == "system":
+        messages[0]["content"] = effective_sys
 
     messages.append({"role": "user", "content": user_prompt})
 

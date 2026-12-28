@@ -228,7 +228,7 @@ def test_openrouter_handoff_resets_history(tmp_path):
     )
     assert status == "done"
     assert len(seen_prompts[0]) == 2
-    assert seen_prompts[0][0]["content"] == "new sys"
+    assert "new sys" in seen_prompts[0][0]["content"]
     assert seen_prompts[0][1]["content"] == "new turn"
 
 
@@ -381,3 +381,24 @@ def test_call_openrouter_retries_transient_502(monkeypatch):
     )
     assert attempts["n"] == 2
     assert data["choices"][0]["message"]["content"] == "ok"
+
+
+def test_orchestrator_routes_indonesian_generate_to_coder(monkeypatch, tmp_path):
+    import db as tc_db
+    from dashboard import orchestrator, subscription
+
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "or_id_route.db")
+    monkeypatch.setenv("MAHYRAI_AI_PROVIDER", "openrouter")
+    subscription.set_workspace_tier("pro-ws", "pro")
+
+    p_create = "buatkan saya test automation pada web saucedemo"
+    mode1, slices1 = orchestrator.classify_and_slice(p_create)
+    assert mode1 == "single"
+    assert slices1[0]["role"] == "coder"
+    assert orchestrator.resolve_model_for_role(slices1[0]["role"], "pro-ws")[0] == "qwen/qwen3-coder-next"
+
+    p_gen = "Draft TC berikut sudah di-approve: SL-LOGIN-01. Silakan lanjut Fase 3 & 4: tulis file test script sesuai pytest_path dan jalankan via sh run_tc.sh."
+    mode2, slices2 = orchestrator.classify_and_slice(p_gen)
+    assert mode2 == "single"
+    assert slices2[0]["role"] == "coder"
+    assert orchestrator.resolve_model_for_role(slices2[0]["role"], "pro-ws")[0] == "qwen/qwen3-coder-next"

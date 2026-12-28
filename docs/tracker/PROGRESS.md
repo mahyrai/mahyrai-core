@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-28 17:56 WIB*
+*Last updated: 2026-12-28 17:58 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -185,6 +185,7 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 17:43 | `[UI]` | `feat/openrouter-provider` | Made `dashboard/cms.py` (`OPENROUTER_CMS_MODELS`, `active_ai_provider()`, provider-filtered `list_models()`), `dashboard/subscription.py`, `dashboard/orchestrator.py` (`OPENROUTER_DEFAULT_ROLE_ROUTES`, `role_routes_openrouter`, provider-aware `get_effective_matrix()`), `dashboard/ai_harness.py`, and `dashboard/app.py` provider-aware so `/` and `/admin` automatically display & route OpenRouter models when active (`unit_tests/`: `112 passed in 1.22s`). |
 | 17:52 | `[FIX]` | `feat/openrouter-provider` | Fixed live OpenRouter `exit_code=127: qa_harness.tc_cli: command not found` and JSON schema drift by adding typed `draft_test_cases` tool (matching `tc_cli.py` schema with `steps[].action/expected` & underscore-free `vars`) and auto-prefixing bare `qa_harness.tc_cli` / `tc_cli` calls in `dashboard/openrouter_runner.py` (`unit_tests/`: `114 passed in 1.38s`). |
 | 17:56 | `[FIX]` | `feat/openrouter-provider` | Caught in live UI session `20261228-175234-359e8c`: auto-normalized non-`default` workspace `pytest_path` (`tests/<file>` -> `tests/<ws>/<file>`) in `draft_test_cases` and added 2× backoff retry (`1s`, `2s`) for transient OpenRouter errors (`429/500/502/503/504`/URLError) in `call_openrouter()` (`unit_tests/`: `116 passed in 1.39s`). |
+| 17:58 | `[FIX]` | `feat/openrouter-provider` | Fixed Bahasa Indonesia Generate routing (`orchestrator.classify_and_slice()` now routes `buat/buatkan/tulis/generate/script/fase 3/automation` to `coder` -> `qwen/qwen3-coder-next` instead of `flash-lite`) and added action-first `_OPENROUTER_ACTION_RULES` (no redundant confirmations, Playwright `web_helpers.py` only, never fake `default_api.*` text) in `dashboard/openrouter_runner.py` (`unit_tests/`: `117 passed in 1.47s`). |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |

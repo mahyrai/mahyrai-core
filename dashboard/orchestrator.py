@@ -130,8 +130,8 @@ def classify_and_slice(prompt: str) -> tuple[str, list[dict]]:
         domains.append("db")
 
     numbered = re.findall(r"(?:^|\n)\s*(?:\d+[\.\)]|-)\s+\S+", text)
-    is_debug = bool(re.search(r"\b(debug|troubleshoot|root cause|fix|error|fail|crash|stuck)\b", low))
-    is_run = bool(re.search(r"\b(run|execute|pytest|report|test suite)\b", low))
+    is_debug = bool(re.search(r"\b(debug|troubleshoot|root cause|fix|error|fail|crash|stuck|perbaiki|benerin|kenapa\s+gagal)\b", low))
+    is_run = bool(re.search(r"\b(run|execute|pytest|report|test suite|jalankan|eksekusi)\b", low))
 
     if len(domains) >= 2 or len(numbered) >= 3:
         slices = [{"role": "explorer", "task": f"Inspect target context & existing helpers for: {text[:160]}"}]
@@ -146,7 +146,7 @@ def classify_and_slice(prompt: str) -> tuple[str, list[dict]]:
 
     if is_debug:
         return "single", [{"role": "debugger", "task": text}]
-    if re.search(r"\b(create|write|add|build|edit|update|refactor)\b", low):
+    if re.search(r"\b(create|write|add|build|edit|update|refactor|generate|tulis|buat|buatkan|susun|implement|script|skrip|fase\s*3|automation|otomatisasi)\b", low):
         return "single", [{"role": "coder", "task": text}]
     if is_run:
         return "single", [{"role": "runner", "task": text}]

@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 17:56 WIB*
+*Last updated: 2026-12-28 17:58 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/` (`116 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E).
+- **Test Baseline:** `unit_tests/` (`117 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -138,3 +138,4 @@
 | 2026-12-28 17:43 | `[UI]` | Made Model Registry (`dashboard/cms.py`), tier policies (`dashboard/subscription.py`), Model Router & Effective Matrix (`dashboard/orchestrator.py`), and API validation (`dashboard/app.py`, `dashboard/ai_harness.py`) provider-aware so `/` and `/admin` automatically display & route benchmarked OpenRouter models when OpenRouter is active (backward-compatible with `agy`; `unit_tests/`: `112 passed in 1.22s`). |
 | 2026-12-28 17:52 | `[FIX]` | Added typed `draft_test_cases` tool (exact `qa_harness.tc_cli` schema: `code`, `module`, `title`, `pytest_path`, `steps[].action/expected`, underscore-free `vars`) and auto-prefixed bare `qa_harness.tc_cli` / `tc_cli` shell calls with `sys.executable -m qa_harness.tc_cli` in `dashboard/openrouter_runner.py` (`unit_tests/`: `114 passed in 1.38s`). |
 | 2026-12-28 17:56 | `[FIX]` | Auto-normalized non-`default` workspace `pytest_path` (`tests/<file>` -> `tests/<ws>/<file>`) in `draft_test_cases` and added 2× backoff retry for transient OpenRouter errors (`429/500/502/503/504`/URLError) in `dashboard/openrouter_runner.py` (`unit_tests/`: `116 passed in 1.39s`). |
+| 2026-12-28 17:58 | `[FIX]` | Expanded Indonesian & Generate routing keywords (`tulis|buat|buatkan|generate|script|skrip|fase 3|automation|otomatisasi|perbaiki|jalankan`) in `dashboard/orchestrator.py` so creation/Generate routes to `coder` (`qwen/qwen3-coder-next`) instead of `flash-lite`, and added action-first execution rules (no redundant questions, Playwright only, no fake `default_api.*` text) in `dashboard/openrouter_runner.py` (`unit_tests/`: `117 passed in 1.47s`). |
