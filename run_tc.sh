@@ -5,8 +5,17 @@
 # JUGA tercatat: result.xml + meta.json ditulis ke dashboard/runs/ sehingga
 # ever_passed & History per TC ikut terisi (meta.source = "cli").
 set -u
-CAPS_ARG="$1"
-TEST_ARG="$2"
+if [ "$#" -lt 1 ]; then
+    echo "Usage: sh run_tc.sh [caps] <test_file>" >&2
+    exit 2
+fi
+if [ "$#" -eq 1 ]; then
+    CAPS_ARG="web"
+    TEST_ARG="$1"
+else
+    CAPS_ARG="$1"
+    TEST_ARG="$2"
+fi
 export CAPS="$CAPS_ARG"
 export PYTHONUNBUFFERED=1
 cd "$(dirname "$0")"

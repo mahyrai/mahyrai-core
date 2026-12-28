@@ -146,7 +146,7 @@ def classify_and_slice(prompt: str) -> tuple[str, list[dict]]:
 
     if is_debug:
         return "single", [{"role": "debugger", "task": text}]
-    if re.search(r"\b(create|write|add|build|edit|update|refactor|generate|tulis|buat|buatkan|susun|implement|script|skrip|fase\s*3|automation|otomatisasi|daftarkan|daftar|draft|register|approve)\b", low):
+    if re.search(r"\b(create|write|add|build|edit|update|refactor|generate|tulis|buat|buatkan|susun|implement|script|skrip|fase\s*3|automation|otomatisasi|daftarkan|daftar|draft|register|approve|lanjutkan|lanjut|continue)\b", low):
         return "single", [{"role": "coder", "task": text}]
     if is_run:
         return "single", [{"role": "runner", "task": text}]

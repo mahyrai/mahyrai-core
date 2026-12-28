@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-28 18:22 WIB*
+*Last updated: 2026-12-28 18:24 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -192,6 +192,7 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 18:14 | `[FIX]` | `feat/openrouter-provider` | Caught in live session `20261228-180616-19f66e`: added `daftarkan|daftar|draft|register|approve` to `coder` regex in `dashboard/orchestrator.py` (so `Approve & Register Draft` hits `qwen/qwen3-coder-next`) and added 2× retry + error status for empty OpenRouter HTTP 200 responses in `dashboard/openrouter_runner.py` (`unit_tests/`: `119 passed`). |
 | 18:19 | `[FIX]` | `feat/openrouter-provider` | Auto-camelCased underscore `vars`/`test_vars` keys inside `draft_test_cases` (`dashboard/openrouter_runner.py`), updated `module` schema example to `Web SauceDemo`, and broadened `isWebRow`/`isApiRow` regexes (`/\bweb\b/i`, `/\bapi\b/i`) in `dashboard/static/index.html` so Chrome & Firefox icons render instead of Android (`unit_tests/`: `120 passed`). |
 | 18:22 | `[FIX]` | `feat/openrouter-provider` | Required `read_file('tests/web_helpers.py', 90, 220)` and explicit `with open_web_page(...) as page:` usage in `_OPENROUTER_ACTION_RULES` (`dashboard/openrouter_runner.py`) to stop `@contextmanager` fixture loops caught in session `20261228-181450-9305d5` (`unit_tests/`: `120 passed`). |
+| 18:24 | `[FIX]` | `feat/openrouter-provider` | Made `run_tc.sh` accept 1-arg calls (defaulting `CAPS_ARG="web"`) to avoid `$2: unbound variable`, and added `lanjutkan|lanjut|continue` to `coder` regex in `dashboard/orchestrator.py` so Continue stays on `qwen/qwen3-coder-next`. |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |
