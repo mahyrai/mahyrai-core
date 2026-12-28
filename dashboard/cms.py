@@ -27,6 +27,7 @@ OPENROUTER_CMS_MODELS = [
     ("qwen/qwen3-coder-next", "Coder", "Best for QA script generation & fixes", "bronze", 1, 30, "qwen/qwen3-coder-next"),
     ("google/gemini-2.5-pro-preview", "Reasoning", "Deep reasoning for complex flows", "pro", 1, 40, "google/gemini-2.5-pro-preview"),
     ("anthropic/claude-sonnet-4.6", "Flagship", "Maximum accuracy & complex debugging", "pro", 1, 50, "anthropic/claude-sonnet-4.6"),
+    ("anthropic/claude-opus-4.6", "Ultra", "Top-tier flagship intelligence (higher credit usage)", "enterprise", 1, 60, "anthropic/claude-opus-4.6"),
 ]
 
 _LEGACY_OPENROUTER_LABELS = {

@@ -71,6 +71,7 @@ MODEL_MAP: dict[str, str] = {
     "coder": "qwen/qwen3-coder-next",
     "reasoning": "google/gemini-2.5-pro-preview",
     "flagship": "anthropic/claude-sonnet-4.6",
+    "ultra": "anthropic/claude-opus-4.6",
 }
 
 _FORBIDDEN_NAME_RE = re.compile(r"(?:^|/)(?:\.env(?:\.[^/]+)?|AGENTS\.md|docs(?:/|$))", re.IGNORECASE)
