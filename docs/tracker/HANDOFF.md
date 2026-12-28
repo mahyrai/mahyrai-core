@@ -6,7 +6,7 @@
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/` (`76 passed`), `self_tests/` (`5 passed`).
+- **Test Baseline:** `unit_tests/` (`78 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -115,6 +115,9 @@
 | 2026-12-25 09:20 | `[UI]` | Parallelized GitHub job fetches (`ThreadPoolExecutor`, `4s`/`15s` TTL), added yellow pulsing `ciPulse` animation on running nodes, adaptive `5s`/`20s` auto-polling with `#ciLiveDot`, and skipped background `loadOverview()` on `#cicd` (`unit_tests/`: `73 passed in 0.77s`). |
 | 2026-12-25 09:25 | `[FIX]` | Removed duplicate `pull_request` CI trigger, added `_COMPLETED_JOBS_CACHE`, upgraded running node to `ciBlink` + spinner SVG, added `ciLastRenderSig` DOM diff skip, and fixed `showPage()` TDZ init order in `admin.html` (`unit_tests/`: `73 passed in 0.78s`). |
 | 2026-12-25 11:24 | `[UI]` | Aligned `#ciStats` card typography to `.stat .k`/`.v`/`.d` (matching Dashboard `#statsGrid`) with semantic `Latest Status` color in `dashboard/static/admin.html` (`unit_tests/`: `73 passed in 0.78s`). |
+| 2026-12-25 21:42 | `[AI]` | Tahap 2 Technical Harness: added `qa_harness/isolation.py` (`prepare_workspace_cwd()` isolating non-`default` `cwd` from `AGENTS.md`/`docs/`/`.env*`/foreign tests), real-time token tracking + `MAHYRAI_MAX_TOKENS_PER_TURN` cap in `dashboard/ai_harness.py`, and `unit_tests/test_harness_isolation.py` (`unit_tests/`: `75 passed in 0.79s`). |
+| 2026-12-25 21:46 | `[SETUP]` | Hardened `Dockerfile` (`USER mahyra`, `HEALTHCHECK`, optional `INSTALL_PLAYWRIGHT=1` for `ffmpeg` + Chromium) and added `docker-compose.yml` (`staging`/`production` profiles, `docker compose config --quiet` OK, `unit_tests/`: `76 passed in 0.77s`). |
+| 2026-12-25 21:47 | `[PROCESS]` | Synced `docs/tracker/FEATURES.md` (`UI-09`, `UI-10`, `AI-05`, `TEST-07`, `TEST-08`, `INFRA-01`) and updated `HANDOFF.md` test baseline. |
 | 2026-12-25 22:07 | `[FIX]` | Upgraded `pytest` (`9.2.0`), `fastapi` (`0.168.4`), `uvicorn` (`0.58.0`), and `python-multipart` (`0.0.37`) in `requirements.txt` clearing 24 `pip-audit` advisories; ignored unfixed Pillow `CVE-2026-137940` in `ci.yml` and widened `step_snippets` window in `ci_client.py`. |
 | 2026-12-25 22:15 | `[UI]` | Updated branding to `mahyrAI Super-User CMS` / `mahyrAI Database Viewer` and removed `Mahyra CLI` link from `admin.html` & `db.html`. |
 | 2026-12-25 22:19 | `[SETUP]` | Separated `staging` DB (`data/staging/testcases.db`) and runs dir (`dashboard/runs/staging`) from `dev` in `config/environments.py`, updated `unit_tests/test_environments.py`, `run_tc.sh` comment, and `.github/workflows/ci.yml` hygiene check (`unit_tests/`: `73 passed in 0.78s`). |

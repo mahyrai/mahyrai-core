@@ -1,0 +1,46 @@
+services:
+  staging:
+    build:
+      context: .
+      args:
+        INSTALL_PLAYWRIGHT: "1"
+    image: mahyrai-core:staging
+    profiles: ["staging"]
+    ports:
+      - "8001:8001"
+    env_file:
+      - path: .env.staging
+        required: false
+    environment:
+      MAHYRAI_ENV: staging
+      MAHYRAI_HOST: 0.0.0.0
+      MAHYRAI_PORT: "8001"
+    volumes:
+      - ./data:/app/data
+      - ./dashboard/runs:/app/dashboard/runs
+      - ./dashboard/ai:/app/dashboard/ai
+      - ./tests:/app/tests
+    restart: unless-stopped
+
+  production:
+    build:
+      context: .
+      args:
+        INSTALL_PLAYWRIGHT: "1"
+    image: mahyrai-core:production
+    profiles: ["production"]
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      MAHYRAI_ENV: production
+      MAHYRAI_HOST: 0.0.0.0
+      MAHYRAI_PORT: "8000"
+    volumes:
+      - ./data:/app/data
+      - ./dashboard/runs:/app/dashboard/runs
+      - ./dashboard/ai:/app/dashboard/ai
+      - ./tests:/app/tests
+    restart: unless-stopped

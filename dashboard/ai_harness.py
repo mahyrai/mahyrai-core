@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Optional
 
 from dashboard import cms, subscription
+from qa_harness.isolation import prepare_workspace_cwd
 from qa_harness.prompts import (
     QA_HARNESS_CONTEXT,
     build_run_context,
@@ -56,6 +57,29 @@ MEDIA_EXTS = {
 MEDIA_MAX = int(os.getenv("MAHYRAI_MEDIA_MAX_MB", "50")) * 1024 * 1024  # default 50 MB
 AI_STALL_SEC = int(os.getenv("MAHYRAI_AI_STALL_SEC", "240"))
 AI_MAX_TURNS = int(os.getenv("MAHYRAI_AI_MAX_TURNS", "80"))
+AI_MAX_TOKENS_PER_TURN = int(os.getenv("MAHYRAI_MAX_TOKENS_PER_TURN", "250000"))
+
+
+def _extract_usage_tokens(raw: dict) -> int:
+    """Extract highest reported token usage count from any stream-json event."""
+    best = 0
+    for container in (
+        raw.get("usage"),
+        (raw.get("step_update") or {}).get("usage"),
+        (raw.get("result") or {}).get("usage"),
+    ):
+        if not isinstance(container, dict):
+            continue
+        total = container.get("total_tokens")
+        if total is None:
+            total = (container.get("input_tokens") or 0) + (container.get("output_tokens") or 0)
+        try:
+            val = int(total or 0)
+        except (TypeError, ValueError):
+            val = 0
+        if val > best:
+            best = val
+    return best
 
 
 def load_meta(sdir: Path) -> Optional[dict]:
@@ -476,6 +500,8 @@ def run_session(
 
     started = time.time()
     result: dict = {}
+    observed_tokens = 0
+    session_cwd = prepare_workspace_cwd(root_dir, workspace_id)
     adapter = AgyStreamAdapter(root_dir, model)
     with open(sdir / "events.jsonl", "a") as ef, open(sdir / "stderr.log", "a") as sf:
         ef.write(json.dumps({
@@ -487,8 +513,8 @@ def run_session(
         try:
             proc = subprocess.Popen(
                 cmd,
-                cwd=root_dir,
-                env={**os.environ, "WORKSPACE_ID": workspace_id},
+                cwd=session_cwd,
+                env={**os.environ, "WORKSPACE_ID": workspace_id, "PYTHONPATH": str(root_dir)},
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
@@ -541,6 +567,9 @@ def run_session(
                     buf["lines"].append(note_ev)
                 continue
             buf["last"] = time.time()
+            ev_tokens = _extract_usage_tokens(raw)
+            if ev_tokens > observed_tokens:
+                observed_tokens = ev_tokens
             if raw.get("event") == "step_update":
                 su = raw.get("step_update") or {}
                 st = (su.get("step_type") or "").lower()
@@ -569,6 +598,12 @@ def run_session(
                     break
             if res_ev is not None:
                 result = res_ev
+            if AI_MAX_TOKENS_PER_TURN > 0 and observed_tokens >= AI_MAX_TOKENS_PER_TURN and res_ev is None:
+                sf.write(f"[cut] sesi diputus: batas token per turn ({observed_tokens} >= {AI_MAX_TOKENS_PER_TURN})\n")
+                sf.flush()
+                buf["token_cut"] = True
+                _kill_proc_tree(proc, signal.SIGKILL)
+                break
             # interupsi halus: tunggu action/tool yang berjalan selesai dulu
             if buf.get("interrupt") and not running_tools and res_ev is None:
                 buf["stopped"] = True
@@ -576,7 +611,7 @@ def run_session(
                 break
         proc.wait()
         buf.pop("proc", None)
-        if not result and (buf.get("stopped") or turns >= AI_MAX_TURNS):
+        if not result and (buf.get("stopped") or turns >= AI_MAX_TURNS or buf.get("token_cut")):
             sub = "stopped" if buf.get("stopped") else "cut"
             stop_ev = {
                 "type": "result",
@@ -593,8 +628,8 @@ def run_session(
         title_thr.join(timeout=15)
     old = load_meta(sdir) or {}
     stopped = bool(buf.get("stopped"))
-    cut = turns >= AI_MAX_TURNS and not result
-    turn_tokens = (result.get("usage") or {}).get("total_tokens") or 0
+    cut = (turns >= AI_MAX_TURNS or bool(buf.get("token_cut"))) and not result
+    turn_tokens = max((result.get("usage") or {}).get("total_tokens") or 0, observed_tokens)
     if turn_tokens:
         subscription.record_token_usage(workspace_id, turn_tokens)
     meta = {
