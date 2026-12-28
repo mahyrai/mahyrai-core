@@ -25,8 +25,9 @@ def test_resolve_provider(monkeypatch):
 
 
 def test_resolve_openrouter_model():
-    assert or_runner.resolve_openrouter_model("gemini-4-hydrogen-low") == "google/gemini-2.5-flash"
-    assert or_runner.resolve_openrouter_model("gemini-4-carbon-medium") == "deepseek/deepseek-chat-v3.1"
+    assert or_runner.resolve_openrouter_model("gemini-4-hydrogen-low") == "google/gemini-2.5-flash-lite"
+    assert or_runner.resolve_openrouter_model("gemini-4-hydrogen-high") == "google/gemini-3.1-flash-lite"
+    assert or_runner.resolve_openrouter_model("gemini-4-carbon-medium") == "qwen/qwen3-coder-next"
     assert or_runner.resolve_openrouter_model("gemini-4-neon-low") == "google/gemini-2.5-pro-preview"
     assert or_runner.resolve_openrouter_model("claude-sonnet-5-5-high") == "anthropic/claude-sonnet-4.6"
     assert or_runner.resolve_openrouter_model("qwen/qwen3-coder-next") == "qwen/qwen3-coder-next"

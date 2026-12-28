@@ -21,11 +21,11 @@ MAX_TOOL_OUTPUT_CHARS = 12_000
 MAX_HISTORY_MESSAGES = 60
 
 MODEL_MAP: dict[str, str] = {
-    "gemini-4-hydrogen-low": "google/gemini-2.5-flash",
-    "gemini-4-hydrogen-medium": "google/gemini-2.5-flash",
-    "gemini-4-hydrogen-high": "google/gemini-2.5-flash",
-    "gemini-4-carbon-low": "deepseek/deepseek-chat-v3.1",
-    "gemini-4-carbon-medium": "deepseek/deepseek-chat-v3.1",
+    "gemini-4-hydrogen-low": "google/gemini-2.5-flash-lite",
+    "gemini-4-hydrogen-medium": "google/gemini-2.5-flash-lite",
+    "gemini-4-hydrogen-high": "google/gemini-3.1-flash-lite",
+    "gemini-4-carbon-low": "qwen/qwen3-coder-next",
+    "gemini-4-carbon-medium": "qwen/qwen3-coder-next",
     "gemini-4-neon-low": "google/gemini-2.5-pro-preview",
     "gemini-4-neon-medium": "google/gemini-2.5-pro-preview",
     "claude-sonnet-5-5-low": "anthropic/claude-sonnet-4.6",
@@ -110,7 +110,7 @@ def resolve_openrouter_model(model: Optional[str]) -> str:
         return raw
     if raw in MODEL_MAP:
         return MODEL_MAP[raw]
-    return os.getenv("OPENROUTER_DEFAULT_MODEL", "google/gemini-2.5-flash").strip() or "google/gemini-2.5-flash"
+    return os.getenv("OPENROUTER_DEFAULT_MODEL", "google/gemini-2.5-flash-lite").strip() or "google/gemini-2.5-flash-lite"
 
 
 def _resolve_jailed_path(raw_path: str, session_cwd: Path) -> tuple[Optional[Path], Optional[str]]:
