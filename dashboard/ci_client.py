@@ -79,6 +79,10 @@ def resolve_staging_workflow() -> str:
     return (os.environ.get("GITHUB_STAGING_WORKFLOW") or "deploy-staging.yml").strip() or "deploy-staging.yml"
 
 
+def resolve_production_workflow() -> str:
+    return (os.environ.get("GITHUB_PRODUCTION_WORKFLOW") or "deploy-production.yml").strip() or "deploy-production.yml"
+
+
 def resolve_token() -> str:
     global _TOKEN_CACHE
     env_tok = (os.environ.get("GITHUB_TOKEN") or "").strip()
@@ -250,15 +254,35 @@ def parse_pytest_log(raw_text: str) -> dict:
         ("security", "##[group]Run python - <<'PY'"),
         ("build", "##[group]Run docker build"),
         ("smoke", "##[group]Run docker run -d"),
+        ("backup", "[prod:backup]"),
+        ("pull", "[prod:pull]"),
+        ("restart", "[prod:restart]"),
+        ("prod_smoke", "[prod:smoke]"),
     ):
         start_i = next((i for i, ln in enumerate(cleaned_lines) if marker in ln), -1)
         if start_i >= 0:
             buf: list[str] = []
-            for ln in cleaned_lines[start_i:start_i + 30]:
+            for ln in cleaned_lines[start_i:start_i + 65]:
                 if buf and ln.startswith("##[group]"):
                     break
                 buf.append(ln)
             step_snippets[key] = "\n".join(buf)
+
+    if "connect" not in step_snippets:
+        for marker in (
+            "##[group]Run mkdir -p ~/.ssh",
+            "##[group]Run MISSING=\"\"",
+            "tailscale/github-action",
+        ):
+            start_i = next((i for i, ln in enumerate(cleaned_lines) if marker in ln), -1)
+            if start_i >= 0:
+                buf = []
+                for ln in cleaned_lines[start_i:start_i + 65]:
+                    if buf and ln.startswith("##[group]"):
+                        break
+                    buf.append(ln)
+                step_snippets["connect"] = "\n".join(buf)
+                break
 
     return {
         "summary": summary,
@@ -355,9 +379,9 @@ def fetch_ci_runs(limit: int = 10, refresh: bool = False) -> dict:
     raw_runs = (body.get("workflow_runs") or []) if isinstance(body, dict) else []
     jobs_by_run: dict[int, list[dict]] = {}
     job_targets: list[tuple[int, bool]] = []
-    for idx, r in enumerate(raw_runs):
+    for r in raw_runs:
         rid = r.get("id")
-        if not rid or idx >= 5:
+        if not rid:
             continue
         rid_i = int(rid)
         is_done = r.get("status") == "completed"
@@ -367,7 +391,7 @@ def fetch_ci_runs(limit: int = 10, refresh: bool = False) -> dict:
             job_targets.append((rid_i, is_done))
 
     if job_targets:
-        with ThreadPoolExecutor(max_workers=min(5, len(job_targets))) as pool:
+        with ThreadPoolExecutor(max_workers=min(8, len(job_targets))) as pool:
             futs = {rid_i: (is_done, pool.submit(_fetch_jobs, repo, rid_i, token)) for rid_i, is_done in job_targets}
             for rid_i, (is_done, fut) in futs.items():
                 try:
@@ -409,9 +433,96 @@ def fetch_ci_runs(limit: int = 10, refresh: bool = False) -> dict:
         "cached": False,
         "fetched_at": int(time.time()),
         "runs": runs,
+        "promotion": compute_promotion_state(runs, branch="master"),
     }
     _RUNS_CACHE[key] = (now, payload)
     return payload
+
+
+class PromotionGateError(RuntimeError):
+    """Raised when a deploy violates the Staging -> Production promotion gate."""
+
+
+def _is_staging_deploy_run(run: dict) -> bool:
+    name = str(run.get("name") or "").lower()
+    return "deploy" in name and "staging" in name
+
+
+def _is_production_deploy_run(run: dict) -> bool:
+    name = str(run.get("name") or "").lower()
+    return "deploy" in name and "prod" in name
+
+
+def compute_promotion_state(runs: list[dict], branch: str = "master") -> dict:
+    """Compute Staging/Production deploy button eligibility for the latest SHA on branch."""
+    branch_runs = [r for r in (runs or []) if (r.get("branch") or "") == branch]
+    target_sha = next((str(r.get("sha") or "") for r in branch_runs if r.get("sha")), "")
+    deploy_running = any(
+        (_is_staging_deploy_run(r) or _is_production_deploy_run(r)) and r.get("status") != "completed"
+        for r in branch_runs
+    )
+    staging_passed = bool(target_sha) and any(
+        _is_staging_deploy_run(r)
+        and r.get("sha") == target_sha
+        and r.get("status") == "completed"
+        and r.get("conclusion") == "success"
+        for r in branch_runs
+    )
+    prod_passed = bool(target_sha) and any(
+        _is_production_deploy_run(r)
+        and r.get("sha") == target_sha
+        and r.get("status") == "completed"
+        and r.get("conclusion") == "success"
+        for r in branch_runs
+    )
+
+    if deploy_running:
+        can_staging, can_prod = False, False
+        staging_reason = "A deploy workflow is currently running."
+        prod_reason = "A deploy workflow is currently running."
+    elif not target_sha:
+        can_staging, can_prod = True, False
+        staging_reason = f"Deploy latest {branch} to Staging."
+        prod_reason = f"Run Deploy Staging on {branch} first."
+    elif prod_passed:
+        can_staging, can_prod = False, False
+        staging_reason = f"Staging already deployed for {target_sha}."
+        prod_reason = f"Production already deployed for {target_sha}."
+    elif staging_passed:
+        can_staging, can_prod = False, True
+        staging_reason = f"Staging already deployed for {target_sha}."
+        prod_reason = f"Promote {target_sha} from Staging to Production."
+    else:
+        can_staging, can_prod = True, False
+        staging_reason = f"Deploy {target_sha} to Staging."
+        prod_reason = f"Run Deploy Staging for {target_sha} first."
+
+    return {
+        "branch": branch,
+        "target_sha": target_sha,
+        "staging_passed": staging_passed,
+        "prod_passed": prod_passed,
+        "deploy_running": deploy_running,
+        "can_deploy_staging": can_staging,
+        "can_deploy_production": can_prod,
+        "staging_reason": staging_reason,
+        "production_reason": prod_reason,
+    }
+
+
+def enforce_promotion_gate(target: str, ref: str = "master") -> dict:
+    """Verify the Staging -> Production promotion gate against latest GitHub runs."""
+    res = fetch_ci_runs(limit=15, refresh=True)
+    if not res.get("ok"):
+        if target == "production":
+            raise PromotionGateError("Cannot verify Staging status before Production deploy.")
+        return {}
+    promo = compute_promotion_state(res.get("runs") or [], branch=ref)
+    if target == "staging" and not promo["can_deploy_staging"]:
+        raise PromotionGateError(promo["staging_reason"])
+    if target == "production" and not promo["can_deploy_production"]:
+        raise PromotionGateError(promo["production_reason"])
+    return promo
 
 
 def dispatch_workflow(workflow: str, ref: str = "master") -> dict:
@@ -443,5 +554,23 @@ def dispatch_ci_workflow(ref: str = "master") -> dict:
     return dispatch_workflow(resolve_workflow(), ref=ref)
 
 
-def dispatch_staging_deploy(ref: str = "master") -> dict:
-    return dispatch_workflow(resolve_staging_workflow(), ref=ref)
+def dispatch_staging_deploy(ref: str = "master", *, check_gate: bool = True) -> dict:
+    clean_ref = str(ref or "master").strip()
+    if not clean_ref or ".." in clean_ref or not _REF_RE.match(clean_ref):
+        raise ValueError(f"Invalid branch/ref name: '{clean_ref}'")
+    if not resolve_token():
+        raise PermissionError("GITHUB_TOKEN (actions:write) or gh auth login is required to trigger workflow")
+    if check_gate:
+        enforce_promotion_gate("staging", ref=clean_ref)
+    return dispatch_workflow(resolve_staging_workflow(), ref=clean_ref)
+
+
+def dispatch_production_deploy(ref: str = "master", *, check_gate: bool = True) -> dict:
+    clean_ref = str(ref or "master").strip()
+    if not clean_ref or ".." in clean_ref or not _REF_RE.match(clean_ref):
+        raise ValueError(f"Invalid branch/ref name: '{clean_ref}'")
+    if not resolve_token():
+        raise PermissionError("GITHUB_TOKEN (actions:write) or gh auth login is required to trigger workflow")
+    if check_gate:
+        enforce_promotion_gate("production", ref=clean_ref)
+    return dispatch_workflow(resolve_production_workflow(), ref=clean_ref)

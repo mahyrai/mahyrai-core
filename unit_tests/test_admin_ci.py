@@ -230,11 +230,32 @@ def test_dispatch_staging_deploy(monkeypatch):
     monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
     posted = []
 
-    def _fake_post(url, method="GET", token="", payload=None, timeout=8):
-        posted.append((url, method, payload))
-        return 204, {}
+    def _fake_req(url, method="GET", token="", payload=None, timeout=8):
+        if method == "POST":
+            posted.append((url, method, payload))
+            return 204, {}
+        if "/jobs" in url:
+            return 200, {"jobs": []}
+        return 200, {
+            "workflow_runs": [
+                {
+                    "id": 1,
+                    "name": "CI",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "head_branch": "master",
+                    "head_sha": "aaa1111deadbeef",
+                    "head_commit": {"message": "feat: new"},
+                    "event": "push",
+                    "created_at": "2026-12-25T15:00:00Z",
+                    "run_started_at": "2026-12-25T15:00:00Z",
+                    "updated_at": "2026-12-25T15:01:00Z",
+                    "html_url": "https://github.com/org/demo/actions/runs/1",
+                }
+            ]
+        }
 
-    monkeypatch.setattr(ci_client, "_github_request", _fake_post)
+    monkeypatch.setattr(ci_client, "_github_request", _fake_req)
     out = dash_app.admin_ci_deploy_staging({"ref": "master"})
     assert out == {"ok": True, "repo": "org/demo", "workflow": "deploy-staging.yml", "ref": "master"}
     assert posted == [
@@ -244,3 +265,211 @@ def test_dispatch_staging_deploy(monkeypatch):
             {"ref": "master"},
         )
     ]
+
+
+def test_fetch_ci_runs_fetches_jobs_for_all_returned_runs(monkeypatch):
+    ci_client.clear_cache()
+    monkeypatch.setenv("GITHUB_REPO", "org/demo")
+    monkeypatch.setenv("GITHUB_CI_WORKFLOW", "ci.yml")
+    monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
+    job_calls = []
+
+    def _fake_req(url, **kw):
+        if "/jobs" in url:
+            rid = int(url.split("/runs/")[1].split("/jobs")[0])
+            job_calls.append(rid)
+            return 200, {
+                "jobs": [
+                    {
+                        "id": rid * 10,
+                        "name": "unit-and-hygiene",
+                        "status": "completed",
+                        "conclusion": "success",
+                        "steps": [],
+                    }
+                ]
+            }
+        return 200, {
+            "workflow_runs": [
+                {
+                    "id": 100 + i,
+                    "name": "CI",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "head_branch": "master",
+                    "head_sha": f"abc000{i}",
+                    "head_commit": {"message": f"run {i}"},
+                    "event": "push",
+                    "created_at": "2026-12-25T10:00:00Z",
+                    "run_started_at": "2026-12-25T10:00:00Z",
+                    "updated_at": "2026-12-25T10:01:00Z",
+                    "html_url": f"https://github.com/org/demo/actions/runs/{100 + i}",
+                }
+                for i in range(7)
+            ]
+        }
+
+    monkeypatch.setattr(ci_client, "_github_request", _fake_req)
+
+    r1 = ci_client.fetch_ci_runs(limit=10, refresh=True)
+    assert len(r1["runs"]) == 7
+    assert all(len(run["jobs"]) == 1 for run in r1["runs"])
+    assert len(job_calls) == 7
+
+    # Subsequent refresh=True reuses _COMPLETED_JOBS_CACHE without refetching /jobs
+    r2 = ci_client.fetch_ci_runs(limit=10, refresh=True)
+    assert all(len(run["jobs"]) == 1 for run in r2["runs"])
+    assert len(job_calls) == 7
+
+
+def test_dispatch_production_deploy(monkeypatch):
+    ci_client.clear_cache()
+    monkeypatch.setenv("GITHUB_REPO", "org/demo")
+    monkeypatch.setenv("GITHUB_PRODUCTION_WORKFLOW", "deploy-production.yml")
+    monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
+    posted = []
+
+    def _fake_req(url, method="GET", token="", payload=None, timeout=8):
+        if method == "POST":
+            posted.append((url, method, payload))
+            return 204, {}
+        if "/jobs" in url:
+            return 200, {"jobs": []}
+        return 200, {
+            "workflow_runs": [
+                {
+                    "id": 2,
+                    "name": "Deploy Staging",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "head_branch": "master",
+                    "head_sha": "aaa1111deadbeef",
+                    "head_commit": {"message": "staged"},
+                    "event": "workflow_dispatch",
+                    "created_at": "2026-12-25T15:02:00Z",
+                    "run_started_at": "2026-12-25T15:02:00Z",
+                    "updated_at": "2026-12-25T15:03:00Z",
+                    "html_url": "https://github.com/org/demo/actions/runs/2",
+                }
+            ]
+        }
+
+    monkeypatch.setattr(ci_client, "_github_request", _fake_req)
+    out = dash_app.admin_ci_deploy_production({"ref": "master"})
+    assert out == {"ok": True, "repo": "org/demo", "workflow": "deploy-production.yml", "ref": "master"}
+    assert posted == [
+        (
+            "https://api.github.com/repos/org/demo/actions/workflows/deploy-production.yml/dispatches",
+            "POST",
+            {"ref": "master"},
+        )
+    ]
+
+    sample_prod_log = "\n".join([
+        "2026-12-25T15:00:01Z [prod:backup]",
+        "2026-12-25T15:00:02Z Backup saved: data/backups/testcases.db",
+        "2026-12-25T15:00:03Z ##[group]Next step",
+        "2026-12-25T15:00:04Z [prod:pull]",
+        "2026-12-25T15:00:05Z Pulled master at abc1234",
+        "2026-12-25T15:00:06Z ##[group]Next step",
+        "2026-12-25T15:00:07Z [prod:restart]",
+        "2026-12-25T15:00:08Z Restarted mahyrai-core.service",
+        "2026-12-25T15:00:09Z ##[group]Next step",
+        "2026-12-25T15:00:10Z [prod:smoke]",
+        "2026-12-25T15:00:11Z Production smoke check passed: HTTP 200 on /login",
+    ])
+    parsed = ci_client.parse_pytest_log(sample_prod_log)
+    assert "Backup saved" in parsed["step_snippets"]["backup"]
+    assert "Pulled master" in parsed["step_snippets"]["pull"]
+    assert "Restarted mahyrai-core.service" in parsed["step_snippets"]["restart"]
+    assert "HTTP 200 on /login" in parsed["step_snippets"]["prod_smoke"]
+
+
+def test_promotion_gate_transitions_and_guards(monkeypatch):
+    def _mk_run(name, sha, status="completed", conclusion="success", branch="master"):
+        return {
+            "name": name,
+            "sha": sha,
+            "status": status,
+            "conclusion": conclusion,
+            "branch": branch,
+        }
+
+    # 1. New commit (CI passed, not yet staged) -> Staging ON, Prod OFF
+    p1 = ci_client.compute_promotion_state([_mk_run("CI", "aaa1111")])
+    assert p1["can_deploy_staging"] is True
+    assert p1["can_deploy_production"] is False
+    assert "aaa1111" in p1["production_reason"]
+
+    # 2. Deploy Staging passed -> Staging OFF, Prod ON
+    staged = [_mk_run("Deploy Staging", "aaa1111"), _mk_run("CI", "aaa1111")]
+    p2 = ci_client.compute_promotion_state(staged)
+    assert p2["can_deploy_staging"] is False
+    assert p2["can_deploy_production"] is True
+
+    # 3. Deploy Production passed -> both OFF
+    prod_done = [_mk_run("Deploy Production", "aaa1111")] + staged
+    p3 = ci_client.compute_promotion_state(prod_done)
+    assert p3["can_deploy_staging"] is False
+    assert p3["can_deploy_production"] is False
+
+    # 4. Deploy currently running -> both OFF
+    running = [_mk_run("Deploy Staging", "aaa1111", status="in_progress", conclusion="")]
+    p4 = ci_client.compute_promotion_state(running)
+    assert p4["can_deploy_staging"] is False
+    assert p4["can_deploy_production"] is False
+
+    # 5. Deploy Staging failed -> retry allowed, Prod still OFF
+    failed_stg = [_mk_run("Deploy Staging", "aaa1111", status="completed", conclusion="failure")]
+    p5 = ci_client.compute_promotion_state(failed_stg)
+    assert p5["can_deploy_staging"] is True
+    assert p5["can_deploy_production"] is False
+
+    # 6. Newer commit lands on master -> resets to Staging ON, Prod OFF
+    p6 = ci_client.compute_promotion_state([_mk_run("CI", "bbb2222")] + prod_done)
+    assert p6["target_sha"] == "bbb2222"
+    assert p6["can_deploy_staging"] is True
+    assert p6["can_deploy_production"] is False
+
+    # Backend HTTP 409 guards
+    monkeypatch.setenv("GITHUB_REPO", "org/demo")
+    monkeypatch.setattr(ci_client, "resolve_token", lambda: "fake-token")
+
+    monkeypatch.setattr(ci_client, "fetch_ci_runs", lambda limit=15, refresh=True: {"ok": True, "runs": [_mk_run("CI", "aaa1111")]})
+    with pytest.raises(HTTPException) as exc1:
+        dash_app.admin_ci_deploy_production({"ref": "master"})
+    assert exc1.value.status_code == 409
+
+    monkeypatch.setattr(ci_client, "fetch_ci_runs", lambda limit=15, refresh=True: {"ok": True, "runs": staged})
+    with pytest.raises(HTTPException) as exc2:
+        dash_app.admin_ci_deploy_staging({"ref": "master"})
+    assert exc2.value.status_code == 409
+
+    monkeypatch.setattr(ci_client, "fetch_ci_runs", lambda limit=15, refresh=True: {"ok": True, "runs": prod_done})
+    with pytest.raises(HTTPException) as exc3:
+        dash_app.admin_ci_deploy_staging({"ref": "master"})
+    assert exc3.value.status_code == 409
+    with pytest.raises(HTTPException) as exc4:
+        dash_app.admin_ci_deploy_production({"ref": "master"})
+    assert exc4.value.status_code == 409
+
+
+def test_parse_pytest_log_prod_connect_snippets():
+    ssh_fail_log = "\n".join([
+        "2026-12-25T17:44:07Z ##[group]Run MISSING=\"\"",
+        "2026-12-25T17:44:07Z All required production secrets are configured.",
+        "2026-12-25T17:45:31Z ##[group]Run mkdir -p ~/.ssh",
+        "2026-12-25T17:45:31Z ssh-keyscan -H \"$PROD_SSH_HOST\" >> ~/.ssh/known_hosts",
+        "2026-12-25T17:45:36Z ##[error]Process completed with exit code 1.",
+    ])
+    parsed_ssh = ci_client.parse_pytest_log(ssh_fail_log)
+    assert "ssh-keyscan" in parsed_ssh["step_snippets"]["connect"]
+    assert "exit code 1" in parsed_ssh["step_snippets"]["connect"]
+
+    secrets_fail_log = "\n".join([
+        "2026-12-25T17:44:07Z ##[group]Run MISSING=\"\"",
+        "2026-12-25T17:44:07Z ERROR: Missing required GitHub Secrets for production deploy: PROD_SSH_HOST",
+        "2026-12-25T17:44:07Z ##[error]Process completed with exit code 1.",
+    ])
+    parsed_sec = ci_client.parse_pytest_log(secrets_fail_log)
+    assert "Missing required GitHub Secrets" in parsed_sec["step_snippets"]["connect"]

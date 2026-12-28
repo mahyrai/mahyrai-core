@@ -26,19 +26,29 @@ def is_sensitive_key(key: str) -> bool:
     return any(tok in k for tok in _SENSITIVE_TOKENS)
 
 
+def _key_file_path() -> Path:
+    from config.environments import get_data_dir, resolve_env
+
+    env_key_file = get_data_dir() / ".data_key"
+    if resolve_env() == "production" and not env_key_file.is_file() and _DEFAULT_KEY_FILE.is_file():
+        return _DEFAULT_KEY_FILE
+    return env_key_file
+
+
 def _master_secret() -> bytes:
     env_key = (os.environ.get("MAHYRA_DATA_KEY") or "").strip()
     if env_key:
         return hashlib.sha256(env_key.encode("utf-8")).digest()
-    _DEFAULT_KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    if _DEFAULT_KEY_FILE.is_file():
-        raw = _DEFAULT_KEY_FILE.read_text().strip()
+    key_file = _key_file_path()
+    key_file.parent.mkdir(parents=True, exist_ok=True)
+    if key_file.is_file():
+        raw = key_file.read_text().strip()
         if raw:
             return hashlib.sha256(raw.encode("utf-8")).digest()
     generated = secrets.token_urlsafe(48)
-    _DEFAULT_KEY_FILE.write_text(generated + "\n")
+    key_file.write_text(generated + "\n")
     try:
-        os.chmod(_DEFAULT_KEY_FILE, 0o600)
+        os.chmod(key_file, 0o600)
     except OSError:
         pass
     return hashlib.sha256(generated.encode("utf-8")).digest()
