@@ -227,3 +227,13 @@ def test_index_html_rista_ux_markers():
     assert 'id="aiApprovalBtn"' in html
     assert "approval_request" in html
     assert "/approve" in html
+
+
+def test_openrouter_action_rules_enforces_qa_only_refusal():
+    from dashboard import openrouter_runner as orr
+
+    rules = orr._OPENROUTER_ACTION_RULES
+    assert "STRICT QA-ONLY SCOPE" in rules
+    assert "REFUSE politely" in rules
+    assert "WITHOUT calling any file or shell tools" in rules
+    assert "target URL" in rules
