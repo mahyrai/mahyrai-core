@@ -120,7 +120,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                             "type": "object",
                             "properties": {
                                 "code": {"type": "string", "description": "Unique TC code, e.g. SD-LOGIN-01."},
-                                "module": {"type": "string", "description": "Application/module display name, e.g. SauceDemo Web."},
+                                "module": {"type": "string", "description": "Application/module display name, e.g. Web SauceDemo (start with Web / API / Mobile / DB)."},
                                 "title": {"type": "string", "description": "Short test case title."},
                                 "pytest_path": {
                                     "type": "string",
@@ -315,18 +315,32 @@ def _execute_tool_raw(
         if not isinstance(raw_items, list) or not raw_items:
             return "ERROR: 'items' must be a non-empty array of Draft TC objects", True
         ws_clean = (workspace_id or "default").strip() or "default"
-        if ws_clean != "default":
-            normalized_items = []
-            for item in raw_items:
-                if isinstance(item, dict) and isinstance(item.get("pytest_path"), str):
+
+        def _camel_var_key(k: str) -> str:
+            ks = str(k).strip()
+            if "_" not in ks:
+                return ks
+            parts = [p for p in ks.split("_") if p]
+            if not parts:
+                return "var"
+            return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
+
+        normalized_items = []
+        for item in raw_items:
+            if isinstance(item, dict):
+                if ws_clean != "default" and isinstance(item.get("pytest_path"), str):
                     pp = item["pytest_path"].strip()
                     while pp.startswith("./"):
                         pp = pp[2:]
                     expected_prefix = f"tests/{ws_clean}/"
                     if pp.startswith("tests/") and not pp.startswith(expected_prefix) and ".." not in pp:
                         item = {**item, "pytest_path": expected_prefix + pp[len("tests/"):]}
-                normalized_items.append(item)
-            raw_items = normalized_items
+                for vkey in ("vars", "test_vars"):
+                    raw_v = item.get(vkey)
+                    if isinstance(raw_v, dict):
+                        item = {**item, vkey: {_camel_var_key(k): v for k, v in raw_v.items()}}
+            normalized_items.append(item)
+        raw_items = normalized_items
         try:
             proc = subprocess.run(
                 [sys.executable, "-m", "qa_harness.tc_cli", "draft", "--json", json.dumps(raw_items)],

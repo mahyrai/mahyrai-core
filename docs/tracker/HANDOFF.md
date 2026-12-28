@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 18:14 WIB*
+*Last updated: 2026-12-28 18:19 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/` (`119 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E).
+- **Test Baseline:** `unit_tests/` (`120 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -143,3 +143,4 @@
 | 2026-12-28 18:05 | `[UI]` | Changed default model selection on `/` from `gemini-4-hydrogen-low` to `auto` (`Auto (Smart Router)`) in `dashboard/static/index.html` so every session uses tier-aware smart routing by default. |
 | 2026-12-28 18:12 | `[UI]` | Added interactive inline chatbox proposal buttons (`✓ Approve & Register Draft`, `✎ Revise`, `✕ Reject`) in `dashboard/static/index.html` (auto-locking older bars, immediate `loadScenarios()` refresh on `draft_test_cases` success) and aligned 2-stage flow rules in `dashboard/openrouter_runner.py`. |
 | 2026-12-28 18:14 | `[FIX]` | Routed `daftarkan|daftar|draft|register|approve` to `coder` (`qwen/qwen3-coder-next`) in `dashboard/orchestrator.py` and added 2× retry + hard error guard for empty HTTP 200 OpenRouter responses in `dashboard/openrouter_runner.py` (`unit_tests/`: `119 passed`). |
+| 2026-12-28 18:19 | `[FIX]` | Auto-camelCased underscore `vars`/`test_vars` keys in `draft_test_cases` (`expected_error` -> `expectedError`) & updated `module` example (`Web SauceDemo`) in `dashboard/openrouter_runner.py`, and broadened Web/API row icon detection (`/\bweb\b/i`, `/\bapi\b/i`) in `dashboard/static/index.html` so `SauceDemo Web` renders Chrome & Firefox instead of Android (`unit_tests/`: `120 passed`). |

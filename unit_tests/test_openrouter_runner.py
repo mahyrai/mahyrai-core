@@ -437,3 +437,33 @@ def test_openrouter_retries_empty_response(monkeypatch, tmp_path):
     assert status2 == "error"
     assert res2["subtype"] == "error"
     assert "empty response" in (err2 or "").lower()
+
+
+def test_draft_test_cases_auto_camelcases_vars_keys(monkeypatch, tmp_path):
+    import sqlite3
+
+    repo_root = Path(__file__).resolve().parent.parent
+    tmp_db = tmp_path / "camel_vars.db"
+    monkeypatch.setenv("MAHYRAI_DB_PATH", str(tmp_db))
+
+    out, is_err = or_runner.execute_tool(
+        "draft_test_cases",
+        {
+            "items": [{
+                "code": "SL-LOGIN-02",
+                "module": "Web SauceDemo",
+                "title": "Invalid login",
+                "pytest_path": "tests/sandbox-enterprise/test_saucedemo_login.py::test_login_invalid",
+                "steps": [{"action": "Open login", "expected": "Error shown"}],
+                "vars": {"expected_error": "Epic sadface", "valid_username": "standard_user"},
+            }]
+        },
+        workspace_id="sandbox-enterprise",
+        root_dir=repo_root,
+        session_cwd=repo_root,
+    )
+    assert is_err is False, out
+    conn = sqlite3.connect(str(tmp_db))
+    keys = {r[0] for r in conn.execute("SELECT key FROM test_vars WHERE workspace_id = 'sandbox-enterprise'").fetchall()}
+    conn.close()
+    assert keys == {"expectedError", "validUsername"}
