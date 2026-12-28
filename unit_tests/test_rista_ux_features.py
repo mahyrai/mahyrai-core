@@ -237,3 +237,55 @@ def test_openrouter_action_rules_enforces_qa_only_refusal():
     assert "REFUSE politely" in rules
     assert "WITHOUT calling any file or shell tools" in rules
     assert "target URL" in rules
+
+
+def test_role_model_labels_and_live_cms_provider_mapping(monkeypatch, tmp_path):
+    from dashboard import cms, openrouter_runner as orr
+
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "cms_role_models.db")
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+
+    models = cms.list_models(include_disabled=True, provider="openrouter")
+    labels = {m["label"] for m in models}
+    assert labels == {"Fast", "Balanced", "Coder", "Reasoning", "Flagship", "Ultra"}
+    for m in models:
+        for forbidden in ("$", "claude", "gemini", "qwen", "mahyra"):
+            assert forbidden not in m["label"].lower(), f"Leak '{forbidden}' in label {m['label']}"
+            assert forbidden not in m["description"].lower(), f"Leak '{forbidden}' in desc {m['description']}"
+
+    # Ultra is enterprise-only and carries 15x credit multiplier
+    from dashboard import subscription
+
+    assert subscription.MODEL_CREDIT_MULTIPLIER["anthropic/claude-opus-4.6"] == 15.0
+    subscription.set_workspace_tier("pro-ws", "pro")
+    ok_pro, code_pro, _ = subscription.check_tier_access("pro-ws", "anthropic/claude-opus-4.6", "low")
+    assert ok_pro is False and code_pro == 403
+    subscription.set_workspace_tier("ent-ws", "enterprise")
+    ok_ent, code_ent, _ = subscription.check_tier_access("ent-ws", "anthropic/claude-opus-4.6", "low")
+    assert ok_ent is True and code_ent == 200
+
+    # Public /api/subscription must NOT expose provider_model_id
+    tok = tc_db.set_request_workspace("rista-ws")
+    try:
+        sub = dash_app.get_subscription_info()
+        assert all("provider_model_id" not in m for m in sub["models"])
+    finally:
+        tc_db.reset_request_workspace(tok)
+
+    # Live CMS override takes effect immediately without restart or deploy
+    updated = cms.update_model(
+        "anthropic/claude-sonnet-4.6",
+        provider_model_id="anthropic/claude-sonnet-5.6",
+    )
+    assert updated["provider_model_id"] == "anthropic/claude-sonnet-5.6"
+    assert orr.resolve_openrouter_model("anthropic/claude-sonnet-4.6") == "anthropic/claude-sonnet-5.6"
+    assert orr.resolve_openrouter_model("flagship") == "anthropic/claude-sonnet-5.6"
+
+    # Legacy vendor-branded label auto-migrates on ensure_cms_seeded()
+    con = tc_db.get_connection()
+    con.execute("UPDATE cms_models SET label = 'Qwen3 Coder Next' WHERE id = 'qwen/qwen3-coder-next'")
+    con.commit()
+    con.close()
+    cms.ensure_cms_seeded()
+    by_id = {m["id"]: m for m in cms.list_models(include_disabled=True, provider="openrouter")}
+    assert by_id["qwen/qwen3-coder-next"]["label"] == "Coder"

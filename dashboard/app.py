@@ -1262,6 +1262,11 @@ def get_ai_media(name: str):
 def get_subscription_info():
     ws = resolve_workspace()
     sub = subscription.get_subscription(ws)
+    # Hide internal provider_model_id mappings from regular workspace users.
+    sub["models"] = [
+        {k: v for k, v in m.items() if k != "provider_model_id"}
+        for m in (sub.get("models") or [])
+    ]
     sub["reporting_policy"] = cms.get_workspace_reporting_policy(ws)
     sub["entitlements"] = cms.get_workspace_entitlements(ws)
     return sub
@@ -1475,7 +1480,7 @@ def admin_db_inspect(table: Optional[str] = None, limit: int = 200):
         conn.close()
 
 
-@app.put("/api/admin/models/{model_id}")
+@app.put("/api/admin/models/{model_id:path}")
 def admin_update_model(model_id: str, body: dict):
     try:
         m = cms.update_model(
@@ -1484,6 +1489,7 @@ def admin_update_model(model_id: str, body: dict):
             description=body.get("description"),
             required_tier=body.get("required_tier"),
             enabled=body.get("enabled"),
+            provider_model_id=body.get("provider_model_id"),
         )
     except ValueError as exc:
         raise HTTPException(400, str(exc))

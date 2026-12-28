@@ -249,6 +249,7 @@ def test_provider_aware_cms_subscription_and_orchestrator(monkeypatch, tmp_path)
         "qwen/qwen3-coder-next",
         "google/gemini-2.5-pro-preview",
         "anthropic/claude-sonnet-4.6",
+        "anthropic/claude-opus-4.6",
     }
 
     routes = orchestrator.get_role_routes()

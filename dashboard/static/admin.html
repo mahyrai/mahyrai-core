@@ -327,7 +327,7 @@
     <div class="card-head"><h2>AI Model Registry</h2></div>
     <div class="card-body">
       <table>
-        <thead><tr><th class="c" style="width:70px">Enabled</th><th>Model ID</th><th>Label</th><th>Description</th><th style="width:120px">Required Tier</th><th class="r" style="width:80px">Save</th></tr></thead>
+        <thead><tr><th class="c" style="width:70px">Enabled</th><th>Model ID</th><th>Label</th><th>Provider Model ID</th><th>Description</th><th style="width:120px">Required Tier</th><th class="r" style="width:80px">Save</th></tr></thead>
         <tbody id="modelsBody"></tbody>
       </table>
     </div>
@@ -699,8 +699,9 @@ async function loadOverview() {
     <tr data-m="${esc(m.id)}">
       <td class="c"><input type="checkbox" class="m-en" ${m.enabled ? 'checked' : ''}></td>
       <td class="mono" style="white-space:nowrap">${esc(m.id)}</td>
-      <td><input class="m-lbl" value="${esc(m.label)}" style="width:100%;min-width:195px"></td>
-      <td><input class="m-desc" value="${esc(m.description)}" style="width:100%;min-width:210px"></td>
+      <td><input class="m-lbl" value="${esc(m.label)}" style="width:100%;min-width:130px"></td>
+      <td><input class="m-prov mono" value="${esc(m.provider_model_id || m.id)}" placeholder="provider/model-id" style="width:100%;min-width:195px"></td>
+      <td><input class="m-desc" value="${esc(m.description)}" style="width:100%;min-width:195px"></td>
       <td>
         <select class="m-tier" style="width:100%">
           <option value="free" ${m.required_tier === 'free' ? 'selected' : ''}>free</option>
@@ -715,11 +716,13 @@ async function loadOverview() {
   document.querySelectorAll('#modelsBody tr').forEach(tr => {
     const id = tr.dataset.m;
     tr.querySelector('.m-save').onclick = async () => {
-      const r = await fetch(`/api/admin/models/${encodeURIComponent(id)}`, {
+      const pathId = id.split('/').map(encodeURIComponent).join('/');
+      const r = await fetch(`/api/admin/models/${pathId}`, {
         method: 'PUT', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           enabled: tr.querySelector('.m-en').checked,
           label: tr.querySelector('.m-lbl').value,
+          provider_model_id: tr.querySelector('.m-prov').value,
           description: tr.querySelector('.m-desc').value,
           required_tier: tr.querySelector('.m-tier').value,
         }),

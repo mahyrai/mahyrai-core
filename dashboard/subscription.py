@@ -40,6 +40,7 @@ ENTERPRISE_MODELS = PRO_MODELS | {
     "claude-opus-5-5-low",
     "claude-opus-5-5-medium",
     "claude-opus-5-5-high",
+    "anthropic/claude-opus-4.6",
 }
 
 TIER_POLICIES = {
@@ -83,6 +84,7 @@ MODEL_CREDIT_MULTIPLIER = {
     "google/gemini-3.1-flash-lite": 1.5,
     "google/gemini-2.5-pro-preview": 4.0,
     "anthropic/claude-sonnet-4.6": 8.0,
+    "anthropic/claude-opus-4.6": 15.0,
 }
 
 

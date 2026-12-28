@@ -135,12 +135,13 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 );
 
 CREATE TABLE IF NOT EXISTS cms_models (
-    id            TEXT PRIMARY KEY,
-    label         TEXT NOT NULL,
-    description   TEXT DEFAULT '',
-    required_tier TEXT NOT NULL DEFAULT 'free',
-    enabled       INTEGER NOT NULL DEFAULT 1,
-    sort_order    INTEGER NOT NULL DEFAULT 0
+    id                TEXT PRIMARY KEY,
+    label             TEXT NOT NULL,
+    description       TEXT DEFAULT '',
+    required_tier     TEXT NOT NULL DEFAULT 'free',
+    enabled           INTEGER NOT NULL DEFAULT 1,
+    sort_order        INTEGER NOT NULL DEFAULT 0,
+    provider_model_id TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS cms_settings (
@@ -223,6 +224,9 @@ def _migrate(db):
     ws_cols = {r[1] for r in db.execute("PRAGMA table_info(workspaces)")}
     if "access_key" not in ws_cols:
         db.execute("ALTER TABLE workspaces ADD COLUMN access_key TEXT")
+    cm_cols = {r[1] for r in db.execute("PRAGMA table_info(cms_models)")}
+    if cm_cols and "provider_model_id" not in cm_cols:
+        db.execute("ALTER TABLE cms_models ADD COLUMN provider_model_id TEXT DEFAULT ''")
     tc_ddl = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='test_cases'").fetchone()
     if tc_ddl and "UNIQUE(workspace_id, code)" not in (tc_ddl[0] or ""):
         db.execute("PRAGMA foreign_keys=OFF")

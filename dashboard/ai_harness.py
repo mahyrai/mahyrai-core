@@ -50,6 +50,7 @@ AI_MODELS = {
     "qwen/qwen3-coder-next",
     "google/gemini-2.5-pro-preview",
     "anthropic/claude-sonnet-4.6",
+    "anthropic/claude-opus-4.6",
     None,
 }
 AI_EFFORTS = {"low", "medium", "high", None}
