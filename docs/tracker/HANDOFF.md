@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 22:00 WIB*
+*Last updated: 2026-12-28 22:02 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -157,3 +157,4 @@
 | 2026-12-28 21:35 | `[AI]` | Reinforced strict QA-only zero-tool-call refusal rule in `dashboard/openrouter_runner.py` (`_OPENROUTER_ACTION_RULES`) so non-QA app-building prompts (e.g. `create web apps fintech`) are refused politely without invoking file/shell tools, aligned `qa_harness/prompts.py` (`↻ Compact/Handoff`, `< 1100` chars), and added `test_openrouter_action_rules_enforces_qa_only_refusal()` in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `128 passed in 1.64s`). |
 | 2026-12-28 21:52 | `[AI]` | Replaced vendor-branded OpenRouter model labels with role-based labels (`Fast`, `Balanced`, `Coder`, `Reasoning`, `Flagship` — no vendor/version/`$`) and added live CMS `provider_model_id` mapping (`db.py`, `dashboard/cms.py`, `dashboard/openrouter_runner.py`, `dashboard/app.py` `{model_id:path}` + stripping `provider_model_id` from `/api/subscription`, `admin.html`, `index.html`, and `unit_tests/test_rista_ux_features.py`; `unit_tests/`: `129 passed in 1.66s`). |
 | 2026-12-28 22:00 | `[AI]` | Added Enterprise-exclusive `Ultra` model slot (`anthropic/claude-opus-4.6`, editable live via `/admin` `Provider Model ID`, `15.0x` credit multiplier) across `dashboard/cms.py`, `dashboard/subscription.py`, `dashboard/ai_harness.py`, `dashboard/openrouter_runner.py`, and unit tests (`unit_tests/`: `129 passed`). |
+| 2026-12-28 22:02 | `[UI]` | Removed redundant `Default` (`Default Mahyra CLI model`) item from `getActiveModelOpts()` in `dashboard/static/index.html`. |

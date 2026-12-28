@@ -2486,7 +2486,6 @@ function getActiveModelOpts() {
     d: `${m.description || m.id} (${String(m.required_tier || 'free').toUpperCase()}+)`,
     req: m.required_tier || 'free',
   }))];
-  opts.push({ v: '', t: 'Default', d: 'Default Mahyra CLI model (Free+)', req: 'free' });
   return opts;
 }
 
