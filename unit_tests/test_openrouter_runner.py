@@ -315,3 +315,69 @@ def test_run_command_auto_prefixes_bare_tc_cli(monkeypatch, tmp_path):
     assert is_err is False, out
     assert "exit_code=0" in out
     assert "draft" in out
+
+
+def test_draft_test_cases_auto_normalizes_workspace_pytest_path(monkeypatch, tmp_path):
+    repo_root = Path(__file__).resolve().parent.parent
+    tmp_db = tmp_path / "ws_norm.db"
+    monkeypatch.setenv("MAHYRAI_DB_PATH", str(tmp_db))
+
+    out, is_err = or_runner.execute_tool(
+        "draft_test_cases",
+        {
+            "items": [{
+                "code": "SL-LOGIN-01",
+                "module": "SauceDemo Web",
+                "title": "Valid login",
+                "pytest_path": "tests/test_saucedemo_login.py::test_login_valid",
+                "steps": [{"action": "Open login", "expected": "Visible"}],
+                "vars": {"username": "standard_user"},
+            }]
+        },
+        workspace_id="sandbox-enterprise",
+        root_dir=repo_root,
+        session_cwd=repo_root,
+    )
+    assert is_err is False, out
+    import sqlite3
+    conn = sqlite3.connect(str(tmp_db))
+    row = conn.execute(
+        "SELECT value FROM test_data WHERE key = 'pytest_path' AND workspace_id = 'sandbox-enterprise'"
+    ).fetchone()
+    conn.close()
+    assert row is not None
+    assert "tests/sandbox-enterprise/test_saucedemo_login.py::test_login_valid" in row[0]
+
+
+def test_call_openrouter_retries_transient_502(monkeypatch):
+    import io
+    import urllib.error
+    import urllib.request
+
+    attempts = {"n": 0}
+    monkeypatch.setattr(or_runner.time, "sleep", lambda _: None)
+
+    class _FakeResp:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self):
+            return json.dumps({"choices": [{"message": {"role": "assistant", "content": "ok"}}]}).encode("utf-8")
+
+    def fake_urlopen(req, timeout=90):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise urllib.error.HTTPError(
+                req.full_url, 502, "Bad Gateway", None, io.BytesIO(b'{"error":"empty"}')
+            )
+        return _FakeResp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    data = or_runner.call_openrouter(
+        [{"role": "user", "content": "hi"}],
+        "google/gemini-2.5-flash-lite",
+        api_key="sk-or-test",
+    )
+    assert attempts["n"] == 2
+    assert data["choices"][0]["message"]["content"] == "ok"

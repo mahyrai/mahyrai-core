@@ -276,6 +276,19 @@ def execute_tool(
             raw_items = [raw_items]
         if not isinstance(raw_items, list) or not raw_items:
             return "ERROR: 'items' must be a non-empty array of Draft TC objects", True
+        ws_clean = (workspace_id or "default").strip() or "default"
+        if ws_clean != "default":
+            normalized_items = []
+            for item in raw_items:
+                if isinstance(item, dict) and isinstance(item.get("pytest_path"), str):
+                    pp = item["pytest_path"].strip()
+                    while pp.startswith("./"):
+                        pp = pp[2:]
+                    expected_prefix = f"tests/{ws_clean}/"
+                    if pp.startswith("tests/") and not pp.startswith(expected_prefix) and ".." not in pp:
+                        item = {**item, "pytest_path": expected_prefix + pp[len("tests/"):]}
+                normalized_items.append(item)
+            raw_items = normalized_items
         try:
             proc = subprocess.run(
                 [sys.executable, "-m", "qa_harness.tc_cli", "draft", "--json", json.dumps(raw_items)],
@@ -362,14 +375,27 @@ def call_openrouter(
         },
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:500]
-        raise RuntimeError(f"OpenRouter HTTP {exc.code}: {detail}") from exc
-    except urllib.error.URLError as exc:
-        raise RuntimeError(f"OpenRouter connection error: {exc.reason}") from exc
+    retryable_codes = (429, 500, 502, 503, 504)
+    backoffs = (1.0, 2.0)
+    last_err: Optional[Exception] = None
+    for attempt in range(len(backoffs) + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:500]
+            last_err = RuntimeError(f"OpenRouter HTTP {exc.code}: {detail}")
+            if exc.code in retryable_codes and attempt < len(backoffs):
+                time.sleep(backoffs[attempt])
+                continue
+            raise last_err from exc
+        except urllib.error.URLError as exc:
+            last_err = RuntimeError(f"OpenRouter connection error: {exc.reason}")
+            if attempt < len(backoffs):
+                time.sleep(backoffs[attempt])
+                continue
+            raise last_err from exc
+    raise last_err or RuntimeError("OpenRouter request failed")
 
 
 def _trim_history(messages: list[dict[str, Any]], limit: int = MAX_HISTORY_MESSAGES) -> list[dict[str, Any]]:
