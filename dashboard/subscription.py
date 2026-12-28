@@ -70,6 +70,35 @@ TIER_POLICIES = {
 }
 
 
+OPENROUTER_TIER_LIMITS = {
+    "free": 1_000_000,
+    "bronze": 15_000_000,
+    "pro": 60_000_000,
+    "enterprise": 200_000_000,
+}
+
+MODEL_CREDIT_MULTIPLIER = {
+    "google/gemini-2.5-flash-lite": 1.0,
+    "qwen/qwen3-coder-next": 1.0,
+    "google/gemini-3.1-flash-lite": 1.5,
+    "google/gemini-2.5-pro-preview": 4.0,
+    "anthropic/claude-sonnet-4.6": 8.0,
+}
+
+
+def default_limit_for_tier(tier: str) -> int:
+    """Return active provider's default token quota for a subscription tier."""
+    if cms.active_ai_provider() == "openrouter":
+        return OPENROUTER_TIER_LIMITS.get(tier, OPENROUTER_TIER_LIMITS["free"])
+    return TIER_POLICIES.get(tier, TIER_POLICIES["free"])["tokens_limit"]
+
+
+def credit_multiplier_for_model(model: Optional[str]) -> float:
+    """Return quota weight multiplier for expensive models (protects Pro margin)."""
+    raw = (model or "").strip()
+    return float(MODEL_CREDIT_MULTIPLIER.get(raw, 1.0))
+
+
 def required_tier_for_model(model: Optional[str]) -> str:
     """Return minimum tier required for a given model ID."""
     if model in FREE_MODELS:
@@ -93,7 +122,7 @@ def get_subscription(workspace_id: Optional[str] = None) -> dict:
         ).fetchone()
         if not row:
             now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            limit = TIER_POLICIES["free"]["tokens_limit"]
+            limit = default_limit_for_tier("free")
             conn.execute(
                 "INSERT INTO subscriptions (workspace_id, tier, tokens_used, tokens_limit, updated_at) "
                 "VALUES (?, 'free', 0, ?, ?)",
@@ -116,7 +145,7 @@ def get_subscription(workspace_id: Optional[str] = None) -> dict:
         "tier": tier,
         "label": policy["label"],
         "tokens_used": int(row[2] or 0),
-        "tokens_limit": int(row[3] or policy["tokens_limit"]),
+        "tokens_limit": int(row[3] or default_limit_for_tier(tier)),
         "allowed_models": allowed_models,
         "allowed_efforts": sorted(e for e in policy["allowed_efforts"] if e),
         "models": cms_models,
@@ -130,7 +159,7 @@ def set_workspace_tier(workspace_id: str, tier: str, reset_usage: bool = False) 
     if tier not in TIER_POLICIES:
         raise ValueError(f"Unknown tier: {tier}")
     sub = get_subscription(workspace_id)
-    limit = TIER_POLICIES[tier]["tokens_limit"]
+    limit = default_limit_for_tier(tier)
     used = 0 if reset_usage else sub["tokens_used"]
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     conn = tc_db.get_connection()
@@ -198,12 +227,14 @@ def check_tier_access(
     return True, 200, ""
 
 
-def record_token_usage(workspace_id: str, tokens: int) -> dict:
-    """Increment tokens_used for the workspace after an AI turn."""
-    delta = max(0, int(tokens or 0))
+def record_token_usage(workspace_id: str, tokens: int, model: Optional[str] = None) -> dict:
+    """Increment weighted tokens_used for the workspace after an AI turn."""
+    raw_delta = max(0, int(tokens or 0))
     sub = get_subscription(workspace_id)
-    if delta == 0:
+    if raw_delta == 0:
         return sub
+    mult = credit_multiplier_for_model(model)
+    delta = max(1, int(round(raw_delta * mult)))
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     conn = tc_db.get_connection()
     try:

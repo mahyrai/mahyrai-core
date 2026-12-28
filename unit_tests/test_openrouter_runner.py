@@ -469,3 +469,21 @@ def test_draft_test_cases_auto_camelcases_vars_keys(monkeypatch, tmp_path):
     keys = {r[0] for r in conn.execute("SELECT key FROM test_vars WHERE workspace_id = 'sandbox-enterprise'").fetchall()}
     conn.close()
     assert keys == {"expectedError", "validUsername"}
+
+
+def test_openrouter_tier_limits_and_credit_multiplier(monkeypatch, tmp_path):
+    import db as tc_db
+    from dashboard import subscription
+
+    monkeypatch.setattr(tc_db, "DB_PATH", tmp_path / "or_quota.db")
+    monkeypatch.setenv("MAHYRAI_AI_PROVIDER", "openrouter")
+
+    assert subscription.get_subscription("w-free")["tokens_limit"] == 1_000_000
+    assert subscription.set_workspace_tier("w-bronze", "bronze")["tokens_limit"] == 15_000_000
+    assert subscription.set_workspace_tier("w-pro", "pro")["tokens_limit"] == 60_000_000
+    assert subscription.set_workspace_tier("w-ent", "enterprise")["tokens_limit"] == 200_000_000
+
+    subscription.record_token_usage("w-pro", 1000, model="qwen/qwen3-coder-next")
+    assert subscription.get_subscription("w-pro")["tokens_used"] == 1000
+    subscription.record_token_usage("w-pro", 1000, model="anthropic/claude-sonnet-4.6")
+    assert subscription.get_subscription("w-pro")["tokens_used"] == 9000

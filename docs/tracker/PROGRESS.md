@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-28 18:35 WIB*
+*Last updated: 2026-12-28 18:42 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -195,6 +195,7 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 18:24 | `[FIX]` | `feat/openrouter-provider` | Made `run_tc.sh` accept 1-arg calls (defaulting `CAPS_ARG="web"`) to avoid `$2: unbound variable`, and added `lanjutkan|lanjut|continue` to `coder` regex in `dashboard/orchestrator.py` so Continue stays on `qwen/qwen3-coder-next`. |
 | 18:29 | `[FIX]` | `feat/openrouter-provider` | Embedded exact verified zero-arg Playwright pattern (`with sync_playwright() as p: with open_web_page(p, 'TC-01') as page:`) in `_OPENROUTER_ACTION_RULES` (`dashboard/openrouter_runner.py`) noting `pytest-playwright` is not installed, preventing `fixture 'page' not found` loops (`unit_tests/`: `120 passed`). |
 | 18:35 | `[FIX]` | `feat/openrouter-provider` | Redacted standalone OS username (`ls -la` owner) in `secrets_crypto.sanitize_paths()`, added `context_tokens` vs cumulative `total_tokens` in `dashboard/openrouter_runner.py` & `dashboard/static/index.html` (accurate `CTX %`), barred `ls`/`find` hunting for `result.xml`, removed stray `:dashboard`, and scrubbed session `20261228-181450-9305d5` (`LEAKS_LEFT=0`, `unit_tests/`: `120 passed in 1.55s`). |
+| 18:42 | `[AI]` | `feat/openrouter-provider` | Added OpenRouter-calibrated tier limits (`1M / 15M / 60M / 200M`) and `MODEL_CREDIT_MULTIPLIER` (`1x / 1.5x / 4x / 8x`) in `dashboard/subscription.py` & `dashboard/ai_harness.py`, synced local `dev` DB quotas, and replaced raw numbers in `#aiTierBadge` with a visual quota progress bar in `dashboard/static/index.html` (`unit_tests/`: `121 passed in 1.53s`). |
 | 02:39 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Applied `secrets_crypto.decrypt_var()` defensively on `req.vars` in `_run_test_data()` (`dashboard/app.py`) and restarted staging server on `:8001` so encrypted `enc:v1:...` vars decrypt cleanly (`44 passed`). |
 | 02:42 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Added server-side Draft-gate & workspace isolation (`db.register_test_case`, `db.approve_test_case`, `db.run_permission`, `workspace_guard.py`, `run_tc.sh` `get_runs_dir()`), eliminated N+1 `GET /api/scenarios/{code}` fetches in `index.html`, and added `/api/scenarios/version` 8s + `visibilitychange` auto-refresh (`46 passed`). |
 | 02:45 | `[FIX]` | `feat/mobile-helpers-and-responsive` | Isolated `_passed_tc_paths()`, `_last_run_by_file()`, and `ios_pytest_path` fallback per `workspace_id` in `dashboard/app.py` so run history and `ever_passed` never leak across workspaces (`47 passed`). |

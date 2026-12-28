@@ -592,8 +592,9 @@ def run_session(
         if title_thr:
             title_thr.join(timeout=15)
         old = load_meta(sdir) or {}
+        used_model = result.get("model") or openrouter_runner.resolve_openrouter_model(model)
         if turn_tokens:
-            subscription.record_token_usage(workspace_id, turn_tokens)
+            subscription.record_token_usage(workspace_id, turn_tokens, model=used_model)
         new_messages = (old.get("messages") or 0) + 1
         meta = {
             "id": sid,
@@ -602,7 +603,7 @@ def run_session(
             "title": old.get("title") or "",
             "messages": new_messages,
             "provider": "openrouter",
-            "model": result.get("model") or openrouter_runner.resolve_openrouter_model(model),
+            "model": used_model,
             "claude_session_id": result.get("session_id"),
             "started": old.get("started", started),
             "last_active": time.time(),

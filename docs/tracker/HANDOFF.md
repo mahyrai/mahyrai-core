@@ -1,12 +1,12 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 18:35 WIB*
+*Last updated: 2026-12-28 18:42 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
 - **Trackers:** See [FEATURES.md](FEATURES.md) (feature inventory), [PROGRESS.md](PROGRESS.md) (full progress log), and [LESSONS.md](LESSONS.md) (pitfalls & rules).
 - **Runtime:** Python 3.14.4 (`.venv/`), FastAPI + Uvicorn (`0.0.0.0:8000`), Playwright Chromium + Google Chrome (`/usr/bin/google-chrome`), `ffmpeg` 8.0.1.
-- **Test Baseline:** `unit_tests/` (`120 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E).
+- **Test Baseline:** `unit_tests/` (`121 passed`), `self_tests/` (`5 passed`, 0-AI-token Playwright E2E).
 
 ## Change Log
 | Timestamp (WIB) | Prefix | Summary |
@@ -148,3 +148,4 @@
 | 2026-12-28 18:24 | `[FIX]` | Added 1-arg support (`CAPS_ARG="web"`) to `run_tc.sh` preventing `$2: unbound variable` and routed `lanjutkan|lanjut|continue` to `coder` (`qwen/qwen3-coder-next`) in `dashboard/orchestrator.py`. |
 | 2026-12-28 18:29 | `[FIX]` | Embedded the exact zero-arg `sync_playwright()` + `with open_web_page(p, 'TC-01') as page:` template in `_OPENROUTER_ACTION_RULES` (`dashboard/openrouter_runner.py`), preventing `fixture 'page' not found` loops (`unit_tests/`: `120 passed`). |
 | 2026-12-28 18:35 | `[FIX]` | Redacted OS username in `ls -la` owner columns inside `secrets_crypto.sanitize_paths()`, separated per-step `context_tokens` from billed `total_tokens` in `dashboard/openrouter_runner.py` & `dashboard/static/index.html` (fixes false 25% `CTX`), barred `ls`/`find` hunting for `result.xml`, and scrubbed session logs (`0` leaks left; `unit_tests/`: `120 passed in 1.55s`). |
+| 2026-12-28 18:42 | `[AI]` | Updated OpenRouter tier quotas (`free: 1M`, `bronze: 15M`, `pro: 60M`, `enterprise: 200M`), added model credit multipliers (`1x` Flash Lite / Qwen3, `1.5x` Gemini 3.1 Flash Lite, `4x` Gemini 2.5 Pro, `8x` Claude Sonnet 4.6) in `dashboard/subscription.py` & `dashboard/ai_harness.py`, and replaced raw token numbers in `#aiTierBadge` with a clean visual progress bar in `dashboard/static/index.html` (`unit_tests/`: `121 passed in 1.53s`). |
