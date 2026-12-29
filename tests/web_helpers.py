@@ -109,15 +109,34 @@ def evidence_dir() -> Path:
 
 
 _OBSTACLE_SELECTORS = (
-    ".home-popup-overlay button",
-    ".ReactModal__Overlay button[aria-label*='close' i], .ReactModal__Content button[aria-label*='close' i]",
-    ".ReactModal__Overlay button:has-text('×'), .ReactModal__Content button:has-text('×')",
+    # Popular CMP / cookie consent banners (Civic Cookie Control, OneTrust, Cookiebot, Didomi, CookieYes, Complianz, Osano)
+    "#ccc-recommended-settings",
+    "#ccc-close",
+    "#onetrust-accept-btn-handler",
+    "#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll",
+    "#CybotCookiebotDialogBodyButtonAccept",
+    "#didomi-notice-agree-button",
+    ".cky-btn-accept",
+    ".cmplz-accept",
+    ".osano-cm-accept-all",
+    # Generic cookie / consent overlays
+    "[id*='cookie' i] button:has-text('Accept all'), [class*='cookie' i] button:has-text('Accept all')",
+    "[id*='cookie' i] button:has-text('Accept'), [class*='cookie' i] button:has-text('Accept')",
+    "[id*='cookie' i] button:has-text('Allow all'), [class*='cookie' i] button:has-text('Allow all')",
+    "[id*='cookie' i] button:has-text('Setuju'), [class*='cookie' i] button:has-text('Setuju')",
+    "[id*='cookie' i] button:has-text('Terima'), [class*='cookie' i] button:has-text('Terima')",
+    "[id*='consent' i] button:has-text('Accept'), [class*='consent' i] button:has-text('Accept')",
+    "[role='dialog'] button:has-text('Accept all'), [role='dialog'] button:has-text('Allow all')",
+    "[role='dialog'] button:has-text('I agree'), [role='dialog'] button:has-text('Accept')",
     "[role='dialog'] button[aria-label*='close' i], [role='dialog'] button[aria-label*='tutup' i]",
     "[role='dialog'] button:has-text('Tutup'), [role='dialog'] button:has-text('Nanti')",
     "[role='dialog'] button:has-text('Mengerti'), [role='dialog'] button:has-text('Setuju')",
-    "[role='dialog'] button:has-text('Accept'), [role='dialog'] button:has-text('Close')",
+    "[role='dialog'] button:has-text('Close')",
+    # Generic modals / popups
+    ".home-popup-overlay button",
+    ".ReactModal__Overlay button[aria-label*='close' i], .ReactModal__Content button[aria-label*='close' i]",
+    ".ReactModal__Overlay button:has-text('×'), .ReactModal__Content button:has-text('×')",
     "button[aria-label='Close'], button[aria-label='Tutup']",
-    "[class*='cookie'] button:has-text('Accept'), [class*='cookie'] button:has-text('Setuju')",
     "[class*='popup'] button[class*='close'], [class*='modal'] button[class*='close']",
 )
 
@@ -131,8 +150,8 @@ def dismiss_web_obstacles(page, max_passes: int = 3) -> int:
             try:
                 loc = page.locator(sel).first
                 if loc.is_visible(timeout=200):
-                    loc.click(timeout=1000)
-                    page.wait_for_timeout(300)
+                    loc.click(timeout=1500)
+                    page.wait_for_timeout(350)
                     closed += 1
                     hit = True
                     break
@@ -145,25 +164,27 @@ def dismiss_web_obstacles(page, max_passes: int = 3) -> int:
     return closed
 
 
-def wait_page_ready(page, timeout: int = 15000, settle_ms: int = 500) -> None:
-    """Tunggu halaman benar-benar selesai load (load + networkidle best-effort) & tutup obstacle."""
+def wait_page_ready(page, timeout: int = 15000, settle_ms: int = 800) -> None:
+    """Tunggu halaman selesai load (best-effort) & tutup obstacle/cookie banner (termasuk yang muncul terlambat)."""
     try:
-        page.wait_for_load_state("load", timeout=timeout)
+        page.wait_for_load_state("load", timeout=min(timeout, 5000))
     except Exception:
         pass
     try:
-        page.wait_for_load_state("networkidle", timeout=min(timeout, 5000))
+        page.wait_for_load_state("networkidle", timeout=min(timeout, 3000))
     except Exception:
         pass
-    dismiss_web_obstacles(page)
+    closed = dismiss_web_obstacles(page)
     if settle_ms > 0:
         page.wait_for_timeout(settle_ms)
+    if closed == 0:
+        dismiss_web_obstacles(page)
 
 
-def goto_and_wait(page, url: str, timeout: int = 30000, settle_ms: int = 500):
-    """Buka URL lalu tunggu sampai halaman selesai load sepenuhnya sebelum interaksi."""
-    resp = page.goto(url, wait_until="load", timeout=timeout)
-    wait_page_ready(page, timeout=min(timeout, 15000), settle_ms=settle_ms)
+def goto_and_wait(page, url: str, timeout: int = 30000, settle_ms: int = 800):
+    """Buka URL (domcontentloaded agar tidak hang di tracker/websocket) lalu tunggu siap & tutup popup cookie."""
+    resp = page.goto(url, wait_until="domcontentloaded", timeout=timeout)
+    wait_page_ready(page, timeout=min(timeout, 10000), settle_ms=settle_ms)
     return resp
 
 
