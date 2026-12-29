@@ -2322,6 +2322,7 @@ function aiAddThink() {
 }
 
 let aiLastTool = null;  // bubble tool terakhir — tool_result berikutnya menempel di sini
+let aiTurnRegisteredDrafts = false;  // set true when draft_test_cases succeeds in current turn
 
 // ---- model picker (Antigravity CLI / agy models) ----
 const AI_MODEL_OPTS = [
@@ -2778,7 +2779,12 @@ function aiHandleStreamEvent(ev) {
 
 function aiRenderProposalActions(text, hostEl) {
   if (!hostEl || !text) return;
-  if (!/\bapprove\b/i.test(text) || !/\b(revise|revisi|reject|tolak|batal)\b/i.test(text)) return;
+  if (aiTurnRegisteredDrafts) return;
+  if (/(?:berhasil didaftarkan|draft tcs? registered|draft yang sudah dibuat|sudah terdaftar sebagai draf)/i.test(text)) return;
+  const isEnProposal = /\bapprove\b/i.test(text) && /\b(revise|revisi|reject|tolak|batal)\b/i.test(text);
+  const isIdProposal = /(?:mendaftarkan|daftarkan|daftar)\s+(?:draf|draft|kasus uji|test case|tc)/i.test(text)
+    && /(?:revisi|merevisi|tambahkan|menambahkan|ubah|tolak|batal)/i.test(text);
+  if (!isEnProposal && !isIdProposal) return;
   const bar = document.createElement('div');
   bar.className = 'ai-quick-actions';
   bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)';
@@ -2870,6 +2876,7 @@ function aiRenderEvent(ev) {
   }
   if (ev.type === 'prompt') {  // marker prompt user (dari events.jsonl saat replay)
     aiLastTool = null;   // tool_result milik turn baru tidak boleh menempel ke turn lama
+    aiTurnRegisteredDrafts = false;
     document.querySelectorAll('#aiChat .ai-quick-actions button').forEach(btn => {
       btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'default';
     });
@@ -2914,6 +2921,7 @@ function aiRenderEvent(ev) {
           aiAddBubble('tool', `<span class="tres">↳ ${esc(aiCleanPath(txt.length > 300 ? txt.slice(0, 300) + '…' : txt))}</span>`);
         }
         if (!c.is_error && txt.includes('"registered"')) {
+          aiTurnRegisteredDrafts = true;
           try { loadScenarios(); } catch (_) {}
         }
         if (aiRunning) aiSetStatus('analyzing results');
@@ -3220,7 +3228,7 @@ async function aiDispatch(item) {
     media.push(await r.json());  // { stored, name }
   }
   if (item === undefined || $('#aiPrompt').value.trim() === prompt) $('#aiPrompt').value = '';
-  aiSawPartial = false; aiStream = null;
+  aiSawPartial = false; aiStream = null; aiTurnRegisteredDrafts = false;
   const cont = aiSid && aiContinue;  // nambel ke percakapan, bukan sesi baru
   if (!cont) {
     $('#aiChat').innerHTML = '';  // sesi baru = tampilan bersih
@@ -3596,7 +3604,7 @@ async function showAiSession(id, el) {
   $('#aiChatTitle').textContent = meta.title || meta.prompt || '';
   const chat = $('#aiChat');
   chat.innerHTML = '';
-  aiSawPartial = false; aiStream = null;
+  aiSawPartial = false; aiStream = null; aiTurnRegisteredDrafts = false;
   let renderEvts = events;
   if (meta.status === 'running') {
     // render hanya sampai prompt terakhir — event pesan yang sedang berjalan

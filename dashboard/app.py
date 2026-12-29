@@ -24,6 +24,7 @@ from fastapi import Body, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.middleware.gzip import GZipMiddleware
 from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent  # mahyrAI/
@@ -85,7 +86,39 @@ STATIC = DASH / "static"
 SIDELOAD = ROOT / "sideload"
 SIDELOAD.mkdir(exist_ok=True)
 
+_GZIP_SKIP_EXTS = (
+    ".mp4", ".webm", ".mov", ".mkv", ".png", ".jpg", ".jpeg",
+    ".gif", ".webp", ".pdf", ".zip", ".gz",
+)
+
+
+class _SafeGZipMiddleware:
+    """Toggleable GZip middleware that bypasses SSE streams and pre-compressed media."""
+
+    def __init__(self, app, minimum_size: int = 1024, compresslevel: int = 5):
+        self.raw_app = app
+        self.gzip_app = GZipMiddleware(
+            app,
+            minimum_size=minimum_size,
+            compresslevel=compresslevel,
+        )
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            await self.raw_app(scope, receive, send)
+            return
+        if os.environ.get("MAHYRAI_GZIP", "1").strip().lower() in ("0", "false", "no", "off"):
+            await self.raw_app(scope, receive, send)
+            return
+        path = str(scope.get("path") or "").lower()
+        if path.endswith("/stream") or path.endswith(_GZIP_SKIP_EXTS) or path.startswith("/api/ai/media/"):
+            await self.raw_app(scope, receive, send)
+            return
+        await self.gzip_app(scope, receive, send)
+
+
 app = FastAPI(title="mahyrAI")
+app.add_middleware(_SafeGZipMiddleware, minimum_size=1024, compresslevel=5)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 

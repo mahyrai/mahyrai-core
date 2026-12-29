@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-28 22:02 WIB*
+*Last updated: 2026-12-29 17:23 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -158,3 +158,6 @@
 | 2026-12-28 21:52 | `[AI]` | Replaced vendor-branded OpenRouter model labels with role-based labels (`Fast`, `Balanced`, `Coder`, `Reasoning`, `Flagship` — no vendor/version/`$`) and added live CMS `provider_model_id` mapping (`db.py`, `dashboard/cms.py`, `dashboard/openrouter_runner.py`, `dashboard/app.py` `{model_id:path}` + stripping `provider_model_id` from `/api/subscription`, `admin.html`, `index.html`, and `unit_tests/test_rista_ux_features.py`; `unit_tests/`: `129 passed in 1.66s`). |
 | 2026-12-28 22:00 | `[AI]` | Added Enterprise-exclusive `Ultra` model slot (`anthropic/claude-opus-4.6`, editable live via `/admin` `Provider Model ID`, `15.0x` credit multiplier) across `dashboard/cms.py`, `dashboard/subscription.py`, `dashboard/ai_harness.py`, `dashboard/openrouter_runner.py`, and unit tests (`unit_tests/`: `129 passed`). |
 | 2026-12-28 22:02 | `[UI]` | Removed redundant `Default` (`Default Mahyra CLI model`) item from `getActiveModelOpts()` in `dashboard/static/index.html`. |
+| 2026-12-29 11:30 | `[AI]` | Enforced strict user language matching (ID/EN), allowed dummy/demo QA site recommendations (fixes Indonesian `buat` false refusal), added Proposal-First rule before `draft_test_cases`, STOP-after-draft/no-self-approve guard, and `[Active Workspace Context]` live-DB truth rule in `qa_harness/prompts.py` & `dashboard/openrouter_runner.py` plus unit test in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `130 passed`). |
+| 2026-12-29 16:50 | `[SETUP]` | Added toggleable `_SafeGZipMiddleware` (`MAHYRAI_GZIP`, default `1`, skips `/stream` SSE & binary/media assets, `-76%` `index.html`) in `dashboard/app.py` plus unit test in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `131 passed`). |
+| 2026-12-29 17:23 | `[FIX]` | Fixed `dani-ws` PoC issues: gated `aiRenderProposalActions()` behind `aiTurnRegisteredDrafts` + registration guard and added Bahasa Indonesia proposal detection in `dashboard/static/index.html`; added `output.log` failure-line fallback to `build_run_context()` in `qa_harness/prompts.py`; added no-`mkdir`/short-approval (`ok`/`oke`)/cookie-modal/real-credentials/action-first-`fix` rules in `dashboard/openrouter_runner.py`; added unit tests in `test_qa_harness_phase1.py` & `test_rista_ux_features.py` (`unit_tests/`: `133 passed`). |
