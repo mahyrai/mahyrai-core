@@ -239,6 +239,39 @@ def test_openrouter_action_rules_enforces_qa_only_refusal():
     assert "target URL" in rules
 
 
+def test_prompt_language_matching_and_qa_flow_rules():
+    import qa_harness
+    from dashboard import openrouter_runner as orr
+
+    ctx = qa_harness.QA_HARNESS_CONTEXT
+    assert len(ctx) < 1100
+    assert "ALWAYS match the user's language" in ctx
+    assert "Bahasa Indonesia" in ctx
+
+    rules = orr._OPENROUTER_ACTION_RULES
+    assert "LANGUAGE MATCHING (MANDATORY)" in rules
+    assert "Bahasa Indonesia" in rules
+    assert "dummy" in rules.lower() and "demo" in rules.lower()
+    assert "DO NOT call `draft_test_cases` yet" in rules
+    assert "STOP immediately" in rules and "self-approve" in rules
+    assert "[Active Workspace Context]" in rules and "rejected" in rules
+
+
+def test_dani_poc_fixes_proposal_buttons_and_action_rules():
+    from dashboard import openrouter_runner as orr
+
+    rules = orr._OPENROUTER_ACTION_RULES
+    assert "auto" in rules.lower() and "mkdir" in rules
+    assert "'ok'" in rules and "'oke'" in rules
+    assert "ACTION-FIRST `fix` / `perbaiki`" in rules
+    assert "cookie consent" in rules.lower() and "Workspace Secrets" in rules
+
+    html = (Path(__file__).resolve().parent.parent / "dashboard" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "aiTurnRegisteredDrafts" in html
+    assert "berhasil didaftarkan" in html
+    assert "mendaftarkan" in html
+
+
 def test_role_model_labels_and_live_cms_provider_mapping(monkeypatch, tmp_path):
     from dashboard import cms, openrouter_runner as orr
 
@@ -289,3 +322,66 @@ def test_role_model_labels_and_live_cms_provider_mapping(monkeypatch, tmp_path):
     cms.ensure_cms_seeded()
     by_id = {m["id"]: m for m in cms.list_models(include_disabled=True, provider="openrouter")}
     assert by_id["qwen/qwen3-coder-next"]["label"] == "Coder"
+
+
+def test_safe_gzip_middleware_compresses_html_skips_sse_and_respects_env(monkeypatch):
+    import asyncio
+    import gzip
+
+    async def _call(path: str, payload: bytes, content_type: str) -> tuple[dict[str, str], bytes]:
+        async def _inner(scope, receive, send):
+            await send({
+                "type": "http.response.start",
+                "status": 200,
+                "headers": [
+                    (b"content-type", content_type.encode("latin-1")),
+                    (b"content-length", str(len(payload)).encode("latin-1")),
+                ],
+            })
+            await send({"type": "http.response.body", "body": payload})
+
+        mw = dash_app._SafeGZipMiddleware(_inner, minimum_size=1024, compresslevel=5)
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": path,
+            "headers": [(b"accept-encoding", b"gzip")],
+        }
+        messages = []
+
+        async def _receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def _send(msg):
+            messages.append(msg)
+
+        await mw(scope, _receive, _send)
+        start = next(m for m in messages if m["type"] == "http.response.start")
+        hdrs = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in start["headers"]}
+        body = b"".join(m.get("body", b"") for m in messages if m["type"] == "http.response.body")
+        return hdrs, body
+
+    html = (b"<html><body>" + b"mahyrAI dashboard content " * 200 + b"</body></html>")
+    monkeypatch.setenv("MAHYRAI_GZIP", "1")
+
+    hdrs, body = asyncio.run(_call("/static/index.html", html, "text/html; charset=utf-8"))
+    assert hdrs.get("content-encoding") == "gzip"
+    assert gzip.decompress(body) == html
+    assert len(body) < len(html) / 5
+
+    hdrs_sse, body_sse = asyncio.run(_call("/api/ai/sessions/abc/stream", html, "text/event-stream"))
+    assert "gzip" not in (hdrs_sse.get("content-encoding") or "").lower()
+    assert body_sse == html
+
+    hdrs_png, body_png = asyncio.run(_call("/static/logo-mark.png", html, "image/png"))
+    assert "gzip" not in (hdrs_png.get("content-encoding") or "").lower()
+    assert body_png == html
+
+    hdrs_media, body_media = asyncio.run(_call("/api/ai/media/demo.bin", html, "application/octet-stream"))
+    assert "gzip" not in (hdrs_media.get("content-encoding") or "").lower()
+    assert body_media == html
+
+    monkeypatch.setenv("MAHYRAI_GZIP", "0")
+    hdrs_off, body_off = asyncio.run(_call("/static/index.html", html, "text/html; charset=utf-8"))
+    assert "gzip" not in (hdrs_off.get("content-encoding") or "").lower()
+    assert body_off == html

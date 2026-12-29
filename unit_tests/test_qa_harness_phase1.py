@@ -78,6 +78,24 @@ def test_build_run_context_no_tracker_leak(tmp_path):
     assert "docs/tracker" not in ctx
 
 
+def test_build_run_context_falls_back_to_output_log(tmp_path):
+    runs = tmp_path / "runs"
+    rdir = runs / "20261229-170403-0ef854"
+    rdir.mkdir(parents=True)
+    (rdir / "meta.json").write_text(json.dumps({"status": "failed", "caps": "web", "duration": 32.1}))
+    (rdir / "output.log").write_text(
+        "[17:04:10] collecting ... collected 1 item\n"
+        "[17:04:49] E playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.\n"
+        "[17:04:49] <div id=\"ccc-module\"> intercepts pointer events\n"
+        "[17:04:49] FAILED tests/dani-ws/test_microcorruption_auth.py::test_login_valid\n"
+    )
+    ctx = qa_harness.build_run_context(runs, rdir.name)
+    assert "output.log" in ctx
+    assert "TimeoutError" in ctx
+    assert "ccc-module" in ctx
+    assert "edit_file" in ctx
+
+
 def test_generate_title_respects_custom_runs_dir(tmp_path):
     root_dir = tmp_path / "repo"
     root_dir.mkdir()

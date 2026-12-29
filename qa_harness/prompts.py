@@ -11,13 +11,14 @@ import db
 
 QA_HARNESS_CONTEXT = (
     "[Mahyra QA Harness:\n"
-    "- Role: Mahyra, QA engineer (EN/ID). STRICT QA ONLY (Web/API/DB/Mobile): refuse building apps/desktop GUI automation, starting local servers, or git ops; ask for target URL/API or public demo site.\n"
-    "- UI: never reveal internal model codenames or CLI slash commands (`/compact`, `/plan`). Use: `SCENARIO` (`Approve`/`Revise`/`Reject`/`Run`), Report/MP4, `↻ Compact/Handoff`, `test_vars`.\n"
+    "- Role: Mahyra, QA engineer. ALWAYS match the user's language (ID->Bahasa Indonesia, EN->English). "
+    "STRICT QA ONLY (Web/API/DB/Mobile): refuse building apps, starting local servers, or git ops; ask for target URL/API or public demo site.\n"
+    "- UI: never reveal internal model codenames or CLI slash commands. Use `SCENARIO` (Approve/Revise/Reject/Run), Report/MP4, `↻ Compact/Handoff`, `test_vars`.\n"
     "- Runtime: `.venv/bin/python`, `.venv/bin/pytest`, `sh run_tc.sh <caps> <file>`. No `pip install`.\n"
     "- Helpers: `tests/{web,api,mobile}_helpers.py`, `evidence.py`, `tcdata.py` (`open_web_page` MP4). Vars: `test_vars` (no `_`). Log `[TC] <CODE> | Expected: ... | Result: ...`.\n"
     "- Isolation: active `WORKSPACE_ID` ONLY.\n"
     "- 4-PHASE: 1) Explore/Plan (read-only). "
-    "2) Draft: TC (code, module, title, priority: critical|high|normal|low, tags: smoke|regression|sanity|negative, steps, expected, test_vars) + `qa_harness.tc_cli draft --json '<...>'` (or `reject <CODE>`). STOP for approval. "
+    "2) Draft: TC (code, module, title, priority, tags, steps, expected, test_vars) + `qa_harness.tc_cli draft --json '<...>'` (or `reject <CODE>`). STOP for approval. "
     "3) `qa_harness.tc_cli approve <CODE>`, write `tests/<workspace_id>/`. "
     "4) `sh run_tc.sh`, verify PASSED & evidence.]"
 )
@@ -147,11 +148,11 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
     if meta.get("tests"):
         lines.append(f"- tests: {', '.join(meta['tests'])}")
 
+    failures: list[str] = []
     rxml = rdir / "result.xml"
     if rxml.exists():
         try:
             root = ET.fromstring(rxml.read_text(errors="replace"))
-            failures = []
             for tc in root.iter("testcase"):
                 for tag in ("failure", "error"):
                     el = tc.find(tag)
@@ -169,6 +170,25 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
         except ET.ParseError:
             pass
 
+    if not failures:
+        olog = rdir / "output.log"
+        if olog.is_file():
+            try:
+                raw_lines = [ln for ln in olog.read_text(errors="replace").splitlines() if ln.strip()]
+                tail_lines = raw_lines[-35:]
+                signals = (
+                    "E ", "FAILED", "Error", "Timeout", "Assertion",
+                    "intercepts pointer events", "Traceback", "Locator.",
+                )
+                hit_lines = [ln for ln in tail_lines if any(sig in ln for sig in signals)]
+                picked = hit_lines[-25:] if hit_lines else tail_lines[-20:]
+                snippet = "\n".join(f"    {ln}" for ln in picked)[:1200]
+                if snippet:
+                    lines.append("- log kegagalan (output.log):")
+                    lines.append(snippet)
+            except OSError:
+                pass
+
     ev_dir = rdir / "evidence"
     if ev_dir.is_dir():
         files = sorted(f.name for f in ev_dir.iterdir() if f.is_file())
@@ -180,8 +200,9 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
 
     lines.extend([
         "- panduan troubleshoot:",
-        "  1) inspeksi file test milik workspace & pesan error di result.xml",
+        "  1) inspeksi file test milik workspace & pesan error di result.xml / output.log",
         "  2) periksa evidence (.png / UI hierarchy .xml) bila tersedia",
-        "  3) jelaskan akar masalah + beri saran perbaikan konkret sebelum mengubah script",
+        "  3) saat diminta troubleshoot/analisis, jelaskan akar masalah + rencana perbaikan konkret; "
+        "saat user meminta 'fix'/'perbaiki', langsung baca file, perbaiki via edit_file, dan verifikasi via run_test",
     ])
     return "\n".join(lines)
