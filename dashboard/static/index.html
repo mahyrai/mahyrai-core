@@ -2560,6 +2560,7 @@ function aiToolMeta(name) {
   if (n.includes('read') || n.includes('view')) return { icon: _SVG_ICO.file, label: 'Reading', status: 'reading file' };
   if (n.includes('edit') || n.includes('write')) return { icon: _SVG_ICO.edit, label: 'Editing', status: 'editing code' };
   if (n.includes('run_command') || n === 'bash' || n === 'shell') return { icon: _SVG_ICO.bolt, label: 'Running', status: 'running command' };
+  if (n.includes('inspect')) return { icon: _SVG_ICO.search, label: 'Inspecting', status: 'inspecting page' };
   if (n.includes('search') || n.includes('grep') || n === 'find') return { icon: _SVG_ICO.search, label: 'Searching', status: 'searching references' };
   if (n.includes('update_steps')) return { icon: _SVG_ICO.list, label: 'Progress', status: 'updating progress' };
   return { icon: _SVG_ICO.wrench, label: name || 'Working', status: 'processing' };

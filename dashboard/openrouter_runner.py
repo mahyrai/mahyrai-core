@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from qa_harness.isolation import build_workspace_env
+from qa_harness.page_inspector import validate_public_url
 from qa_harness.scope_guard import check_tool_action
 import secrets_crypto
 
@@ -37,9 +38,11 @@ _OPENROUTER_ACTION_RULES = (
     "WITHOUT calling any file or shell tools, state your QA-only scope (exploring target apps, "
     "drafting/registering TCs, writing & running Web/API/Mobile/DB test scripts, troubleshooting failures), "
     "and ask for the target URL, API endpoint, or public demo site to test instead.\n"
-    "- PROPOSAL FIRST (Stage 1): When the user names a target site/URL or asks for possible test cases / scenario ideas "
+    "- PROPOSAL FIRST (Stage 1): When the user provides a target URL to analyze or test, FIRST call `inspect_page(url)` "
+    "to inspect the live DOM, detect redirects (e.g. retired domains redirecting elsewhere), and observe real inputs/buttons/cookie banners — NEVER guess outdated features from memory. "
+    "When the user names a target site/URL or asks for possible test cases / scenario ideas "
     "WITHOUT explicitly asking to register immediately, DO NOT call `draft_test_cases` yet. "
-    "Present a comprehensive, well-grouped table of possible test cases (typically 6-12 positive, negative, and edge scenarios with code, title, priority, and tags) "
+    "Present a comprehensive, well-grouped table of possible test cases (typically 6-12 positive, negative, and edge scenarios with code, title, priority, and tags) based on what actually exists on the page, "
     "and end by asking the user to click Approve, Revise, or Reject (the chatbox UI automatically renders clickable buttons for this). "
     "Do NOT claim TCs are already registered in the DB before calling `draft_test_cases`.\n"
     "- REGISTER DRAFTS (Stage 2): As soon as the user clicks 'Approve & Register Draft', explicitly asks to create/register drafts, "
@@ -58,14 +61,14 @@ _OPENROUTER_ACTION_RULES = (
     "- ACTION-FIRST `fix` / `perbaiki`: When the user asks to `fix` or `perbaiki` a failing test, NEVER reply with tutorial code snippets or `def test_x(page):` — "
     "immediately read the real workspace test file with `read_file`, apply the fix with `edit_file`, and verify with `run_test` using the zero-arg `sync_playwright()` pattern.\n"
     "- When Draft TCs are already approved in the SCENARIO panel (Fase 3 & 4 / Generate), NEVER use Selenium and NEVER accept a pytest `page` fixture (`pytest-playwright` is NOT installed). "
-    "Use this EXACT zero-arg Playwright pattern (auto-records MP4 video):\n"
+    "Use this EXACT zero-arg Playwright pattern (auto-records MP4 video and auto-dismisses cookie/popup overlays via `goto_and_wait`):\n"
     "  from playwright.sync_api import sync_playwright\n"
-    "  from tests.web_helpers import open_web_page\n"
+    "  from tests.web_helpers import open_web_page, goto_and_wait\n"
     "  from tests.evidence import snap\n"
     "  def test_example():\n"
     "      with sync_playwright() as p:\n"
     "          with open_web_page(p, 'TC-01') as page:\n"
-    "              page.goto('https://...')\n"
+    "              goto_and_wait(page, 'https://...')\n"
     "              snap(page, 'step_ok')\n"
     "Then immediately call the `run_test` tool with `pytest_path` (e.g. `tests/<ws>/test_login.py` — do NOT use `cd /workspace` or compose raw `sh run_tc.sh` via `run_command`).\n"
     "- NEVER waste turns running `ls`/`find` to search for `result.xml` or `output.log`; read pytest stdout directly from `run_test` and fix failing assertions immediately.\n"
@@ -242,6 +245,27 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                     },
                 },
                 "required": ["items"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "inspect_page",
+            "description": (
+                "Open a public http(s) URL in headless Playwright (read-only), auto-dismiss cookie/popup banners, "
+                "and return final_url (detecting redirects), page title, dismissed obstacles, visible headings, "
+                "form inputs, buttons, and links. Use this before proposing test cases or writing web selectors."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "description": "Public http(s) URL to inspect (e.g. https://www.saucedemo.com).",
+                    },
+                },
+                "required": ["url"],
             },
         },
     },
@@ -484,6 +508,29 @@ def _execute_tool_raw(
             return _truncate_output(f"exit_code={proc.returncode}\n{combined}"), proc.returncode != 0
         except subprocess.TimeoutExpired:
             return "ERROR: draft_test_cases timed out after 60s", True
+        except Exception as exc:
+            return f"ERROR: {exc}", True
+
+    if name == "inspect_page":
+        url = str(args.get("url") or "").strip()
+        err = validate_public_url(url)
+        if err:
+            return f"ERROR: {err}", True
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-m", "qa_harness.page_inspector", url],
+                cwd=str(session_cwd),
+                env=build_workspace_env(os.environ, root_dir, workspace_id, session_cwd),
+                capture_output=True,
+                text=True,
+                timeout=min(cmd_timeout, 40),
+            )
+            out = (proc.stdout or "").strip()
+            if not out and proc.stderr:
+                out = proc.stderr.strip()
+            return _truncate_output(out or f"exit_code={proc.returncode}"), proc.returncode != 0
+        except subprocess.TimeoutExpired:
+            return "ERROR: inspect_page timed out after 40s", True
         except Exception as exc:
             return f"ERROR: {exc}", True
 
