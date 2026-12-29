@@ -19,6 +19,7 @@ from qa_harness.prompts import (
     build_workspace_context,
 )
 from qa_harness.scope_guard import check_raw_event
+import secrets_crypto
 
 AI_HARNESS_CONTEXT = QA_HARNESS_CONTEXT
 
@@ -237,9 +238,10 @@ class AgyStreamAdapter:
                 out.extend(self._close_open())
                 res_txt = tinfo.get("output") or tinfo.get("result") or su.get("output") or su.get("result")
                 if res_txt:
+                    clean_res = secrets_crypto.sanitize_paths(str(res_txt))
                     out.append({
                         "type": "user",
-                        "message": {"content": [{"type": "tool_result", "content": str(res_txt)}]},
+                        "message": {"content": [{"type": "tool_result", "content": clean_res}]},
                     })
             return out, turn_done, result_ev
 

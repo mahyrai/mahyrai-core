@@ -2531,9 +2531,13 @@ document.addEventListener('click', e => {
 });
 
 const aiCleanPath = s => String(s || '')
-  .replace(/\/Users\/[^/\s"'`]+\/.*?\/mahyrAI\//g, '')
-  .replace(/\/Users\/[^/\s"'`]+\/.*?\/mahyrAI(?=[/"'\s,}]|$)/g, '.')
-  .replace(/\/Users\/[^/\s"'`]+\//g, '~/');
+  .replace(/\/(?:Users|home)\/[^/\s"'`]+\/.*?\/mahyr(?:ai-core|AI)\//gi, '')
+  .replace(/\/(?:Users|home)\/[^/\s"'`]+\/.*?\/mahyr(?:ai-core|AI)(?=[/"'\s,}]|$)/gi, '.')
+  .replace(/\/(?:Users|home)\/[^/\s"'`]+\//g, '~/')
+  .replace(/dashboard\/ai_workspaces\/[^/\s"'`]+\//g, '')
+  .replace(/dashboard\/ai_workspaces\/[^/\s"'`]+/g, '<workspace>')
+  .replace(/(?:[^\s"'`<>]*\/)?(?:\.venv|venv)\/lib\/python[\d.]+\/site-packages\//g, '<pkg>/')
+  .replace(/(?:[^\s"'`<>]*\/)?(?:\.venv|venv)\/bin\/python[\d.]*/g, 'python');
 const aiModelLabel = m => {
   if (!m) return '';
   const list = Array.isArray(aiSub && aiSub.models) ? aiSub.models : [];
