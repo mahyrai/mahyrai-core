@@ -1,6 +1,6 @@
 # mahyrAI Core — Progress Log
 
-*Last updated: 2026-12-29 17:23 WIB*
+*Last updated: 2026-12-29 17:42 WIB*
 
 Chronological log of all milestones, features, fixes, and process updates in `mahyrai-core`.
 
@@ -216,3 +216,4 @@ Chronological log of all milestones, features, fixes, and process updates in `ma
 | 11:30 | `[AI]` | `fix/prompt-language-and-qa-flow` | Enforced strict user language matching (ID/EN), fixed false refusal for Indonesian dummy/demo QA site requests (`buat` = `for`), enforced Proposal-First (6–12 grouped TCs) before `draft_test_cases`, stopped self-approve/`run_test` on unapproved Draft TCs, and anchored rejected/deleted drafts to live `[Active Workspace Context]` in `qa_harness/prompts.py` & `dashboard/openrouter_runner.py` with `test_prompt_language_matching_and_qa_flow_rules()` in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `130 passed`). |
 | 16:50 | `[SETUP]` | `fix/prompt-language-and-qa-flow` | Added toggleable `_SafeGZipMiddleware` (`MAHYRAI_GZIP`, default `1`, skips `/stream` SSE & binary/media assets, `index.html` `-76%`) in `dashboard/app.py` with `test_safe_gzip_middleware_compresses_html_skips_sse_and_respects_env()` in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `131 passed`). |
 | 17:23 | `[FIX]` | `fix/prompt-language-and-qa-flow` | Fixed `dani-ws` PoC issues: added `aiTurnRegisteredDrafts` reset/guard + Indonesian proposal detection in `aiRenderProposalActions()` (`dashboard/static/index.html`); added `output.log` fallback to `build_run_context()` (`qa_harness/prompts.py`); added no-`mkdir`/short-approval (`ok`/`oke`)/cookie-modal/real-credentials/action-first-`fix` rules (`dashboard/openrouter_runner.py`); added `test_build_run_context_falls_back_to_output_log()` & `test_dani_poc_fixes_proposal_buttons_and_action_rules()` (`unit_tests/`: `133 passed`). |
+| 17:42 | `[HYGIENE]` | `fix/sanitize-python-paths-and-pytest-headers` | Eliminated all 6 production path/runtime leak categories: stripped `dashboard/ai_workspaces/<ws>/`, `.venv/bin/python`, `site-packages/`, pytest env headers, and OS/glibc fingerprints in `secrets_crypto.py`; fixed `session_cwd`-first sanitization order in `dashboard/openrouter_runner.py`; replaced absolute `ev_dir` with relative `runs/<id>/evidence` + `sanitize_paths()` in `qa_harness/prompts.py`; sanitized `agy` tool results in `dashboard/ai_harness.py`; extended `aiCleanPath` in `dashboard/static/index.html`; updated `test_security_hardening.py` & `test_qa_harness_phase1.py` (`unit_tests/`: `134 passed`). |

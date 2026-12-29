@@ -246,6 +246,7 @@ def test_sanitize_paths_strips_host_paths_and_hostname():
     repo = Path("/Users/someone/dev/mahyrai-core")
     os_user = Path.home().name
     raw = (
+        'workspace: /Users/someone/dev/mahyrai-core\n'
         'rootdir: /Users/someone/dev/mahyrai-core\n'
         'python: /Users/someone/dev/mahyrai-core/.venv/bin/python\n'
         'other: /Users/someone/secret/file.py\n'
@@ -257,7 +258,50 @@ def test_sanitize_paths_strips_host_paths_and_hostname():
     if len(os_user) >= 4:
         assert "drwxr-xr-x@ 5 mahyra  staff" in cleaned
     assert "my-macbook.local" not in cleaned
-    assert "rootdir: <workspace>" in cleaned
-    assert "python: .venv/bin/python" in cleaned
+    assert "workspace: <workspace>" in cleaned
+    assert "rootdir:" not in cleaned
+    assert "python: python" in cleaned
+    assert ".venv/bin/python" not in cleaned
     assert "other: ~/secret/file.py" in cleaned
     assert 'hostname="mahyrai-runner"' in cleaned
+
+
+def test_sanitize_paths_strips_pytest_headers_venv_and_workspace_paths():
+    import secrets_crypto
+
+    repo = Path("/home/mahyr/projects/mahyrai-core")
+    cwd = repo / "dashboard" / "ai_workspaces" / "dani-ws"
+    raw = (
+        "============================= test session starts ==============================\n"
+        f"platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- {cwd}/.venv/bin/python\n"
+        "metadata: {'Python': '3.14.4', 'Platform': 'Linux-7.0.0-48-generic-x86_64-with-glibc2.43'}\n"
+        f"rootdir: {cwd}\n"
+        "plugins: html-4.2.0, anyio-4.16.0, metadata-3.1.1\n"
+        "collected 1 item\n"
+        ".venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12869: in is_visible\n"
+        "dashboard/ai_workspaces/dani-ws/tests/dani-ws/test_login.py:12: AssertionError\n"
+        "[17:04:10] platform linux -- Python 3.14.4 -- /home/mahyr/.venv/bin/python\n"
+    )
+    # Match execute_tool order: session_cwd first, then root_dir
+    cleaned = secrets_crypto.sanitize_paths(raw, cwd)
+    cleaned = secrets_crypto.sanitize_paths(cleaned, repo)
+
+    assert "/home/mahyr" not in cleaned
+    assert "dashboard/ai_workspaces/" not in cleaned
+    assert ".venv/bin/python" not in cleaned
+    assert "site-packages/" not in cleaned
+    assert "platform linux" not in cleaned
+    assert "metadata:" not in cleaned
+    assert "rootdir:" not in cleaned
+    assert "plugins:" not in cleaned
+    assert "glibc" not in cleaned
+    assert "generic-x86_64" not in cleaned
+    # Useful debugging signal remains intact
+    assert "<pkg>/playwright/sync_api/_generated.py:12869: in is_visible" in cleaned
+    assert "tests/dani-ws/test_login.py:12: AssertionError" in cleaned
+    assert "collected 1 item" in cleaned
+
+    # Frontend defense-in-depth in index.html
+    html = (ROOT / "dashboard" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "dashboard\\/ai_workspaces\\/" in html
+    assert "site-packages\\/" in html

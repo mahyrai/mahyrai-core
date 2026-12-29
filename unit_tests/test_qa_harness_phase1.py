@@ -81,7 +81,9 @@ def test_build_run_context_no_tracker_leak(tmp_path):
 def test_build_run_context_falls_back_to_output_log(tmp_path):
     runs = tmp_path / "runs"
     rdir = runs / "20261229-170403-0ef854"
-    rdir.mkdir(parents=True)
+    (rdir / "evidence").mkdir(parents=True)
+    (rdir / "evidence" / "shot.png").write_bytes(b"png")
+    (rdir / "evidence" / "ui.xml").write_text("<root/>")
     (rdir / "meta.json").write_text(json.dumps({"status": "failed", "caps": "web", "duration": 32.1}))
     (rdir / "output.log").write_text(
         "[17:04:10] collecting ... collected 1 item\n"
@@ -94,6 +96,10 @@ def test_build_run_context_falls_back_to_output_log(tmp_path):
     assert "TimeoutError" in ctx
     assert "ccc-module" in ctx
     assert "edit_file" in ctx
+    # Never leak absolute host evidence paths into AI prompts
+    assert str(tmp_path) not in ctx
+    assert "runs/20261229-170403-0ef854/evidence" in ctx
+    assert "runs/20261229-170403-0ef854/evidence/ui.xml" in ctx
 
 
 def test_generate_title_respects_custom_runs_dir(tmp_path):

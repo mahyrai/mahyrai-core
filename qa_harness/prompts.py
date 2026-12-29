@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Optional
 
 import db
+import secrets_crypto
 
 QA_HARNESS_CONTEXT = (
     "[Mahyra QA Harness:\n"
@@ -193,8 +194,9 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
     if ev_dir.is_dir():
         files = sorted(f.name for f in ev_dir.iterdir() if f.is_file())
         if files:
-            lines.append(f"- evidence ({ev_dir}): {', '.join(files[:10])}")
-            xmls = [str(ev_dir / f) for f in files if f.endswith(".xml")]
+            rel_ev = f"runs/{rdir.name}/evidence"
+            lines.append(f"- evidence ({rel_ev}): {', '.join(files[:10])}")
+            xmls = [f"{rel_ev}/{f}" for f in files if f.endswith(".xml")]
             if xmls:
                 lines.append(f"- UI hierarchy XML fail: {', '.join(xmls[:3])}")
 
@@ -205,4 +207,4 @@ def build_run_context(runs_dir: Path, run_id: Optional[str] = None) -> str:
         "  3) saat diminta troubleshoot/analisis, jelaskan akar masalah + rencana perbaikan konkret; "
         "saat user meminta 'fix'/'perbaiki', langsung baca file, perbaiki via edit_file, dan verifikasi via run_test",
     ])
-    return "\n".join(lines)
+    return secrets_crypto.sanitize_paths("\n".join(lines))

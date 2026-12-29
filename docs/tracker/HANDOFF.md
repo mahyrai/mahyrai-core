@@ -1,6 +1,6 @@
 # mahyrAI Core — Engineering Handoff
 
-*Last updated: 2026-12-29 17:23 WIB*
+*Last updated: 2026-12-29 17:42 WIB*
 
 ## Current Status
 - **Repository:** `git@github.com:mahyrai/mahyrai-core.git`
@@ -161,3 +161,4 @@
 | 2026-12-29 11:30 | `[AI]` | Enforced strict user language matching (ID/EN), allowed dummy/demo QA site recommendations (fixes Indonesian `buat` false refusal), added Proposal-First rule before `draft_test_cases`, STOP-after-draft/no-self-approve guard, and `[Active Workspace Context]` live-DB truth rule in `qa_harness/prompts.py` & `dashboard/openrouter_runner.py` plus unit test in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `130 passed`). |
 | 2026-12-29 16:50 | `[SETUP]` | Added toggleable `_SafeGZipMiddleware` (`MAHYRAI_GZIP`, default `1`, skips `/stream` SSE & binary/media assets, `-76%` `index.html`) in `dashboard/app.py` plus unit test in `unit_tests/test_rista_ux_features.py` (`unit_tests/`: `131 passed`). |
 | 2026-12-29 17:23 | `[FIX]` | Fixed `dani-ws` PoC issues: gated `aiRenderProposalActions()` behind `aiTurnRegisteredDrafts` + registration guard and added Bahasa Indonesia proposal detection in `dashboard/static/index.html`; added `output.log` failure-line fallback to `build_run_context()` in `qa_harness/prompts.py`; added no-`mkdir`/short-approval (`ok`/`oke`)/cookie-modal/real-credentials/action-first-`fix` rules in `dashboard/openrouter_runner.py`; added unit tests in `test_qa_harness_phase1.py` & `test_rista_ux_features.py` (`unit_tests/`: `133 passed`). |
+| 2026-12-29 17:42 | `[HYGIENE]` | Hardened path/runtime sanitization across all 6 production scan leak categories: stripped `dashboard/ai_workspaces/<ws>/`, `.venv/bin/python`, `.venv/lib/python*/site-packages/`, pytest env headers (`platform`/`metadata`/`rootdir`/`plugins`/`cachedir`), and OS/glibc fingerprints in `secrets_crypto.py`; fixed `session_cwd`-before-`root_dir` order in `dashboard/openrouter_runner.py`; replaced absolute `ev_dir` with relative `runs/<id>/evidence` in `qa_harness/prompts.py`; sanitized `agy` tool results in `dashboard/ai_harness.py`; extended `aiCleanPath` in `dashboard/static/index.html` (`unit_tests/`: `134 passed`). |

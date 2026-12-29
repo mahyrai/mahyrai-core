@@ -369,8 +369,8 @@ def execute_tool(
         session_cwd=session_cwd,
         cmd_timeout=cmd_timeout,
     )
-    cleaned = secrets_crypto.sanitize_paths(out_txt, root_dir)
-    cleaned = secrets_crypto.sanitize_paths(cleaned, session_cwd)
+    cleaned = secrets_crypto.sanitize_paths(out_txt, session_cwd)
+    cleaned = secrets_crypto.sanitize_paths(cleaned, root_dir)
     return cleaned, is_err
 
 

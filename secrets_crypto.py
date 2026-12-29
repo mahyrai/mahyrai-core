@@ -137,10 +137,19 @@ def mask_vars(data: Optional[dict]) -> Optional[dict]:
 
 _HOME_USER_RE = re.compile(r"/(?:Users|home)/[^/\s'\"<>]+")
 _XML_HOST_RE = re.compile(r'hostname="[^"]+"')
+_INTERNAL_WS_SLASH_RE = re.compile(r"dashboard/ai_workspaces/[^/\s'\"<>]+/")
+_INTERNAL_WS_BARE_RE = re.compile(r"dashboard/ai_workspaces/[^/\s'\"<>]+")
+_SITE_PACKAGES_RE = re.compile(r"(?:[^\s'\"<>]*/)?(?:\.venv|venv)/lib/python[\d.]+/site-packages/")
+_VENV_PYTHON_RE = re.compile(r"(?:[^\s'\"<>]*/)?(?:\.venv|venv)/bin/python[\d.]*")
+_PYTEST_BANNER_RE = re.compile(
+    r"^[ \t]*(?:\[\d{2}:\d{2}:\d{2}\]\s+)?(?:platform\s+\S+\s+--\s+Python\s+|metadata:\s*\{|rootdir:\s*|configfile:\s*|plugins:\s*|cachedir:\s*)[^\n]*\n?",
+    re.MULTILINE,
+)
+_OS_FINGERPRINT_RE = re.compile(r"(?:Linux-\d+\.\d+[^\s'\",}]+|generic-x86_64|with-glibc[\d.]+)")
 
 
 def sanitize_paths(text: Optional[str], root_dir: Optional[Path] = None) -> str:
-    """Strip host absolute paths, home usernames, and local hostnames from logs/XML/reports."""
+    """Strip host/internal paths, pytest env banners, venv/site-packages, usernames, and hostnames."""
     if not text:
         return "" if text is None else text
     out = str(text)
@@ -167,6 +176,12 @@ def sanitize_paths(text: Optional[str], root_dir: Optional[Path] = None) -> str:
         out = out.replace(prefix, "~")
 
     out = _HOME_USER_RE.sub("~", out)
+    out = _PYTEST_BANNER_RE.sub("", out)
+    out = _INTERNAL_WS_SLASH_RE.sub("", out)
+    out = _INTERNAL_WS_BARE_RE.sub("<workspace>", out)
+    out = _SITE_PACKAGES_RE.sub("<pkg>/", out)
+    out = _VENV_PYTHON_RE.sub("python", out)
+    out = _OS_FINGERPRINT_RE.sub("linux", out)
     os_user = home.name.strip()
     if os_user and len(os_user) >= 4:
         out = re.sub(rf"(?<=\s){re.escape(os_user)}(?=\s)", "mahyra", out)
